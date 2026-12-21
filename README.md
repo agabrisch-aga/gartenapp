@@ -11,6 +11,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Ernte-Einträge und Ernte-Kalender
 - Ernte-Statistiken nach Monat und Pflanze
 - KI-Pflanzenanalyse mit BYOK über Mistral
+- Diktierfunktion mit strukturierter Übernahme über Mistral
 
 ## Tech-Stack
 
@@ -46,7 +47,7 @@ npm run db:migrate
 
 ## KI-Analyse (BYOK)
 
-Die Pflanzenanalyse verwendet deinen eigenen Mistral-API-Key. Der Key wird in der Oberfläche eingegeben, nur für die Sitzung im Speicher gehalten und nicht in der Datenbank, in `localStorage` oder in Environment Variables gespeichert.
+Die Pflanzenanalyse und die Diktierfunktion verwenden deinen eigenen Mistral-API-Key. Der Key wird in der Oberfläche eingegeben, nur für die Sitzung im Speicher gehalten, für beide KI-Funktionen gemeinsam genutzt und nicht in der Datenbank, in `localStorage` oder in Environment Variables gespeichert.
 
 ## Checks
 

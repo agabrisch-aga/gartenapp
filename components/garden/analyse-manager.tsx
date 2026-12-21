@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useAIKey } from "@/components/providers/ai-key-provider";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import {
@@ -11,7 +12,7 @@ import {
 } from "@/lib/analyse";
 
 export function AnalyseManager() {
-  const [apiKey, setApiKey] = useState("");
+  const { apiKey, setApiKey, clearApiKey } = useAIKey();
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<string | null>(null);
@@ -96,8 +97,9 @@ export function AnalyseManager() {
       <div className="rounded-2xl border border-forest/10 bg-sage-light/60 p-4 text-sm text-forest">
         <p className="font-medium">BYOK mit Mistral</p>
         <p className="mt-1">
-          Dein API-Key wird nur für diese Sitzung im Speicher gehalten und nicht gespeichert.
-          Er wird an die Analyse-Route gesendet und von dort an Mistral weitergeleitet.
+          Dein API-Key wird nur für diese Sitzung im Speicher gehalten, für KI-Funktionen
+          gemeinsam genutzt und nicht gespeichert. Er wird an die jeweilige Route gesendet
+          und von dort an Mistral weitergeleitet.
         </p>
       </div>
 
@@ -142,7 +144,7 @@ export function AnalyseManager() {
             {loading ? "Analysiere …" : "Pflanze analysieren"}
           </Button>
           {apiKey && (
-            <Button variant="secondary" onClick={() => setApiKey("")}>
+            <Button variant="secondary" onClick={clearApiKey}>
               Key entfernen
             </Button>
           )}

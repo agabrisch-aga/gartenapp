@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Mic } from "lucide-react";
 
 const pageLabels: Record<string, string> = {
   "/": "Dashboard",
@@ -8,6 +10,7 @@ const pageLabels: Record<string, string> = {
   "/ernte": "Ernte",
   "/statistik": "Statistik",
   "/analyse": "KI-Analyse",
+  "/diktat": "Diktat",
   "/tagebuch": "Tagebuch",
   "/erinnerungen": "Erinnerungen",
 };
@@ -28,6 +31,13 @@ export function Header() {
           Übersicht / <strong className="font-semibold text-ink">{page}</strong>
         </p>
         <div className="flex items-center gap-2">
+          <Link
+            href="/diktat"
+            aria-label="Diktat öffnen"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-forest transition-colors hover:bg-paper"
+          >
+            <Mic className="h-4 w-4" />
+          </Link>
           <span
             className="hidden rounded-full border border-line bg-white px-3 py-2 text-xs text-muted sm:inline-flex"
             suppressHydrationWarning
