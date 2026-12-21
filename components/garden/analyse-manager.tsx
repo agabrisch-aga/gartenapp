@@ -93,7 +93,7 @@ export function AnalyseManager() {
 
   return (
     <section className="space-y-4">
-      <div className="rounded-2xl border border-emerald-900/10 bg-emerald-50/60 p-4 text-sm text-emerald-900">
+      <div className="rounded-2xl border border-forest/10 bg-sage-light/60 p-4 text-sm text-forest">
         <p className="font-medium">BYOK mit Mistral</p>
         <p className="mt-1">
           Dein API-Key wird nur für diese Sitzung im Speicher gehalten und nicht gespeichert.
@@ -103,7 +103,7 @@ export function AnalyseManager() {
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Mistral-API-Key">
@@ -147,14 +147,14 @@ export function AnalyseManager() {
             </Button>
           )}
         </div>
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-terracotta">{error}</p>}
       </form>
 
       {analysis && (
-        <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-          <h3 className="font-semibold text-emerald-950">Analyse</h3>
-          <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{analysis}</p>
-          <p className="mt-4 text-xs text-slate-500">
+        <section className="rounded-2xl border border-forest/10 bg-white p-5 shadow-sm">
+          <h3 className="font-semibold text-forest">Analyse</h3>
+          <p className="mt-3 whitespace-pre-wrap text-sm text-ink">{analysis}</p>
+          <p className="mt-4 text-xs text-muted">
             Die KI-Analyse ersetzt keine fachliche Beurteilung durch eine Fachperson.
           </p>
         </section>

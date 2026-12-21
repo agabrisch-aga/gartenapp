@@ -7,7 +7,7 @@ import type {
 import { cn } from "@/lib/utils";
 
 const controlClasses =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
+  "w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/20";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlClasses, className)} {...props} />;
@@ -31,7 +31,7 @@ export function Field({
   className?: string;
 }) {
   return (
-    <label className={cn("block space-y-1 text-sm font-medium text-slate-700", className)}>
+    <label className={cn("block space-y-1 text-sm font-medium text-ink", className)}>
       <span>{label}</span>
       {children}
     </label>

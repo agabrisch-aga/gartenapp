@@ -143,15 +143,15 @@ export function PlantsManager() {
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold text-emerald-950">Pflanzen</h3>
-        <p className="text-sm text-slate-600">
+        <h3 className="text-lg font-semibold text-forest">Pflanzen</h3>
+        <p className="text-sm text-muted">
           Ordne Pflanzen einem Beet zu und halte Ernte- und Pflegeangaben fest.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Name">
@@ -254,25 +254,25 @@ export function PlantsManager() {
             </Button>
           )}
         </div>
-        {formError && <p className="mt-3 text-sm text-red-600">{formError}</p>}
+        {formError && <p className="mt-3 text-sm text-terracotta">{formError}</p>}
         {!loading && beds?.length === 0 && (
-          <p className="mt-3 text-sm text-amber-700">
+          <p className="mt-3 text-sm text-terracotta">
             Lege zuerst ein Beet an, bevor du Pflanzen hinzufügst.
           </p>
         )}
       </form>
 
-      {loading && <p className="text-sm text-slate-600">Pflanzen werden geladen …</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {loading && <p className="text-sm text-muted">Pflanzen werden geladen …</p>}
+      {error && <p className="text-sm text-terracotta">{error}</p>}
       {!loading && !error && plants?.length === 0 && (
-        <p className="text-sm text-slate-600">Noch keine Pflanzen angelegt.</p>
+        <p className="text-sm text-muted">Noch keine Pflanzen angelegt.</p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {plants?.map((plant) => (
           <article
             key={plant.id}
-            className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+            className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -280,8 +280,8 @@ export function PlantsManager() {
                   {plant.emoji}
                 </span>
                 <div>
-                  <h4 className="font-semibold text-emerald-950">{plant.name}</h4>
-                  <p className="text-sm text-slate-600">
+                  <h4 className="font-semibold text-forest">{plant.name}</h4>
+                  <p className="text-sm text-muted">
                     {plant.bed.name} · gepflanzt am {formatDate(plant.planted)}
                   </p>
                 </div>
@@ -305,13 +305,13 @@ export function PlantsManager() {
                 </Button>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-600">
-              <span className="rounded-full bg-emerald-100 px-2 py-1">{plant.status}</span>
-              <span className="rounded-full bg-slate-100 px-2 py-1">
+            <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
+              <span className="rounded-full bg-sage-light px-2 py-1">{plant.status}</span>
+              <span className="rounded-full bg-paper-deep px-2 py-1">
                 Wasser: {plant.waterNeeds}
               </span>
               {plant.harvestStart && (
-                <span className="rounded-full bg-amber-100 px-2 py-1">
+                <span className="rounded-full bg-terracotta-light px-2 py-1">
                   Ernte: {formatDate(plant.harvestStart)}
                   {plant.harvestEnd ? ` – ${formatDate(plant.harvestEnd)}` : ""}
                 </span>

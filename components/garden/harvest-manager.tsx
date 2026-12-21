@@ -114,15 +114,15 @@ export function HarvestManager() {
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold text-emerald-950">Ernte-Einträge</h3>
-        <p className="text-sm text-slate-600">
+        <h3 className="text-lg font-semibold text-forest">Ernte-Einträge</h3>
+        <p className="text-sm text-muted">
           Halte fest, was du wann und in welcher Menge geerntet hast.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Pflanze">
@@ -173,33 +173,33 @@ export function HarvestManager() {
             </Button>
           )}
         </div>
-        {formError && <p className="mt-3 text-sm text-red-600">{formError}</p>}
+        {formError && <p className="mt-3 text-sm text-terracotta">{formError}</p>}
         {!loading && plants?.length === 0 && (
-          <p className="mt-3 text-sm text-amber-700">
+          <p className="mt-3 text-sm text-terracotta">
             Lege zuerst eine Pflanze an, bevor du Ernte einträgst.
           </p>
         )}
       </form>
 
-      {loading && <p className="text-sm text-slate-600">Ernte-Einträge werden geladen …</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {loading && <p className="text-sm text-muted">Ernte-Einträge werden geladen …</p>}
+      {error && <p className="text-sm text-terracotta">{error}</p>}
       {!loading && !error && entries?.length === 0 && (
-        <p className="text-sm text-slate-600">Noch keine Ernte-Einträge.</p>
+        <p className="text-sm text-muted">Noch keine Ernte-Einträge.</p>
       )}
 
       <div className="space-y-3">
         {entries?.map((entry) => (
           <article
             key={entry.id}
-            className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+            className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-slate-500">{formatDate(entry.date)}</p>
-                <h4 className="font-semibold text-emerald-950">
+                <p className="text-xs text-muted">{formatDate(entry.date)}</p>
+                <h4 className="font-semibold text-forest">
                   {entry.plant.emoji} {entry.plant.name}
                 </h4>
-                <p className="mt-1 text-sm font-medium text-amber-700">
+                <p className="mt-1 text-sm font-medium text-terracotta">
                   {entry.quantity.toFixed(1)} kg
                 </p>
               </div>
@@ -223,7 +223,7 @@ export function HarvestManager() {
               </div>
             </div>
             {entry.notes && (
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{entry.notes}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{entry.notes}</p>
             )}
           </article>
         ))}

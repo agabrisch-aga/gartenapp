@@ -1,14 +1,14 @@
 import { JournalManager } from "@/components/garden/journal-manager";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function TagebuchPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold text-emerald-950">Pflanz-Tagebuch</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Dokumentiere Pflanzaktionen und Beobachtungen.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Notizen & Beobachtungen"
+        title="Pflanz-Tagebuch"
+        description="Dokumentiere Pflanzaktionen, Beobachtungen und kleine Gartenmomente."
+      />
       <JournalManager />
     </div>
   );

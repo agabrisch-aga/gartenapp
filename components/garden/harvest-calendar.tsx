@@ -62,8 +62,8 @@ export function HarvestCalendar() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-emerald-950">Ernte-Kalender</h3>
-          <p className="text-sm text-slate-600">
+          <h3 className="text-lg font-semibold text-forest">Ernte-Kalender</h3>
+          <p className="text-sm text-muted">
             Geplante Erntezeiträume und tatsächliche Ernten auf einen Blick.
           </p>
         </div>
@@ -71,7 +71,7 @@ export function HarvestCalendar() {
           <Button variant="secondary" onClick={() => setMonth(addMonths(month, -1))}>
             Zurück
           </Button>
-          <p className="min-w-36 text-center text-sm font-medium text-emerald-950">
+          <p className="min-w-36 text-center text-sm font-medium text-forest">
             {format(month, "MMMM yyyy", { locale: de })}
           </p>
           <Button variant="secondary" onClick={() => setMonth(addMonths(month, 1))}>
@@ -80,24 +80,24 @@ export function HarvestCalendar() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+      <div className="flex flex-wrap gap-4 text-xs text-muted">
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-emerald-600" /> Erntezeitraum
+          <span className="h-2 w-2 rounded-full bg-forest" /> Erntezeitraum
         </span>
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-amber-500" /> Geerntet
+          <span className="h-2 w-2 rounded-full bg-gold" /> Geerntet
         </span>
       </div>
 
-      {loading && <p className="text-sm text-slate-600">Kalender wird geladen …</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {loading && <p className="text-sm text-muted">Kalender wird geladen …</p>}
+      {error && <p className="text-sm text-terracotta">{error}</p>}
 
       {!loading && !error && (
-        <div className="overflow-x-auto rounded-2xl border border-emerald-900/10 bg-white p-3 shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-forest/10 bg-white p-3 shadow-sm">
           <div className="min-w-[700px]">
             <div className="grid grid-cols-7 gap-1">
               {weekDays.map((day) => (
-                <div key={day} className="p-2 text-center text-xs font-semibold text-slate-500">
+                <div key={day} className="p-2 text-center text-xs font-semibold text-muted">
                   {day}
                 </div>
               ))}
@@ -117,14 +117,14 @@ export function HarvestCalendar() {
                     key={date}
                     className={`min-h-24 rounded-lg border p-2 ${
                       outsideMonth
-                        ? "border-slate-100 bg-slate-50 text-slate-400"
-                        : "border-emerald-900/10 bg-white text-slate-700"
+                        ? "border-paper-deep bg-paper text-muted"
+                        : "border-forest/10 bg-white text-ink"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-xs font-medium">{format(day, "d")}</span>
                       {harvestedQuantity > 0 && (
-                        <span className="text-[10px] font-medium text-amber-700">
+                        <span className="text-[10px] font-medium text-terracotta">
                           {harvestedQuantity.toFixed(1)} kg
                         </span>
                       )}
@@ -133,20 +133,20 @@ export function HarvestCalendar() {
                       {plannedPlants.slice(0, 2).map((plant) => (
                         <div
                           key={plant.id}
-                          className="flex items-center gap-1 text-[10px] text-emerald-700"
+                          className="flex items-center gap-1 text-[10px] text-forest-soft"
                           title={`${plant.name}: geplanter Erntezeitraum`}
                         >
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-forest" />
                           <span aria-hidden="true">{plant.emoji}</span>
                         </div>
                       ))}
                       {dayEntries.slice(0, 2).map((entry) => (
                         <div
                           key={entry.id}
-                          className="flex items-center gap-1 text-[10px] text-amber-700"
+                          className="flex items-center gap-1 text-[10px] text-terracotta"
                           title={`${entry.plant.name}: ${entry.quantity} kg geerntet`}
                         >
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-gold" />
                           <span aria-hidden="true">{entry.plant.emoji}</span>
                         </div>
                       ))}
