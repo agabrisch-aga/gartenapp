@@ -39,8 +39,6 @@ export function WeatherManager() {
     loading: plantsLoading,
   } = useResource<PlantWithBed[]>("/api/plants");
 
-  const loading = weatherLoading || plantsLoading;
-  const error = weatherError ?? plantsError;
   const warnings = weather ? getWeatherWarnings(weather.daily) : [];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -100,10 +98,10 @@ export function WeatherManager() {
         <p className="mt-3 text-xs text-muted">Aktueller Standort: {location.label}</p>
       </Panel>
 
-      {loading && <p className="text-sm text-muted">Wetterdaten werden geladen …</p>}
-      {error && <p className="text-sm text-terracotta">{error}</p>}
+      {weatherLoading && <p className="text-sm text-muted">Wetterdaten werden geladen …</p>}
+      {weatherError && <p className="text-sm text-terracotta">{weatherError}</p>}
 
-      {weather && !loading && !error && (
+      {weather && !weatherLoading && !weatherError && (
         <>
           <div className="grid gap-5 lg:grid-cols-2">
             <Panel>
@@ -182,7 +180,13 @@ export function WeatherManager() {
             <h3 className="font-serif text-2xl font-semibold text-forest">Gieß-Empfehlungen</h3>
             <p className="mt-1 text-sm text-muted">Basierend auf Wasserbedarf und Wetterprognose.</p>
             <div className="mt-4">
-              {!plants || plants.length === 0 ? (
+              {plantsLoading ? (
+                <p className="text-sm text-muted">Pflanzen werden geladen …</p>
+              ) : plantsError ? (
+                <p className="text-sm text-terracotta">
+                  {plantsError} Gieß-Empfehlungen sind vorübergehend nicht verfügbar.
+                </p>
+              ) : !plants || plants.length === 0 ? (
                 <p className="text-sm text-muted">Noch keine Pflanzen angelegt.</p>
               ) : (
                 <ul className="space-y-3">
