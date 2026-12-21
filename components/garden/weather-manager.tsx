@@ -47,7 +47,7 @@ export function WeatherManager() {
     event.preventDefault();
 
     if (!query.trim()) {
-      setFormError("Bitte Adresse oder Maps-Link eingeben.");
+      setFormError("Bitte Stadt, Ort oder Maps-Link eingeben.");
       return;
     }
 
@@ -84,7 +84,7 @@ export function WeatherManager() {
     <div className="space-y-5">
       <Panel>
         <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <Field label="Adresse oder Maps-Link">
+          <Field label="Stadt, Ort oder Maps-Link">
             <Input
               type="text"
               value={query}

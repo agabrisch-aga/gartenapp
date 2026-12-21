@@ -3,7 +3,13 @@ import { extractPlaceName, isUrlInput, parseCoordinates } from "@/lib/geocode";
 
 export const dynamic = "force-dynamic";
 
-type GeocodeResponse = {
+type GeocodeResult = {
+  latitude: number;
+  longitude: number;
+  label: string;
+};
+
+type OpenMeteoResponse = {
   results?: Array<{
     name?: string;
     latitude?: number;
@@ -14,12 +20,105 @@ type GeocodeResponse = {
   }>;
 };
 
+type NominatimResponse = Array<{
+  lat?: string;
+  lon?: string;
+  display_name?: string;
+}>;
+
+async function geocodeWithNominatim(name: string): Promise<GeocodeResult | null> {
+  const params = new URLSearchParams({
+    format: "jsonv2",
+    limit: "1",
+    q: name,
+  });
+
+  try {
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+      headers: {
+        "User-Agent": "gartenapp/0.1.0",
+        "Accept-Language": "de",
+      },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = (await response.json().catch(() => null)) as NominatimResponse | null;
+    const result = data?.[0];
+    const latitude = Number(result?.lat);
+    const longitude = Number(result?.lon);
+
+    if (
+      !result ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
+    ) {
+      return null;
+    }
+
+    return {
+      latitude,
+      longitude,
+      label: result.display_name ?? "Standort",
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function geocodeWithOpenMeteo(name: string): Promise<GeocodeResult | null> {
+  const params = new URLSearchParams({
+    name,
+    count: "1",
+    language: "de",
+    format: "json",
+  });
+
+  try {
+    const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = (await response.json().catch(() => null)) as OpenMeteoResponse | null;
+    const result = data?.results?.[0];
+
+    if (
+      !result ||
+      typeof result.latitude !== "number" ||
+      typeof result.longitude !== "number"
+    ) {
+      return null;
+    }
+
+    const label = [result.name, result.admin1, result.country_code ?? result.country]
+      .filter(Boolean)
+      .join(", ");
+
+    return {
+      latitude: result.latitude,
+      longitude: result.longitude,
+      label: label || result.name || "Standort",
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as { query?: unknown } | null;
   const query = typeof body?.query === "string" ? body.query.trim() : "";
 
   if (!query) {
-    return NextResponse.json({ error: "Bitte Adresse oder Maps-Link eingeben." }, { status: 400 });
+    return NextResponse.json({ error: "Bitte Stadt, Ort oder Maps-Link eingeben." }, { status: 400 });
   }
 
   const coordinates = parseCoordinates(query);
@@ -34,52 +133,20 @@ export async function POST(request: NextRequest) {
   const placeName = extractPlaceName(query);
   if (isUrlInput(query) && !placeName) {
     return NextResponse.json(
-      { error: "Maps-Link ohne erkennbare Adresse. Bitte Koordinaten im Link oder eine Adresse eingeben." },
+      { error: "Maps-Link ohne erkennbaren Ort. Bitte Koordinaten im Link oder Stadt/Ort eingeben." },
       { status: 400 },
     );
   }
 
-  const params = new URLSearchParams({
-    name: placeName ?? query,
-    count: "1",
-    language: "de",
-    format: "json",
-  });
+  const searchName = placeName ?? query;
+  const result = (await geocodeWithNominatim(searchName)) ?? (await geocodeWithOpenMeteo(searchName));
 
-  let response: Response;
-  try {
-    response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`, {
-      cache: "no-store",
-    });
-  } catch {
-    return NextResponse.json({ error: "Geocoding-Dienst konnte nicht erreicht werden." }, { status: 502 });
-  }
-
-  if (!response.ok) {
-    return NextResponse.json({ error: "Standort konnte nicht aufgelöst werden." }, { status: 502 });
-  }
-
-  const data = (await response.json().catch(() => null)) as GeocodeResponse | null;
-  const result = data?.results?.[0];
-
-  if (
-    !result ||
-    typeof result.latitude !== "number" ||
-    typeof result.longitude !== "number"
-  ) {
+  if (!result) {
     return NextResponse.json(
-      { error: "Ort nicht gefunden. Bitte Adresse oder Maps-Link mit Koordinaten verwenden." },
+      { error: "Ort nicht gefunden. Bitte Stadt, Ort oder Maps-Link mit Koordinaten verwenden." },
       { status: 404 },
     );
   }
 
-  const label = [result.name, result.admin1, result.country_code ?? result.country]
-    .filter(Boolean)
-    .join(", ");
-
-  return NextResponse.json({
-    latitude: result.latitude,
-    longitude: result.longitude,
-    label: label || result.name || "Standort",
-  });
+  return NextResponse.json(result);
 }
