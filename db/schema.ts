@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { boolean, date, doublePrecision, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 function primaryId() {
   return text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
@@ -72,6 +72,15 @@ export const harvestEntries = pgTable("harvest_entries", {
   date: date("date", { mode: "string" }).notNull(),
   quantity: doublePrecision("quantity").notNull(),
   notes: text("notes"),
+  createdAt: createdAt(),
+});
+
+export const seeds = pgTable("seeds", {
+  id: primaryId(),
+  name: text("name").notNull(),
+  quantity: integer("quantity").notNull().default(1),
+  expiry: date("expiry", { mode: "string" }),
+  location: text("location"),
   createdAt: createdAt(),
 });
 

@@ -81,3 +81,17 @@ export const harvestInputSchema = z.object({
 });
 
 export const harvestUpdateSchema = harvestInputSchema.partial().extend({ id: idSchema });
+
+const seedShape = {
+  name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
+  quantity: z.coerce.number().int().min(0).max(100000),
+  expiry: dateSchema.optional().nullable(),
+  location: z.string().trim().max(100, "Lagerort ist zu lang.").optional().nullable(),
+};
+const seedSchema = z.object(seedShape);
+
+export const seedInputSchema = seedSchema.extend({
+  quantity: seedShape.quantity.default(1),
+});
+
+export const seedUpdateSchema = seedSchema.partial().extend({ id: idSchema });
