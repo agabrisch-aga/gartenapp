@@ -14,6 +14,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Diktierfunktion mit strukturierter Übernahme über Mistral
 - Wetterprognose, Gieß-Empfehlungen und Warnungen über Open-Meteo
 - Standortsuche per Stadt, Ort oder Maps-Link über Open-Meteo und OpenStreetMap/Nominatim
+- Saatgut-Verwaltung mit Mengen, Lagerort und Verfallsdatum
 
 ## Tech-Stack
 
