@@ -4,15 +4,27 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
+import { apiRequest } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
 import { useResource } from "@/lib/use-resource";
 import { getWateringRecommendation, getWeatherWarnings } from "@/lib/weather";
 import type { WeatherData } from "@/lib/weather";
 import type { PlantWithBed } from "@/types";
 
+type Location = {
+  lat: number;
+  lon: number;
+  label: string;
+};
+
 export function WeatherManager() {
-  const [form, setForm] = useState({ lat: "49.0069", lon: "8.4037" });
-  const [location, setLocation] = useState({ lat: 49.0069, lon: 8.4037 });
+  const [query, setQuery] = useState("Karlsruhe");
+  const [location, setLocation] = useState<Location>({
+    lat: 49.0069,
+    lon: 8.4037,
+    label: "Karlsruhe (Standard)",
+  });
+  const [searching, setSearching] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const weatherUrl = `/api/weather?lat=${location.lat}&lon=${location.lon}`;
   const {
@@ -33,48 +45,59 @@ export function WeatherManager() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const lat = Number(form.lat);
-    const lon = Number(form.lon);
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-      setFormError("Bitte gültige Koordinaten eingeben.");
+    if (!query.trim()) {
+      setFormError("Bitte Adresse oder Maps-Link eingeben.");
       return;
     }
 
+    setSearching(true);
     setFormError(null);
 
-    if (lat === location.lat && lon === location.lon) {
-      await reloadWeather();
-      return;
-    }
+    try {
+      const data = (await apiRequest("/api/geocode", "POST", { query })) as {
+        latitude: number;
+        longitude: number;
+        label?: string;
+      };
+      const lat = Number(data.latitude);
+      const lon = Number(data.longitude);
 
-    setLocation({ lat, lon });
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+        throw new Error("Ungültige Koordinaten erhalten.");
+      }
+
+      const unchanged = lat === location.lat && lon === location.lon;
+      setLocation({ lat, lon, label: data.label ?? "Standort" });
+
+      if (unchanged) {
+        await reloadWeather();
+      }
+    } catch (caught) {
+      setFormError(caught instanceof Error ? caught.message : "Standort konnte nicht gefunden werden.");
+    } finally {
+      setSearching(false);
+    }
   }
 
   return (
     <div className="space-y-5">
       <Panel>
-        <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label="Breitengrad">
+        <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <Field label="Adresse oder Maps-Link">
             <Input
-              type="number"
-              step="any"
-              value={form.lat}
-              onChange={(event) => setForm({ ...form, lat: event.target.value })}
+              type="text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="z. B. Karlsruhe oder Google Maps-Link"
             />
           </Field>
-          <Field label="Längengrad">
-            <Input
-              type="number"
-              step="any"
-              value={form.lon}
-              onChange={(event) => setForm({ ...form, lon: event.target.value })}
-            />
-          </Field>
-          <Button type="submit">Wetter aktualisieren</Button>
+          <Button type="submit" disabled={searching}>
+            {searching ? "Suche …" : "Standort suchen"}
+          </Button>
         </form>
         {formError && <p className="mt-3 text-sm text-terracotta">{formError}</p>}
-        <p className="mt-3 text-xs text-muted">Standardstandort: Karlsruhe. Koordinaten kannst du für deinen Garten anpassen.</p>
+        <p className="mt-3 text-xs text-muted">Aktueller Standort: {location.label}</p>
       </Panel>
 
       {loading && <p className="text-sm text-muted">Wetterdaten werden geladen …</p>}
@@ -88,7 +111,9 @@ export function WeatherManager() {
               <p className="mt-2 font-serif text-5xl font-semibold tracking-tight text-forest">
                 {weather.current.temperature} °C
               </p>
-              <p className="mt-1 text-sm text-muted">{formatDate(weather.current.time)}</p>
+              <p className="mt-1 text-sm text-muted">
+                {location.label} · {formatDate(weather.current.time)}
+              </p>
               <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
                 <div>
                   <dt className="text-xs text-muted">Luftfeuchte</dt>
