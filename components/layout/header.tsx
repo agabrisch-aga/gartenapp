@@ -12,6 +12,7 @@ const pageLabels: Record<string, string> = {
   "/statistik": "Statistik",
   "/analyse": "KI-Analyse",
   "/diktat": "Diktat",
+  "/photos": "Photo-Journal",
   "/tagebuch": "Tagebuch",
   "/samen": "Saatgut",
   "/erinnerungen": "Erinnerungen",
