@@ -4,10 +4,10 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 
 ## MVP
 
-- Dashboard mit Überblick
+- Dashboard mit Kennzahlen und offenen Erinnerungen
 - Beete und Pflanzen verwalten
 - Pflanz-Tagebuch
-- Erinnerungen für Gießen, Düngen und Pflege
+- Erinnerungen für Gießen, Düngen, Ernte und Pflege
 
 ## Tech-Stack
 
@@ -15,12 +15,19 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Tailwind CSS
 - PostgreSQL mit Drizzle ORM
 - Neon-kompatible Connection-String-Konfiguration
+- Zod für Validierung
 
 ## Lokal starten
 
 ```bash
 npm install
 cp .env.example .env.local
+```
+
+Setze in `.env.local` deinen PostgreSQL-/Neon-Connection-String in `DATABASE_URL` und führe dann die Migrationen aus:
+
+```bash
+npm run db:migrate
 npm run dev
 ```
 
@@ -28,9 +35,17 @@ npm run dev
 
 ## Datenbank
 
-Der connection string wird über `DATABASE_URL` konfiguriert. Migrations werden mit Drizzle Kit erzeugt:
+Die SQL-Migrationen liegen in `db/migrations/`. Bereits angewendete Migrationen werden in der Tabelle `schema_migrations` tracked:
 
 ```bash
-npm run db:generate
 npm run db:migrate
+```
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm run test
+npm run build
 ```
