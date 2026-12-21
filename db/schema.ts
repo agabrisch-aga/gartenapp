@@ -84,6 +84,15 @@ export const seeds = pgTable("seeds", {
   createdAt: createdAt(),
 });
 
+export const photos = pgTable("photos", {
+  id: primaryId(),
+  plantId: text("plant_id").references(() => plants.id, { onDelete: "set null" }),
+  url: text("url").notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  note: text("note"),
+  createdAt: createdAt(),
+});
+
 export const bedsRelations = relations(beds, ({ many }) => ({
   plants: many(plants),
 }));
@@ -95,6 +104,7 @@ export const plantsRelations = relations(plants, ({ one, many }) => ({
   }),
   journalEntries: many(journalEntries),
   harvestEntries: many(harvestEntries),
+  photos: many(photos),
 }));
 
 export const journalEntriesRelations = relations(journalEntries, ({ one }) => ({
@@ -107,6 +117,13 @@ export const journalEntriesRelations = relations(journalEntries, ({ one }) => ({
 export const harvestEntriesRelations = relations(harvestEntries, ({ one }) => ({
   plant: one(plants, {
     fields: [harvestEntries.plantId],
+    references: [plants.id],
+  }),
+}));
+
+export const photosRelations = relations(photos, ({ one }) => ({
+  plant: one(plants, {
+    fields: [photos.plantId],
     references: [plants.id],
   }),
 }));

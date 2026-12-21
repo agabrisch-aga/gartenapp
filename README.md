@@ -15,6 +15,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Wetterprognose, Gieß-Empfehlungen und Warnungen über Open-Meteo
 - Standortsuche per Stadt, Ort oder Maps-Link über Open-Meteo und OpenStreetMap/Nominatim
 - Saatgut-Verwaltung mit Mengen, Lagerort und Verfallsdatum
+- Photo-Journal mit In-App-Kamera und Bild-Uploads (Data-URLs in Neon, max. 2 MB)
 
 ## Tech-Stack
 
