@@ -12,6 +12,8 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Ernte-Statistiken nach Monat und Pflanze
 - KI-Pflanzenanalyse mit BYOK über Mistral
 - Diktierfunktion mit strukturierter Übernahme über Mistral
+- Wetterprognose, Gieß-Empfehlungen und Warnungen über Open-Meteo
+- Standortsuche per Stadt, Ort oder Maps-Link über Open-Meteo und OpenStreetMap/Nominatim
 
 ## Tech-Stack
 
