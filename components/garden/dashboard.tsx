@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, BookOpen, Flower2, Sprout } from "lucide-react";
+import { Bell, BookOpen, Carrot, Flower2, Sprout } from "lucide-react";
 import { formatDate } from "@/lib/dates";
+import { totalHarvestQuantity } from "@/lib/harvest-stats";
 import { useResource } from "@/lib/use-resource";
 import type {
   BedWithPlants,
+  HarvestEntryWithPlant,
   JournalEntryWithPlant,
   PlantWithBed,
   Reminder,
@@ -16,9 +18,10 @@ export function Dashboard() {
   const plants = useResource<PlantWithBed[]>("/api/plants");
   const reminders = useResource<Reminder[]>("/api/reminders");
   const journal = useResource<JournalEntryWithPlant[]>("/api/journal");
+  const harvest = useResource<HarvestEntryWithPlant[]>("/api/harvest");
 
-  const loading = beds.loading || plants.loading || reminders.loading || journal.loading;
-  const error = beds.error ?? plants.error ?? reminders.error ?? journal.error;
+  const loading = beds.loading || plants.loading || reminders.loading || journal.loading || harvest.loading;
+  const error = beds.error ?? plants.error ?? reminders.error ?? journal.error ?? harvest.error;
 
   if (loading) {
     return <p className="text-sm text-slate-600">Dashboard wird geladen …</p>;
@@ -32,6 +35,8 @@ export function Dashboard() {
   const plantList = plants.data ?? [];
   const reminderList = reminders.data ?? [];
   const journalList = journal.data ?? [];
+  const harvestList = harvest.data ?? [];
+  const harvestTotal = totalHarvestQuantity(harvestList);
   const openReminders = reminderList
     .filter((reminder) => !reminder.done)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -41,6 +46,12 @@ export function Dashboard() {
     { label: "Pflanzen", value: plantList.length, href: "/beete", icon: Flower2 },
     { label: "Offene Erinnerungen", value: openReminders.length, href: "/erinnerungen", icon: Bell },
     { label: "Tagebucheinträge", value: journalList.length, href: "/tagebuch", icon: BookOpen },
+    {
+      label: "Geerntet",
+      value: `${harvestTotal.toFixed(1)} kg`,
+      href: "/statistik",
+      icon: Carrot,
+    },
   ];
 
   return (
@@ -52,7 +63,7 @@ export function Dashboard() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
