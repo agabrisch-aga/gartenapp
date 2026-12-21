@@ -69,3 +69,15 @@ export const journalInputSchema = z.object({
 });
 
 export const journalUpdateSchema = journalInputSchema.partial().extend({ id: idSchema });
+
+export const harvestInputSchema = z.object({
+  plantId: z.string().uuid("Bitte eine Pflanze auswählen."),
+  date: dateSchema,
+  quantity: z
+    .number()
+    .positive("Menge muss größer als 0 sein.")
+    .max(100000, "Menge ist zu groß."),
+  notes: z.string().trim().max(500, "Notiz ist zu lang.").optional().nullable(),
+});
+
+export const harvestUpdateSchema = harvestInputSchema.partial().extend({ id: idSchema });

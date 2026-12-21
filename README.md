@@ -8,6 +8,8 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Beete und Pflanzen verwalten
 - Pflanz-Tagebuch
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
+- Ernte-Einträge und Ernte-Kalender
+- Ernte-Statistiken nach Monat und Pflanze
 
 ## Tech-Stack
 

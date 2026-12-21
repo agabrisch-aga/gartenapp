@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { boolean, date, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 function primaryId() {
   return text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
@@ -64,6 +64,17 @@ export const journalEntries = pgTable("journal_entries", {
   createdAt: createdAt(),
 });
 
+export const harvestEntries = pgTable("harvest_entries", {
+  id: primaryId(),
+  plantId: text("plant_id")
+    .notNull()
+    .references(() => plants.id, { onDelete: "cascade" }),
+  date: date("date", { mode: "string" }).notNull(),
+  quantity: doublePrecision("quantity").notNull(),
+  notes: text("notes"),
+  createdAt: createdAt(),
+});
+
 export const bedsRelations = relations(beds, ({ many }) => ({
   plants: many(plants),
 }));
@@ -74,11 +85,19 @@ export const plantsRelations = relations(plants, ({ one, many }) => ({
     references: [beds.id],
   }),
   journalEntries: many(journalEntries),
+  harvestEntries: many(harvestEntries),
 }));
 
 export const journalEntriesRelations = relations(journalEntries, ({ one }) => ({
   plant: one(plants, {
     fields: [journalEntries.plantId],
+    references: [plants.id],
+  }),
+}));
+
+export const harvestEntriesRelations = relations(harvestEntries, ({ one }) => ({
+  plant: one(plants, {
+    fields: [harvestEntries.plantId],
     references: [plants.id],
   }),
 }));
