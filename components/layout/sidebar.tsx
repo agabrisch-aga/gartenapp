@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookOpen, Bell, Carrot, LayoutDashboard, Sprout } from "lucide-react";
+import { BarChart3, BookOpen, Bell, Carrot, LayoutDashboard, Sparkles, Sprout } from "lucide-react";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/beete", label: "Beete & Pflanzen", icon: Sprout },
   { href: "/ernte", label: "Ernte", icon: Carrot },
   { href: "/statistik", label: "Statistik", icon: BarChart3 },
+  { href: "/analyse", label: "KI-Analyse", icon: Sparkles },
   { href: "/tagebuch", label: "Tagebuch", icon: BookOpen },
   { href: "/erinnerungen", label: "Erinnerungen", icon: Bell },
 ];
