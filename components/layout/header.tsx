@@ -7,6 +7,7 @@ import { Mic } from "lucide-react";
 const pageLabels: Record<string, string> = {
   "/": "Dashboard",
   "/beete": "Beete & Pflanzen",
+  "/bibliothek": "Bibliothek",
   "/ernte": "Ernte",
   "/wetter": "Wetter",
   "/statistik": "Statistik",
