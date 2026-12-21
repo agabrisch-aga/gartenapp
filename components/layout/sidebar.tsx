@@ -18,17 +18,21 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="border-b border-emerald-900/10 bg-white md:min-h-screen md:w-64 md:border-b-0 md:border-r">
-      <div className="flex items-center gap-2 px-4 py-4 md:px-6 md:py-6">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
+    <aside className="border-b border-line bg-forest text-paper lg:min-h-screen lg:w-64 lg:border-b-0">
+      <div className="flex items-center gap-3 px-4 py-5 lg:px-6 lg:py-7">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-paper/35 text-gold">
           <Sprout className="h-5 w-5" />
         </span>
         <div>
-          <p className="font-semibold text-emerald-950">Garten-App</p>
-          <p className="text-xs text-emerald-700">Dein Garten im Blick</p>
+          <p className="font-serif text-xl font-semibold tracking-wide">GARTEN.</p>
+          <p className="text-[10px] uppercase tracking-[0.14em] text-sage">Dein persönlicher Garten</p>
         </div>
       </div>
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-3">
+
+      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4" aria-label="Hauptnavigation">
+        <p className="mb-2 hidden px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-sage lg:block">
+          Dein Garten
+        </p>
         {links.map((link) => {
           const active = pathname === link.href;
           const Icon = link.icon;
@@ -36,10 +40,10 @@ export function Sidebar() {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                 active
-                  ? "bg-emerald-100 text-emerald-900"
-                  : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-900"
+                  ? "bg-paper text-forest"
+                  : "text-sage hover:bg-paper/10 hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -48,6 +52,17 @@ export function Sidebar() {
           );
         })}
       </nav>
+
+      <div className="m-4 hidden rounded-2xl border border-paper/20 bg-paper/5 p-4 lg:block">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sage">
+          Saisonfortschritt
+        </p>
+        <p className="mt-2 font-serif text-xl">Frühjahr · Woche 12</p>
+        <p className="mt-1 text-xs text-sage">Die ersten Beete sind bereit.</p>
+        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper/15">
+          <div className="h-full w-[62%] rounded-full bg-gold" />
+        </div>
+      </div>
     </aside>
   );
 }

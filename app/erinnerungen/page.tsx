@@ -1,14 +1,14 @@
 import { RemindersManager } from "@/components/garden/reminders-manager";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function ErinnerungenPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold text-emerald-950">Erinnerungen</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Behalte Gießen, Düngen, Ernte und Pflege im Blick.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Gießen & Pflege"
+        title="Erinnerungen"
+        description="Behalte Gießen, Düngen, Ernte und Pflege im Blick."
+      />
       <RemindersManager />
     </div>
   );

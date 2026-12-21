@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, BookOpen, Carrot, Flower2, Sprout } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { totalHarvestQuantity } from "@/lib/harvest-stats";
 import { useResource } from "@/lib/use-resource";
+import { Panel } from "@/components/ui/panel";
+import { StatusBadge } from "@/components/ui/status-badge";
 import type {
   BedWithPlants,
   HarvestEntryWithPlant,
@@ -24,11 +25,11 @@ export function Dashboard() {
   const error = beds.error ?? plants.error ?? reminders.error ?? journal.error ?? harvest.error;
 
   if (loading) {
-    return <p className="text-sm text-slate-600">Dashboard wird geladen …</p>;
+    return <p className="text-sm text-muted">Dashboard wird geladen …</p>;
   }
 
   if (error) {
-    return <p className="text-sm text-red-600">{error}</p>;
+    return <p className="text-sm text-terracotta">{error}</p>;
   }
 
   const bedList = beds.data ?? [];
@@ -40,98 +41,172 @@ export function Dashboard() {
   const openReminders = reminderList
     .filter((reminder) => !reminder.done)
     .sort((a, b) => a.date.localeCompare(b.date));
+  const latestJournalEntry = journalList[0];
 
   const stats = [
-    { label: "Beete", value: bedList.length, href: "/beete", icon: Sprout },
-    { label: "Pflanzen", value: plantList.length, href: "/beete", icon: Flower2 },
-    { label: "Offene Erinnerungen", value: openReminders.length, href: "/erinnerungen", icon: Bell },
-    { label: "Tagebucheinträge", value: journalList.length, href: "/tagebuch", icon: BookOpen },
-    {
-      label: "Geerntet",
-      value: `${harvestTotal.toFixed(1)} kg`,
-      href: "/statistik",
-      icon: Carrot,
-    },
+    { value: plantList.length, label: `Pflanzen in ${bedList.length} Beeten` },
+    { value: openReminders.length, label: "Offene Aufgaben" },
+    { value: `${harvestTotal.toFixed(1)} kg`, label: "Insgesamt geerntet" },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold text-emerald-950">Dashboard</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Der aktuelle Überblick über deinen Garten.
-        </p>
-      </div>
+      <section className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
+            Dein Garten im Blick
+          </p>
+          <h1 className="font-serif text-4xl font-semibold tracking-tight text-forest sm:text-5xl">
+            Guten Morgen.<br />Was wachsen heute?
+          </h1>
+          <p className="mt-3 max-w-xl text-muted">
+            Ein ruhiger Überblick über deine Beete, Aufgaben und Ernten.
+          </p>
+        </div>
+        <Link
+          href="/beete"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-5 text-sm font-semibold text-paper transition-colors hover:bg-forest-soft"
+        >
+          + Pflanze hinzufügen
+        </Link>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <Link
-              key={stat.label}
-              href={stat.href}
-              className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm transition hover:border-emerald-600/40 hover:shadow"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                <Icon className="h-5 w-5" />
-              </span>
-              <p className="mt-4 text-2xl font-semibold text-emerald-950">{stat.value}</p>
-              <p className="text-sm text-slate-600">{stat.label}</p>
+      <section className="grid overflow-hidden rounded-[22px] border border-line bg-sage-light lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
+        <div className="p-6 sm:p-8">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
+            Heute im Garten
+          </p>
+          <h2 className="max-w-md font-serif text-3xl font-semibold tracking-tight text-forest">
+            Kleine Aufgaben für einen gesunden Garten.
+          </h2>
+          <p className="mt-3 max-w-md text-sm text-forest-soft">
+            Du hast alles im Griff. Diese Erinnerungen stehen für dich an.
+          </p>
+          <ul className="mt-6 grid gap-3">
+            {reminderList.slice(0, 3).map((reminder) => (
+              <li key={reminder.id} className="flex items-center gap-3 text-sm">
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded-md border text-xs ${
+                    reminder.done
+                      ? "border-forest bg-forest text-paper"
+                      : "border-sage text-forest"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {reminder.done ? "✓" : ""}
+                </span>
+                <span className={reminder.done ? "text-muted line-through" : "text-ink"}>
+                  {reminder.title}
+                </span>
+              </li>
+            ))}
+            {reminderList.length === 0 && (
+              <li className="text-sm text-forest-soft">
+                Keine offenen Erinnerungen. Zeit für einen Spaziergang durchs Beet.
+              </li>
+            )}
+          </ul>
+        </div>
+        <div className="relative hidden min-h-72 place-items-center overflow-hidden border-l border-forest/10 bg-gradient-to-br from-sage-light to-sage/60 lg:grid" aria-hidden="true">
+          <svg viewBox="0 0 320 280" fill="none" className="w-[82%] max-w-80">
+            <path d="M160 244V132" stroke="#173f35" strokeWidth="5" strokeLinecap="round" />
+            <path d="M160 154c0-42 32-74 74-74 0 42-32 74-74 74Z" fill="#285548" />
+            <path d="M160 184c0-34-26-60-60-60 0 34 26 60 60 60Z" fill="#6f8f72" />
+            <path d="M160 124c0-28 22-50 50-50 0 28-22 50-50 50Z" fill="#a8b5a2" />
+            <path d="M104 244h112l-14-70h-84l-14 70Z" fill="#c96f4a" />
+            <path d="M96 174h128v18H96z" fill="#a55335" />
+            <path d="M54 244h212" stroke="#173f35" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="252" cy="58" r="24" fill="#d9a441" />
+          </svg>
+          <div className="absolute inset-x-5 bottom-4 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-forest">
+            <span>Wachstum beobachten</span>
+            <span>{plantList.length} Pflanzen</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid border-y border-line sm:grid-cols-3" aria-label="Gartenkennzahlen">
+        {stats.map((stat, index) => (
+          <div key={stat.label} className={`px-2 py-5 sm:px-6 ${index > 0 ? "border-t border-line sm:border-t-0 sm:border-l" : ""}`}>
+            <p className="font-serif text-3xl font-semibold tracking-tight text-forest">{stat.value}</p>
+            <p className="mt-1 text-xs text-muted">{stat.label}</p>
+          </div>
+        ))}
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h3 className="font-serif text-2xl font-semibold text-forest">Pflanzen im Beet</h3>
+            <Link href="/beete" className="text-xs font-semibold text-forest hover:underline">
+              Alle ansehen
             </Link>
-          );
-        })}
-      </div>
+          </div>
+          {plantList.length === 0 ? (
+            <p className="text-sm text-muted">Noch keine Pflanzen angelegt.</p>
+          ) : (
+            <ul className="divide-y divide-line/60">
+              {plantList.slice(0, 5).map((plant) => (
+                <li key={plant.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-light text-lg" aria-hidden="true">
+                    {plant.emoji}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-ink">{plant.name}</p>
+                    <p className="text-xs text-muted">{plant.bed.name}</p>
+                  </div>
+                  <StatusBadge tone={plant.status === "erntereif" ? "ripe" : plant.status === "wachsend" ? "growing" : "neutral"}>
+                    {plant.status}
+                  </StatusBadge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold text-emerald-950">Offene Erinnerungen</h3>
-            <Link href="/erinnerungen" className="text-sm font-medium text-emerald-700 hover:underline">
+        <Panel>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h3 className="font-serif text-2xl font-semibold text-forest">Offene Erinnerungen</h3>
+            <Link href="/erinnerungen" className="text-xs font-semibold text-forest hover:underline">
               Verwalten
             </Link>
           </div>
           {openReminders.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-600">Keine offenen Erinnerungen.</p>
+            <p className="text-sm text-muted">Keine offenen Erinnerungen.</p>
           ) : (
-            <ul className="mt-4 space-y-3">
+            <ul className="divide-y divide-line/60">
               {openReminders.slice(0, 5).map((reminder) => (
-                <li key={reminder.id} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-slate-700">{reminder.title}</span>
-                  <span className="shrink-0 text-xs text-slate-500">
-                    {formatDate(reminder.date)}
-                  </span>
+                <li key={reminder.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="text-sm text-ink">{reminder.title}</span>
+                  <span className="shrink-0 text-xs text-muted">{formatDate(reminder.date)}</span>
                 </li>
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold text-emerald-950">Pflanzen</h3>
-            <Link href="/beete" className="text-sm font-medium text-emerald-700 hover:underline">
-              Verwalten
-            </Link>
-          </div>
-          {plantList.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-600">Noch keine Pflanzen angelegt.</p>
-          ) : (
-            <ul className="mt-4 space-y-3">
-              {plantList.slice(0, 5).map((plant) => (
-                <li key={plant.id} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-slate-700">
-                    {plant.emoji} {plant.name}
-                    <span className="text-slate-500"> · {plant.bed.name}</span>
-                  </span>
-                  <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">
-                    {plant.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        </Panel>
       </div>
+
+      <section className="rounded-[18px] border border-forest bg-forest p-5 text-paper shadow-sm sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h3 className="font-serif text-2xl font-semibold text-paper">Aus dem Tagebuch</h3>
+          <Link href="/tagebuch" className="text-xs font-semibold text-gold hover:underline">
+            Alle Einträge
+          </Link>
+        </div>
+        {latestJournalEntry ? (
+          <>
+            <blockquote className="font-serif text-2xl leading-snug tracking-tight">
+              „{latestJournalEntry.title}: {latestJournalEntry.content}“
+            </blockquote>
+            <p className="mt-4 text-xs text-sage">
+              {formatDate(latestJournalEntry.date)}
+              {latestJournalEntry.plant ? ` · ${latestJournalEntry.plant.name}` : ""}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-sage">Noch keine Tagebucheinträge.</p>
+        )}
+      </section>
     </div>
   );
 }

@@ -116,15 +116,15 @@ export function RemindersManager() {
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold text-emerald-950">Erinnerungen</h3>
-        <p className="text-sm text-slate-600">
+        <h3 className="text-lg font-semibold text-forest">Erinnerungen</h3>
+        <p className="text-sm text-muted">
           Plane Gießen, Düngen, Ernte und Pflege im Blick.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Titel" className="lg:col-span-2">
@@ -163,12 +163,12 @@ export function RemindersManager() {
               <option value="hoch">hoch</option>
             </Select>
           </Field>
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+          <label className="flex items-center gap-2 text-sm font-medium text-ink">
             <input
               type="checkbox"
               checked={form.done}
               onChange={(event) => updateForm("done", event.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              className="h-4 w-4 rounded border-line text-forest focus:ring-forest-soft"
             />
             Erledigt
           </label>
@@ -183,20 +183,20 @@ export function RemindersManager() {
             </Button>
           )}
         </div>
-        {formError && <p className="mt-3 text-sm text-red-600">{formError}</p>}
+        {formError && <p className="mt-3 text-sm text-terracotta">{formError}</p>}
       </form>
 
-      {loading && <p className="text-sm text-slate-600">Erinnerungen werden geladen …</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {loading && <p className="text-sm text-muted">Erinnerungen werden geladen …</p>}
+      {error && <p className="text-sm text-terracotta">{error}</p>}
       {!loading && !error && reminders?.length === 0 && (
-        <p className="text-sm text-slate-600">Noch keine Erinnerungen.</p>
+        <p className="text-sm text-muted">Noch keine Erinnerungen.</p>
       )}
 
       <div className="space-y-3">
         {sortedReminders.map((reminder) => (
           <article
             key={reminder.id}
-            className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+            className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -204,19 +204,19 @@ export function RemindersManager() {
                   type="checkbox"
                   checked={reminder.done}
                   onChange={() => void toggle(reminder)}
-                  className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  className="mt-1 h-4 w-4 rounded border-line text-forest focus:ring-forest-soft"
                   aria-label={`${reminder.title} als erledigt markieren`}
                 />
                 <div>
                   <h4
-                    className={`font-semibold ${reminder.done ? "text-slate-400 line-through" : "text-emerald-950"}`}
+                    className={`font-semibold ${reminder.done ? "text-muted line-through" : "text-forest"}`}
                   >
                     {reminder.title}
                   </h4>
-                  <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-600">
+                  <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted">
                     <span>{formatDate(reminder.date)}</span>
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5">{reminder.type}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5">
+                    <span className="rounded-full bg-sage-light px-2 py-0.5">{reminder.type}</span>
+                    <span className="rounded-full bg-paper-deep px-2 py-0.5">
                       {reminder.priority}
                     </span>
                   </div>

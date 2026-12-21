@@ -1,14 +1,14 @@
 import { HarvestStats } from "@/components/garden/harvest-stats";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function StatistikPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold text-emerald-950">Ernte-Statistiken</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Auswertungen deiner geernteten Mengen nach Monat und Pflanze.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Auswertungen"
+        title="Ernte-Statistiken"
+        description="Entdecke, welche Pflanzen besonders ergiebig sind – nach Monat und Sorte."
+      />
       <HarvestStats />
     </div>
   );

@@ -7,5 +7,15 @@
 }
 
 body {
-  @apply bg-emerald-50/40 text-slate-900 antialiased;
+  @apply bg-paper text-ink antialiased;
+}
+
+::selection {
+  @apply bg-sage-light text-forest;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #173f35;
+  outline-offset: 3px;
 }

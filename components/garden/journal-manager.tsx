@@ -116,15 +116,15 @@ export function JournalManager() {
   return (
     <section className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold text-emerald-950">Pflanz-Tagebuch</h3>
-        <p className="text-sm text-slate-600">
+        <h3 className="text-lg font-semibold text-forest">Pflanz-Tagebuch</h3>
+        <p className="text-sm text-muted">
           Halte Pflanzaktionen, Beobachtungen und Notizen fest.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Pflanze (optional)">
@@ -180,27 +180,27 @@ export function JournalManager() {
             </Button>
           )}
         </div>
-        {formError && <p className="mt-3 text-sm text-red-600">{formError}</p>}
+        {formError && <p className="mt-3 text-sm text-terracotta">{formError}</p>}
       </form>
 
-      {loading && <p className="text-sm text-slate-600">Tagebuch wird geladen …</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {loading && <p className="text-sm text-muted">Tagebuch wird geladen …</p>}
+      {error && <p className="text-sm text-terracotta">{error}</p>}
       {!loading && !error && entries?.length === 0 && (
-        <p className="text-sm text-slate-600">Noch keine Tagebucheinträge.</p>
+        <p className="text-sm text-muted">Noch keine Tagebucheinträge.</p>
       )}
 
       <div className="space-y-3">
         {entries?.map((entry) => (
           <article
             key={entry.id}
-            className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm"
+            className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-slate-500">{formatDate(entry.date)}</p>
-                <h4 className="font-semibold text-emerald-950">{entry.title}</h4>
+                <p className="text-xs text-muted">{formatDate(entry.date)}</p>
+                <h4 className="font-semibold text-forest">{entry.title}</h4>
                 {entry.plant && (
-                  <p className="mt-1 text-sm text-emerald-700">
+                  <p className="mt-1 text-sm text-forest-soft">
                     {entry.plant.emoji} {entry.plant.name}
                   </p>
                 )}
@@ -224,8 +224,8 @@ export function JournalManager() {
                 </Button>
               </div>
             </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{entry.content}</p>
-            {entry.mood && <p className="mt-2 text-xs text-slate-500">Stimmung: {entry.mood}</p>}
+            <p className="mt-3 whitespace-pre-wrap text-sm text-ink">{entry.content}</p>
+            {entry.mood && <p className="mt-2 text-xs text-muted">Stimmung: {entry.mood}</p>}
           </article>
         ))}
       </div>
