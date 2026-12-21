@@ -17,6 +17,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Saatgut-Verwaltung mit Mengen, Lagerort und Verfallsdatum
 - Photo-Journal mit In-App-Kamera und Bild-Uploads (Data-URLs in Neon, max. 2 MB)
 - Pflanzen-Bibliothek mit Suche nach Sonne, Wasser, Abstand und Begleitpflanzen
+- Installierbare PWA mit Offline-Cache für bereits geladene Seiten und API-Daten
 
 ## Tech-Stack
 
@@ -49,6 +50,10 @@ Die SQL-Migrationen liegen in `db/migrations/`. Bereits angewendete Migrationen 
 ```bash
 npm run db:migrate
 ```
+
+## PWA und Offline
+
+Die App kann über das Web-App-Manifest auf dem Startbildschirm installiert werden. Der Service Worker legt die App-Oberfläche sowie erfolgreich geladene Seiten und lesende API-Antworten im Cache ab. Offline sind bereits gespeicherte Daten lesbar; neue Änderungen und nicht gespeicherte Seiten benötigen eine Internetverbindung.
 
 ## KI-Analyse (BYOK)
 
