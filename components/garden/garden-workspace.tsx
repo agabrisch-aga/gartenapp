@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, Pencil, Plus, Search, X } from "lucide-react";
+import { ArrowUpRight, Move, Pencil, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import { BedForm } from "@/components/garden/bed-form";
 import { BedPlan } from "@/components/garden/bed-plan";
@@ -11,8 +11,11 @@ import { PlantPhoto } from "@/components/garden/plant-photo";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
+import { getBedLayoutEntries, type BedLayout } from "@/lib/bed-layout";
+import { apiRequest } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
-import { compareBeds, filterPlants, getLatestPhotoByPlant } from "@/lib/garden-view";
+import { filterPlants, getLatestPhotoByPlant } from "@/lib/garden-view";
+import { getPlantEmoji } from "@/lib/plant-emoji";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants, PhotoWithPlant, PlantWithBed } from "@/types";
@@ -31,6 +34,9 @@ export function GardenWorkspace() {
   const plants = useResource<PlantWithBed[]>("/api/plants");
   const photos = useResource<PhotoWithPlant[]>("/api/photos");
   const [localForm, setLocalForm] = useState<LocalForm | null>(null);
+  const [arranging, setArranging] = useState(false);
+  const [layoutSavingId, setLayoutSavingId] = useState<string | null>(null);
+  const [layoutError, setLayoutError] = useState<string | null>(null);
   const view = searchParams.get("ansicht") === "pflanzen" ? "pflanzen" : "plan";
   const selectedBedId = searchParams.get("beet");
   const selectedPlantId = searchParams.get("pflanze");
@@ -39,7 +45,7 @@ export function GardenWorkspace() {
   const newEntry = searchParams.get("neu");
   const loading = (beds.loading && beds.data === null) || (plants.loading && plants.data === null) || (photos.loading && photos.data === null);
   const error = beds.error ?? plants.error ?? photos.error;
-  const bedList = [...(beds.data ?? [])].sort(compareBeds);
+  const bedList = getBedLayoutEntries(beds.data ?? []).map((entry) => entry.bed);
   const plantList = plants.data ?? [];
   const latestPhotos = getLatestPhotoByPlant(photos.data ?? []);
   const selectedBed = bedList.find((bed) => bed.id === selectedBedId) ?? null;
@@ -86,6 +92,20 @@ export function GardenWorkspace() {
 
   async function reloadAll() {
     await Promise.all([beds.reload(), plants.reload(), photos.reload()]);
+  }
+
+  async function saveBedLayout(bedId: string, layout: BedLayout) {
+    setLayoutSavingId(bedId);
+    setLayoutError(null);
+    try {
+      await apiRequest("/api/beds", "PUT", { id: bedId, ...layout });
+      await beds.reload();
+    } catch (caught) {
+      setLayoutError(caught instanceof Error ? caught.message : "Die Beetanordnung konnte nicht gespeichert werden.");
+      await beds.reload();
+    } finally {
+      setLayoutSavingId(null);
+    }
   }
 
   function openBed(bed?: BedWithPlants) {
@@ -166,11 +186,31 @@ export function GardenWorkspace() {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted">Wähle ein Beet für Details und Pflanzen.</p>
-              <Button variant="secondary" onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen</Button>
+              <p className="text-sm text-muted">{arranging ? "Wähle ein Beet und nutze die Griffe zum Verschieben oder Größenändern." : "Wähle ein Beet für Details und Pflanzen."}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant={arranging ? "primary" : "secondary"}
+                  onClick={() => { setArranging((current) => !current); setLayoutError(null); }}
+                  disabled={Boolean(layoutSavingId)}
+                  aria-pressed={arranging}
+                >
+                  <Move className="h-4 w-4" aria-hidden="true" /> {arranging ? "Fertig" : "Beete anordnen"}
+                </Button>
+                <Button variant="secondary" onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen</Button>
+              </div>
             </div>
+            {layoutError && <p role="alert" className="rounded-[10px] border border-terracotta/30 bg-terracotta-light p-3 text-sm text-terracotta-dark">{layoutError}</p>}
+            {layoutSavingId && <p role="status" className="text-sm text-muted">Beetanordnung wird gespeichert …</p>}
             <div className="grid items-start gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_340px]">
-              <BedPlan beds={bedList} selectedBedId={selectedBed?.id} onSelect={(bedId) => updateQuery({ ansicht: "plan", beet: bedId, pflanze: null, neu: null })} compactList />
+              <BedPlan
+                beds={bedList}
+                selectedBedId={selectedBed?.id}
+                onSelect={(bedId) => updateQuery({ ansicht: "plan", beet: bedId, pflanze: null, neu: null })}
+                compactList
+                arranging={arranging}
+                layoutSavingId={layoutSavingId}
+                onLayoutChange={saveBedLayout}
+              />
               <aside className="rounded-[10px] border border-line bg-white p-5 min-[960px]:sticky min-[960px]:top-4" aria-label="Beetdetails">
                 {selectedBed ? (
                   <div>
@@ -191,7 +231,7 @@ export function GardenWorkspace() {
                           {selectedBed.plants.map((plant) => (
                             <li key={plant.id}>
                               <button type="button" onClick={() => updateQuery({ ansicht: "pflanzen", pflanze: plant.id, neu: null })} className="flex min-h-11 w-full items-center gap-2 py-2 text-left text-sm hover:text-terracotta">
-                                <span aria-hidden="true">{plant.emoji}</span><span className="min-w-0 flex-1 break-words">{plant.name}</span><ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span aria-hidden="true">{getPlantEmoji(plant)}</span><span className="min-w-0 flex-1 break-words">{plant.name}</span><ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                               </button>
                             </li>
                           ))}
@@ -299,7 +339,7 @@ export function GardenWorkspace() {
       )}
 
       {activeForm?.type === "bed" && (
-        <BedForm key={editingBed?.id ?? "new-bed"} bed={editingBed} onClose={closeForm} onSaved={reloadAll} />
+        <BedForm key={editingBed?.id ?? "new-bed"} bed={editingBed} beds={bedList} onClose={closeForm} onSaved={reloadAll} />
       )}
       {activeForm?.type === "plant" && (
         <PlantForm

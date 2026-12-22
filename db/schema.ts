@@ -68,6 +68,10 @@ export const beds = pgTable("beds", {
   gardenId: gardenId(),
   name: text("name").notNull(),
   color: text("color").notNull().default("#059669"),
+  layoutX: integer("layout_x"),
+  layoutY: integer("layout_y"),
+  layoutWidth: integer("layout_width"),
+  layoutHeight: integer("layout_height"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

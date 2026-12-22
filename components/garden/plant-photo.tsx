@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { BotanicalIllustration } from "@/components/garden/illustrations";
+import { getPlantEmoji } from "@/lib/plant-emoji";
 import { cn } from "@/lib/utils";
 import type { PhotoWithPlant, PlantWithBed } from "@/types";
 
@@ -28,7 +29,7 @@ export function PlantPhoto({
         />
       ) : (
         <div className="absolute inset-0">
-          <BotanicalIllustration emoji={plant.emoji} className="h-full w-full" />
+          <BotanicalIllustration emoji={getPlantEmoji(plant)} className="h-full w-full" />
         </div>
       )}
     </div>

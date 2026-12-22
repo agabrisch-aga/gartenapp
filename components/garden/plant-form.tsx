@@ -8,6 +8,8 @@ import { FormDrawer } from "@/components/ui/form-drawer";
 import { apiRequest } from "@/lib/client-api";
 import { today } from "@/lib/dates";
 import { compareBeds } from "@/lib/garden-view";
+import { getPlantEmoji, PLANT_EMOJI_OPTIONS, suggestPlantEmoji } from "@/lib/plant-emoji";
+import { cn } from "@/lib/utils";
 import { plantInputSchema } from "@/lib/validations";
 import type { Bed, PlantWithBed } from "@/types";
 
@@ -44,7 +46,7 @@ export function PlantForm({
 }) {
   const initial: PlantFormValue = {
     name: plant?.name ?? "",
-    emoji: plant?.emoji ?? "🌱",
+    emoji: plant ? getPlantEmoji(plant) : "🌱",
     bedId: plant?.bedId ?? initialBedId ?? "",
     planted: plant?.planted ?? today(),
     harvestStart: plant?.harvestStart ?? "",
@@ -56,6 +58,7 @@ export function PlantForm({
     companion: plant?.companion ?? "",
   };
   const [form, setForm] = useState<PlantFormValue>(initial);
+  const [emojiTouched, setEmojiTouched] = useState(Boolean(plant && plant.emoji !== "🌱"));
   const [detailsOpen, setDetailsOpen] = useState(Boolean(plant));
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -65,7 +68,18 @@ export function PlantForm({
   const sortedBeds = [...beds].sort(compareBeds);
 
   function updateForm(field: keyof PlantFormValue, value: string) {
+    if (field === "emoji") {
+      setEmojiTouched(true);
+    }
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function updateName(value: string) {
+    setForm((current) => ({
+      ...current,
+      name: value,
+      emoji: emojiTouched ? current.emoji : suggestPlantEmoji(value),
+    }));
   }
 
   function requestClose() {
@@ -138,9 +152,32 @@ export function PlantForm({
           <fieldset disabled={saving || deleting} className="space-y-5">
             <div>
               <Field label="Name">
-                <Input data-autofocus value={form.name} onChange={(event) => updateForm("name", event.target.value)} placeholder="z. B. Tomate Primabella" required maxLength={100} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "plant-name-error" : undefined} />
+                <Input data-autofocus value={form.name} onChange={(event) => updateName(event.target.value)} placeholder="z. B. Tomate Primabella" required maxLength={100} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "plant-name-error" : undefined} />
               </Field>
               <FieldError id="plant-name-error" message={fieldErrors.name} />
+            </div>
+            <div>
+              <Field label="Symbol / Emoji">
+                <Input value={form.emoji} onChange={(event) => updateForm("emoji", event.target.value)} maxLength={8} required aria-invalid={Boolean(fieldErrors.emoji)} />
+              </Field>
+              <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6" role="group" aria-label="Schnellauswahl Pflanzensymbol">
+                {PLANT_EMOJI_OPTIONS.map((option) => (
+                  <button
+                    key={option.emoji}
+                    type="button"
+                    aria-pressed={form.emoji === option.emoji}
+                    onClick={() => updateForm("emoji", option.emoji)}
+                    className={cn(
+                      "flex min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-forest",
+                      form.emoji === option.emoji ? "border-forest bg-sage-light ring-2 ring-forest/20" : "border-line bg-white hover:bg-paper",
+                    )}
+                  >
+                    <span className="text-xl leading-none" aria-hidden="true">{option.emoji}</span>
+                    <span className="max-w-full truncate text-[9px] leading-3">{option.label}</span>
+                  </button>
+                ))}
+              </div>
+              {fieldErrors.emoji && <FieldError id="plant-emoji-error" message={fieldErrors.emoji} />}
             </div>
             <div>
               <Field label="Beet">
@@ -161,9 +198,6 @@ export function PlantForm({
             <details className="rounded-[10px] border border-line bg-white p-4" open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
               <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-forest">Optionale Details</summary>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <Field label="Emoji">
-                  <Input value={form.emoji} onChange={(event) => updateForm("emoji", event.target.value)} maxLength={8} required />
-                </Field>
                 <Field label="Status">
                   <Select value={form.status} onChange={(event) => updateForm("status", event.target.value)}>
                     <option value="gepflanzt">gepflanzt</option>
