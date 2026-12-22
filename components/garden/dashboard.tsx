@@ -51,32 +51,32 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-end justify-between gap-6">
-        <div>
+      <section className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
+        <div className="min-w-0">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
             Dein Garten im Blick
           </p>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight text-forest sm:text-5xl">
-            Guten Morgen.<br />Was wachsen heute?
+          <h1 className="font-serif text-3xl font-semibold tracking-tight text-forest sm:text-5xl">
+            Guten Morgen.<br />Was wächst heute?
           </h1>
-          <p className="mt-3 max-w-xl text-muted">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Ein ruhiger Überblick über deine Beete, Aufgaben und Ernten.
           </p>
         </div>
         <Link
           href="/beete"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-5 text-sm font-semibold text-paper transition-colors hover:bg-forest-soft"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest px-5 text-sm font-semibold text-paper transition-colors hover:bg-forest-soft sm:w-auto"
         >
           + Pflanze hinzufügen
         </Link>
       </section>
 
       <section className="grid overflow-hidden rounded-[22px] border border-line bg-sage-light lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
-        <div className="p-6 sm:p-8">
+        <div className="p-4 sm:p-8">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
             Heute im Garten
           </p>
-          <h2 className="max-w-md font-serif text-3xl font-semibold tracking-tight text-forest">
+          <h2 className="max-w-md font-serif text-2xl font-semibold tracking-tight text-forest sm:text-3xl">
             Kleine Aufgaben für einen gesunden Garten.
           </h2>
           <p className="mt-3 max-w-md text-sm text-forest-soft">
@@ -125,19 +125,22 @@ export function Dashboard() {
         </div>
       </section>
 
-      <section className="grid border-y border-line sm:grid-cols-3" aria-label="Gartenkennzahlen">
+      <section className="grid grid-cols-3 border-y border-line" aria-label="Gartenkennzahlen">
         {stats.map((stat, index) => (
-          <div key={stat.label} className={`px-2 py-5 sm:px-6 ${index > 0 ? "border-t border-line sm:border-t-0 sm:border-l" : ""}`}>
-            <p className="font-serif text-3xl font-semibold tracking-tight text-forest">{stat.value}</p>
-            <p className="mt-1 text-xs text-muted">{stat.label}</p>
+          <div
+            key={stat.label}
+            className={`min-w-0 px-2 py-4 text-center sm:px-6 sm:text-left ${index > 0 ? "border-l border-line" : ""}`}
+          >
+            <p className="break-words font-serif text-2xl font-semibold tracking-tight text-forest sm:text-3xl">{stat.value}</p>
+            <p className="mt-1 text-[10px] leading-snug text-muted sm:text-xs">{stat.label}</p>
           </div>
         ))}
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h3 className="font-serif text-2xl font-semibold text-forest">Pflanzen im Beet</h3>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-xl font-semibold text-forest sm:text-2xl">Pflanzen im Beet</h3>
             <Link href="/beete" className="text-xs font-semibold text-forest hover:underline">
               Alle ansehen
             </Link>
@@ -165,8 +168,8 @@ export function Dashboard() {
         </Panel>
 
         <Panel>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h3 className="font-serif text-2xl font-semibold text-forest">Offene Erinnerungen</h3>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-xl font-semibold text-forest sm:text-2xl">Offene Erinnerungen</h3>
             <Link href="/erinnerungen" className="text-xs font-semibold text-forest hover:underline">
               Verwalten
             </Link>
@@ -177,7 +180,7 @@ export function Dashboard() {
             <ul className="divide-y divide-line/60">
               {openReminders.slice(0, 5).map((reminder) => (
                 <li key={reminder.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="text-sm text-ink">{reminder.title}</span>
+                  <span className="min-w-0 break-words text-sm text-ink">{reminder.title}</span>
                   <span className="shrink-0 text-xs text-muted">{formatDate(reminder.date)}</span>
                 </li>
               ))}
@@ -186,16 +189,16 @@ export function Dashboard() {
         </Panel>
       </div>
 
-      <section className="rounded-[18px] border border-forest bg-forest p-5 text-paper shadow-sm sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="font-serif text-2xl font-semibold text-paper">Aus dem Tagebuch</h3>
+      <section className="rounded-[18px] border border-forest bg-forest p-4 text-paper shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-serif text-xl font-semibold text-paper sm:text-2xl">Aus dem Tagebuch</h3>
           <Link href="/tagebuch" className="text-xs font-semibold text-gold hover:underline">
             Alle Einträge
           </Link>
         </div>
         {latestJournalEntry ? (
           <>
-            <blockquote className="font-serif text-2xl leading-snug tracking-tight">
+            <blockquote className="break-words font-serif text-xl leading-snug tracking-tight sm:text-2xl">
               „{latestJournalEntry.title}: {latestJournalEntry.content}“
             </blockquote>
             <p className="mt-4 text-xs text-sage">

@@ -1,0 +1,60 @@
+import Link from "next/link";
+import {
+  BarChart3,
+  BookMarked,
+  BookOpen,
+  CloudSun,
+  Images,
+  Mic,
+  Package,
+  Sparkles,
+} from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
+
+const links = [
+  { href: "/wetter", label: "Wetter", description: "Prognose und Gieß-Empfehlungen", icon: CloudSun },
+  { href: "/analyse", label: "KI-Analyse", description: "Pflanzenbilder auswerten", icon: Sparkles },
+  { href: "/photos", label: "Photo-Journal", description: "Fotos und Notizen", icon: Images },
+  { href: "/tagebuch", label: "Tagebuch", description: "Beobachtungen festhalten", icon: BookOpen },
+  { href: "/samen", label: "Saatgut", description: "Bestände und Lagerorte", icon: Package },
+  { href: "/bibliothek", label: "Bibliothek", description: "Wissen zu deinen Pflanzen", icon: BookMarked },
+  { href: "/statistik", label: "Statistik", description: "Ernten und Zeiträume", icon: BarChart3 },
+  { href: "/diktat", label: "Diktat", description: "Notizen per Sprache erfassen", icon: Mic },
+];
+
+export default function MorePage() {
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Dein gesamter Garten"
+        title="Mehr"
+        description="Alle weiteren Bereiche deiner Garten-App an einem Ort."
+      />
+      <nav
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+        aria-label="Weitere Bereiche"
+      >
+        {links.map((link) => {
+          const Icon = link.icon;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="group flex min-h-36 min-w-0 flex-col justify-between gap-4 rounded-[18px] border border-line bg-white p-4 shadow-sm transition-colors hover:border-forest/30 hover:bg-sage-light/40"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sage-light text-forest transition-colors group-hover:bg-white">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block break-words font-semibold text-forest">{link.label}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted">
+                  {link.description}
+                </span>
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

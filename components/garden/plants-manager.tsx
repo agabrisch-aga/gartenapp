@@ -244,7 +244,7 @@ export function PlantsManager() {
             />
           </Field>
         </div>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
           <Button type="submit" disabled={saving || !beds || beds.length === 0}>
             {saving ? "Speichern …" : editingId ? "Aktualisieren" : "Pflanze hinzufügen"}
           </Button>

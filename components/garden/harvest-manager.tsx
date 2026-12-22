@@ -163,7 +163,7 @@ export function HarvestManager() {
             />
           </Field>
         </div>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
           <Button type="submit" disabled={saving || !plants || plants.length === 0}>
             {saving ? "Speichern …" : editingId ? "Aktualisieren" : "Ernte eintragen"}
           </Button>

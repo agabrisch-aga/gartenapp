@@ -105,7 +105,7 @@ export function BedsManager() {
               className="h-10 p-1"
             />
           </Field>
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
             <Button type="submit" disabled={saving}>
               {saving ? "Speichern …" : editingId ? "Aktualisieren" : "Beet hinzufügen"}
             </Button>

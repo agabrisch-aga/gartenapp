@@ -23,8 +23,8 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="border-b border-line bg-forest text-paper lg:min-h-screen lg:w-64 lg:border-b-0">
-      <div className="flex items-center gap-3 px-4 py-5 lg:px-6 lg:py-7">
+    <aside className="hidden bg-forest text-paper lg:min-h-screen lg:flex lg:w-64 lg:shrink-0 lg:flex-col">
+      <div className="flex items-center gap-3 px-6 py-7">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-paper/35 text-gold">
           <Sprout className="h-5 w-5" />
         </span>
@@ -34,8 +34,8 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4" aria-label="Hauptnavigation">
-        <p className="mb-2 hidden px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-sage lg:block">
+      <nav className="flex flex-col gap-1 px-4" aria-label="Hauptnavigation">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-sage">
           Dein Garten
         </p>
         {links.map((link) => {
@@ -45,6 +45,7 @@ export function Sidebar() {
             <Link
               key={link.href}
               href={link.href}
+              aria-current={active ? "page" : undefined}
               className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                 active
                   ? "bg-paper text-forest"
@@ -58,7 +59,7 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="m-4 hidden rounded-2xl border border-paper/20 bg-paper/5 p-4 lg:block">
+      <div className="m-4 rounded-2xl border border-paper/20 bg-paper/5 p-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sage">
           Saisonfortschritt
         </p>

@@ -10,6 +10,25 @@ body {
   @apply bg-paper text-ink antialiased;
 }
 
+a,
+button {
+  touch-action: manipulation;
+}
+
+.mobile-header {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+}
+
+.mobile-bottom-nav {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 1023px) {
+  .app-main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 ::selection {
   @apply bg-sage-light text-forest;
 }
@@ -18,4 +37,8 @@ a:focus-visible,
 button:focus-visible {
   outline: 2px solid #173f35;
   outline-offset: 3px;
+}
+
+.mobile-header a:focus-visible {
+  outline-color: #d9a441;
 }
