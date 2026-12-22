@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bedInputSchema,
+  bedUpdateSchema,
   journalInputSchema,
   plantInputSchema,
   reminderInputSchema,
@@ -20,6 +21,64 @@ describe("bedInputSchema", () => {
 
   it("lehnt ungültige Farben ab", () => {
     expect(bedInputSchema.safeParse({ name: "Beet", color: "green" }).success).toBe(false);
+  });
+
+  it("akzeptiert eine vollständige Position und Größe", () => {
+    expect(bedInputSchema.parse({
+      name: "Beet",
+      layoutX: 2,
+      layoutY: 1,
+      layoutWidth: 4,
+      layoutHeight: 2,
+    })).toMatchObject({
+      layoutX: 2,
+      layoutY: 1,
+      layoutWidth: 4,
+      layoutHeight: 2,
+    });
+  });
+
+  it("lehnt unvollständige oder herausragende Layouts ab", () => {
+    expect(bedInputSchema.safeParse({ name: "Beet", layoutX: 1 }).success).toBe(false);
+    expect(bedInputSchema.safeParse({
+      name: "Beet",
+      layoutX: 10,
+      layoutY: 0,
+      layoutWidth: 4,
+      layoutHeight: 2,
+    }).success).toBe(false);
+  });
+
+  it("erlaubt leere Layout-Werte für die automatische Anordnung", () => {
+    expect(bedInputSchema.parse({
+      name: "Beet",
+      layoutX: null,
+      layoutY: null,
+      layoutWidth: null,
+      layoutHeight: null,
+    })).toMatchObject({
+      layoutX: null,
+      layoutY: null,
+      layoutWidth: null,
+      layoutHeight: null,
+    });
+  });
+});
+
+describe("bedUpdateSchema", () => {
+  it("erlaubt Namensänderungen ohne Layout-Angaben", () => {
+    expect(bedUpdateSchema.parse({ id, name: "Neuer Name" })).toEqual({ id, name: "Neuer Name" });
+  });
+
+  it("lehnt partielle Null-Werte ab und akzeptiert ein vollständiges Zurücksetzen", () => {
+    expect(bedUpdateSchema.safeParse({ id, layoutX: null }).success).toBe(false);
+    expect(bedUpdateSchema.safeParse({
+      id,
+      layoutX: null,
+      layoutY: null,
+      layoutWidth: null,
+      layoutHeight: null,
+    }).success).toBe(true);
   });
 });
 

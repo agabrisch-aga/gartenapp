@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  BED_GRID_COLUMNS,
+  BED_GRID_MAX_ROWS,
+  BED_MAX_HEIGHT,
+  BED_MIN_WIDTH,
+  type BedLayout,
+} from "./bed-layout";
 
 export const idSchema = z.string().uuid("Ungültige ID.");
 export const idRequestSchema = z.object({ id: idSchema });
@@ -14,12 +21,56 @@ const bedShape = {
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Farbe muss ein Hex-Wert sein."),
 };
 const bedSchema = z.object(bedShape);
+const bedLayoutShape = {
+  layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1).optional().nullable(),
+  layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1).optional().nullable(),
+  layoutWidth: z.number().int().min(BED_MIN_WIDTH).max(BED_GRID_COLUMNS).optional().nullable(),
+  layoutHeight: z.number().int().min(1).max(BED_MAX_HEIGHT).optional().nullable(),
+};
+
+function validateBedLayout(data: Partial<Record<keyof BedLayout, number | null>>, context: z.RefinementCtx) {
+  const values = [data.layoutX, data.layoutY, data.layoutWidth, data.layoutHeight];
+  const allUndefined = values.every((value) => value === undefined);
+  const allNull = values.every((value) => value === null);
+  const allNumbers = values.every((value) => typeof value === "number");
+  if (allUndefined || allNull) {
+    return;
+  }
+  if (!allNumbers) {
+    context.addIssue({
+      code: "custom",
+      message: "Position und Größe müssen gemeinsam angegeben oder vollständig entfernt werden.",
+      path: ["layoutX"],
+    });
+    return;
+  }
+
+  const [x, y, width, height] = values as [number, number, number, number];
+  if (x + width > BED_GRID_COLUMNS) {
+    context.addIssue({
+      code: "custom",
+      message: "Das Beet ragt rechts über das Raster hinaus.",
+      path: ["layoutWidth"],
+    });
+  }
+  if (y + height > BED_GRID_MAX_ROWS) {
+    context.addIssue({
+      code: "custom",
+      message: "Das Beet ragt unten über das Raster hinaus.",
+      path: ["layoutHeight"],
+    });
+  }
+}
 
 export const bedInputSchema = bedSchema.extend({
   color: bedShape.color.default("#059669"),
-});
+  ...bedLayoutShape,
+}).superRefine(validateBedLayout);
 
-export const bedUpdateSchema = bedSchema.partial().extend({ id: idSchema });
+export const bedUpdateSchema = bedSchema.partial().extend({
+  id: idSchema,
+  ...bedLayoutShape,
+}).superRefine(validateBedLayout);
 
 const plantShape = {
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
