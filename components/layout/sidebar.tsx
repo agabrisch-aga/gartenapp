@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, BookMarked, BookOpen, Bell, Carrot, CloudSun, FileUp, Images, LayoutDashboard, Mic, Package, Sparkles, Sprout } from "lucide-react";
+import { SeasonCard } from "@/components/garden/season-card";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -24,7 +25,7 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden bg-forest text-paper lg:min-h-screen lg:flex lg:w-64 lg:shrink-0 lg:flex-col">
+    <aside className="hidden bg-forest text-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
       <div className="flex items-center gap-3 px-6 py-7">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-paper/35 text-gold">
           <Sprout className="h-5 w-5" />
@@ -60,16 +61,7 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="m-4 rounded-2xl border border-paper/20 bg-paper/5 p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sage">
-          Saisonfortschritt
-        </p>
-        <p className="mt-2 font-serif text-xl">Frühjahr · Woche 12</p>
-        <p className="mt-1 text-xs text-sage">Die ersten Beete sind bereit.</p>
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper/15">
-          <div className="h-full w-[62%] rounded-full bg-gold" />
-        </div>
-      </div>
+      <SeasonCard className="m-4 shrink-0" />
     </aside>
   );
 }

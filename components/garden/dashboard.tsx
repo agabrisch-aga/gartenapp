@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatDate } from "@/lib/dates";
 import { totalHarvestQuantity } from "@/lib/harvest-stats";
 import { useResource } from "@/lib/use-resource";
+import { SeasonCard } from "@/components/garden/season-card";
 import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type {
@@ -25,11 +26,21 @@ export function Dashboard() {
   const error = beds.error ?? plants.error ?? reminders.error ?? journal.error ?? harvest.error;
 
   if (loading) {
-    return <p className="text-sm text-muted">Dashboard wird geladen …</p>;
+    return (
+      <div className="space-y-6">
+        <SeasonCard className="lg:hidden" />
+        <p className="text-sm text-muted">Dashboard wird geladen …</p>
+      </div>
+    );
   }
 
   if (error) {
-    return <p className="text-sm text-terracotta">{error}</p>;
+    return (
+      <div className="space-y-6">
+        <SeasonCard className="lg:hidden" />
+        <p className="text-sm text-terracotta">{error}</p>
+      </div>
+    );
   }
 
   const bedList = beds.data ?? [];
@@ -70,6 +81,8 @@ export function Dashboard() {
           + Pflanze hinzufügen
         </Link>
       </section>
+
+      <SeasonCard className="lg:hidden" />
 
       <section className="grid overflow-hidden rounded-[22px] border border-line bg-sage-light lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
         <div className="p-4 sm:p-8">
