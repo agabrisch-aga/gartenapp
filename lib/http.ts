@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { AuthError } from "@/lib/auth-error";
 
 export function errorResponse(error: unknown) {
+  if (error instanceof AuthError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+
   if (error instanceof ZodError) {
     return NextResponse.json(
       { error: error.issues[0]?.message ?? "Bitte überprüfe deine Eingaben." },

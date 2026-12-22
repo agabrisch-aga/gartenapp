@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { WeatherData } from "@/lib/weather";
+import { requireGarden } from "@/lib/garden-access";
+import { errorResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,8 @@ type OpenMeteoResponse = {
   };
 };
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
+  await requireGarden();
   const { searchParams } = new URL(request.url);
   const lat = Number(searchParams.get("lat"));
   const lon = Number(searchParams.get("lon"));
@@ -106,4 +109,12 @@ export async function GET(request: NextRequest) {
   };
 
   return NextResponse.json(weather);
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    return await handleGet(request);
+  } catch (error) {
+    return errorResponse(error);
+  }
 }

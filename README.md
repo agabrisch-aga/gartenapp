@@ -4,6 +4,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 
 ## MVP
 
+- E-Mail/Passwort-Login mit privatem Garten pro Benutzer und verschlüsselter serverseitiger API-Key-Ablage
 - Dashboard mit Kennzahlen und offenen Erinnerungen
 - Beete und Pflanzen verwalten
 - Pflanz-Tagebuch
@@ -17,7 +18,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Saatgut-Verwaltung mit Mengen, Lagerort und Verfallsdatum
 - Photo-Journal mit In-App-Kamera und Bild-Uploads (Data-URLs in Neon, max. 2 MB)
 - Pflanzen-Bibliothek mit Suche nach Sonne, Wasser, Abstand und Begleitpflanzen
-- Installierbare PWA mit Offline-Cache für bereits geladene Seiten und API-Daten
+- Installierbare PWA mit Offline-Hinweis; persönliche Daten werden nicht offline gecacht
 - Mobile Bottom-Navigation mit Mehr-Bereich, Touch-optimierten Bedienelementen und kompaktem Ernte-Kalender
 - Reduzierte Desktop-Navigation mit fünf Haupteinträgen und Mehr-Bereich
 - Datumsbasierter Saisonverlauf mit monatlichen Gartentipps für Mitteleuropa
@@ -38,14 +39,23 @@ npm install
 cp .env.example .env.local
 ```
 
-Setze in `.env.local` deinen PostgreSQL-/Neon-Connection-String in `DATABASE_URL` und führe dann die Migrationen aus:
+Setze in `.env.local` deinen PostgreSQL-/Neon-Connection-String in `DATABASE_URL`. Erzeuge außerdem einen lokalen Master-Key und trage ihn als `API_KEY_ENCRYPTION_KEY` ein:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Führe die Migrationen aus und lege danach den ersten Benutzer an. Das Skript fragt das Passwort verdeckt ab:
 
 ```bash
 npm run db:migrate
+npm run db:create-user
 npm run dev
 ```
 
-Öffne [http://localhost:3000](http://localhost:3000).
+Der erste Benutzer übernimmt bei einer Bestandsdatenbank sämtliche bisherigen Garten-Daten. Diese kontrollierte Zuordnung ist absichtlich nur über das CLI möglich. Danach können weitere Benutzer über **Konto erstellen** registriert werden; jeder erhält einen eigenen, zunächst leeren Garten.
+
+Öffne [http://localhost:3000](http://localhost:3000) und melde dich an.
 
 ## Datenbank
 
@@ -55,9 +65,11 @@ Die SQL-Migrationen liegen in `db/migrations/`. Bereits angewendete Migrationen 
 npm run db:migrate
 ```
 
+**Wichtig für ein Update mit Bestandsdaten:** Sichere zuerst die Datenbank und schalte die alte App während des Updates in den Wartungsmodus. Setze `API_KEY_ENCRYPTION_KEY`, führe `db:migrate` und anschließend genau einmal `db:create-user` aus, bevor die neue Version Schreibzugriffe annimmt. Der Master-Key muss anschließend stabil und geheim bleiben; ohne ihn können gespeicherte API-Keys nicht mehr entschlüsselt werden. Mehrere Gärten pro Benutzer, Mitglieder, Einladungen und Rollen sind nicht Teil dieser Stufe.
+
 ## PWA und Offline
 
-Die App kann über das Web-App-Manifest auf dem Startbildschirm installiert werden. Der Service Worker legt die App-Oberfläche sowie erfolgreich geladene Seiten und lesende API-Antworten im Cache ab. Offline sind bereits gespeicherte Daten lesbar; neue Änderungen und nicht gespeicherte Seiten benötigen eine Internetverbindung.
+Die App kann über das Web-App-Manifest auf dem Startbildschirm installiert werden. Der Service Worker speichert ausschließlich öffentliche statische Dateien und die Offline-Seite. Navigations-, Konto- und Garten-API-Anfragen laufen immer über das Netz; persönliche Daten werden nicht benutzerübergreifend im Cache zwischengespeichert. Bei der Aktivierung werden Cache-Bestände der Vorgängerversion gelöscht. Offline sind daher keine persönlichen Gartendaten verfügbar.
 
 ## Saison und Gartentipps
 
@@ -76,7 +88,11 @@ Die [Beispiel-JSON](public/gartenplan-beispiel.json) zeigt das Format und kann d
 
 ## KI-Analyse (BYOK)
 
-Die Pflanzenanalyse und die Diktierfunktion verwenden deinen eigenen Mistral-API-Key für beide KI-Funktionen gemeinsam. Standardmäßig bleibt der Key nur im Arbeitsspeicher der aktuellen Sitzung. Du kannst stattdessen ausdrücklich **„Auf diesem Gerät speichern“** aktivieren; dann wird er unverschlüsselt im `localStorage` dieses Browsers abgelegt und nach einem Neustart wieder geladen. Diese Übergangslösung ist nur für private Geräte gedacht, weil andere Skripte mit Zugriff auf die Website den Key lesen könnten. Deaktivieren oder **„Key löschen“** entfernt die lokale Kopie. Eine dauerhafte serverseitige Speicherung findet nicht statt; für das spätere User-Management ist eine verschlüsselte, nutzerbezogene Ablage vorgesehen.
+Die Pflanzenanalyse und die Diktierfunktion verwenden denselben benutzerbezogenen Mistral-API-Key. Unter **Mehr → Konto** kannst du ihn speichern, ersetzen oder löschen. Die App verschlüsselt ihn serverseitig mit AES-256-GCM; der Klartext wird weder an den Browser zurückgegeben noch in Requests an die App-Routen übertragen. Erst die serverseitige KI-Route entschlüsselt ihn für die Weiterleitung an Mistral.
+
+Ein Key aus der alten localStorage-Speicherung wird nicht automatisch übernommen. Die Konto-Seite bietet eine ausdrückliche Migration an und löscht die lokale Kopie erst nach erfolgreicher serverseitiger Speicherung. Alternativ kann sie verworfen werden.
+
+Die Anmelde- und Registrierungsrouten besitzen ein instanz-lokales Rate-Limit. Bei einem Deployment mit mehreren Instances sollte dieses für einen verlässlichen Schutz durch ein gemeinsames, persistentes Rate-Limit ersetzt werden.
 
 ## Checks
 

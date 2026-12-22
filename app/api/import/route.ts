@@ -1,8 +1,9 @@
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
 import { beds, plants, reminders, seeds } from "@/db/schema";
 import { getDb } from "@/lib/db";
+import { requireGarden } from "@/lib/garden-access";
 import {
   createGardenPlanPreview,
   getSelectedGardenPlanItems,
@@ -43,17 +44,20 @@ async function readRequestJson(request: NextRequest): Promise<unknown> {
   }
 }
 
-async function readExistingGardenData(db: GardenDb): Promise<ExistingGardenData> {
+async function readExistingGardenData(db: GardenDb, gardenId: string): Promise<ExistingGardenData> {
   const bedRows = await db.query.beds.findMany({
+    where: eq(beds.gardenId, gardenId),
     with: { plants: true },
     orderBy: [asc(beds.name), asc(beds.createdAt)],
   });
   const reminderRows = await db
     .select({ title: reminders.title, date: reminders.date, type: reminders.type })
-    .from(reminders);
+    .from(reminders)
+    .where(eq(reminders.gardenId, gardenId));
   const seedRows = await db
     .select({ name: seeds.name, expiry: seeds.expiry, location: seeds.location })
-    .from(seeds);
+    .from(seeds)
+    .where(eq(seeds.gardenId, gardenId));
 
   return {
     beds: bedRows.map((bed) => ({
@@ -72,10 +76,11 @@ function getInsertedTotal(counts: GardenPlanCounts) {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireGarden(request);
     const body = importRequestSchema.parse(await readRequestJson(request));
 
     if (body.action === "preview") {
-      const existing = await readExistingGardenData(getDb());
+      const existing = await readExistingGardenData(getDb(), auth.garden.id);
       return NextResponse.json({
         plan: body.plan,
         preview: createGardenPlanPreview(body.plan, existing),
@@ -84,7 +89,7 @@ export async function POST(request: NextRequest) {
 
     const selected = new Set(body.selected ?? []);
     const result = await getDb().transaction(async (tx): Promise<GardenPlanImportResult> => {
-      const existing = await readExistingGardenData(tx);
+      const existing = await readExistingGardenData(tx, auth.garden.id);
       const resolved = resolveGardenPlan(body.plan, existing);
       const bedIds = new Map<string, string>();
       const inserted: GardenPlanCounts = { beds: 0, plants: 0, reminders: 0, seeds: 0 };
@@ -107,7 +112,7 @@ export async function POST(request: NextRequest) {
         }
         const [created] = await tx
           .insert(beds)
-          .values({ name: bed.name, color: bed.color })
+          .values({ name: bed.name, color: bed.color, gardenId: auth.garden.id })
           .returning({ id: beds.id });
         if (!created) {
           throw new Error("Beet konnte nicht angelegt werden.");
@@ -132,6 +137,7 @@ export async function POST(request: NextRequest) {
             throw new ImportRequestError("Eine ausgewählte Pflanze wurde nicht gefunden.");
           }
           await tx.insert(plants).values({
+            gardenId: auth.garden.id,
             name: plant.name,
             emoji: plant.emoji,
             bedId,
@@ -154,6 +160,7 @@ export async function POST(request: NextRequest) {
             throw new ImportRequestError("Eine ausgewählte Erinnerung wurde nicht gefunden.");
           }
           await tx.insert(reminders).values({
+            gardenId: auth.garden.id,
             title: reminder.title,
             date: reminder.date,
             type: reminder.type,
@@ -169,6 +176,7 @@ export async function POST(request: NextRequest) {
           throw new ImportRequestError("Ein ausgewählter Saatgut-Eintrag wurde nicht gefunden.");
         }
         await tx.insert(seeds).values({
+          gardenId: auth.garden.id,
           name: seed.name,
           quantity: seed.quantity,
           expiry: seed.expiry ?? null,

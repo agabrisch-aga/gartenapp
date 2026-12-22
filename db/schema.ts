@@ -17,8 +17,55 @@ function updatedAt() {
     .defaultNow();
 }
 
+function gardenId() {
+  return text("garden_id")
+    .notNull()
+    .references(() => gardens.id, { onDelete: "cascade" });
+}
+
+export const users = pgTable("users", {
+  id: primaryId(),
+  email: text("email").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  displayName: text("display_name").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const gardens = pgTable("gardens", {
+  id: primaryId(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const sessions = pgTable("sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const userSecrets = pgTable("user_secrets", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  ciphertext: text("ciphertext").notNull(),
+  iv: text("iv").notNull(),
+  authTag: text("auth_tag").notNull(),
+  keyVersion: integer("key_version").notNull().default(1),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const beds = pgTable("beds", {
   id: primaryId(),
+  gardenId: gardenId(),
   name: text("name").notNull(),
   color: text("color").notNull().default("#059669"),
   createdAt: createdAt(),
@@ -27,6 +74,7 @@ export const beds = pgTable("beds", {
 
 export const plants = pgTable("plants", {
   id: primaryId(),
+  gardenId: gardenId(),
   name: text("name").notNull(),
   emoji: text("emoji").notNull().default("🌱"),
   bedId: text("bed_id")
@@ -46,6 +94,7 @@ export const plants = pgTable("plants", {
 
 export const reminders = pgTable("reminders", {
   id: primaryId(),
+  gardenId: gardenId(),
   title: text("title").notNull(),
   date: date("date", { mode: "string" }).notNull(),
   type: text("type").notNull(),
@@ -56,6 +105,7 @@ export const reminders = pgTable("reminders", {
 
 export const journalEntries = pgTable("journal_entries", {
   id: primaryId(),
+  gardenId: gardenId(),
   plantId: text("plant_id").references(() => plants.id, { onDelete: "set null" }),
   date: date("date", { mode: "string" }).notNull(),
   title: text("title").notNull(),
@@ -66,6 +116,7 @@ export const journalEntries = pgTable("journal_entries", {
 
 export const harvestEntries = pgTable("harvest_entries", {
   id: primaryId(),
+  gardenId: gardenId(),
   plantId: text("plant_id")
     .notNull()
     .references(() => plants.id, { onDelete: "cascade" }),
@@ -77,6 +128,7 @@ export const harvestEntries = pgTable("harvest_entries", {
 
 export const seeds = pgTable("seeds", {
   id: primaryId(),
+  gardenId: gardenId(),
   name: text("name").notNull(),
   quantity: integer("quantity").notNull().default(1),
   expiry: date("expiry", { mode: "string" }),
@@ -86,6 +138,7 @@ export const seeds = pgTable("seeds", {
 
 export const photos = pgTable("photos", {
   id: primaryId(),
+  gardenId: gardenId(),
   plantId: text("plant_id").references(() => plants.id, { onDelete: "set null" }),
   url: text("url").notNull(),
   date: date("date", { mode: "string" }).notNull(),
