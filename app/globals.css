@@ -3,11 +3,41 @@
 @tailwind utilities;
 
 :root {
+  --paper: #faf7ef;
+  --surface: #fffcf6;
+  --pine: #103b32;
+  --ink: #132f28;
+  --muted: #615849;
+  --rule: #d7cdbb;
+  --clay: #a64429;
+  --clay-hover: #84331d;
+  --gold: #e8b95f;
+  --sage: #e5edda;
+  --display: "Source Serif 4", Georgia, serif;
+  --body: "Inter", system-ui, sans-serif;
+  --sidebar: 240px;
+  --gutter: clamp(16px, 2.25vw, 40px);
+  --radius: 10px;
+  --gap: 24px;
   color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   @apply bg-paper text-ink antialiased;
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 a,
@@ -23,22 +53,53 @@ button {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 
-@media (max-width: 1023px) {
+.app-main {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+::selection {
+  @apply bg-sage text-forest;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 3px;
+}
+
+.mobile-header a:focus-visible,
+.mobile-header button:focus-visible,
+.sidebar a:focus-visible {
+  outline-color: var(--gold);
+}
+
+@media (max-width: 767px) {
   .app-main {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
-::selection {
-  @apply bg-sage-light text-forest;
+@media (max-height: 700px) {
+  .sidebar-decor {
+    display: none;
+  }
 }
 
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid #173f35;
-  outline-offset: 3px;
-}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 
-.mobile-header a:focus-visible {
-  outline-color: #d9a441;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

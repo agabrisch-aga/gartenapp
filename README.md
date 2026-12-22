@@ -32,6 +32,14 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Neon-kompatible Connection-String-Konfiguration
 - Zod für Validierung
 
+## Design und Gartenplan
+
+Das Dashboard folgt einer ruhigen Gartenzeitschrift mit dynamischem Saisonmotiv, höchsten vier überfälligen oder heutigen Aufgaben, direkter Erledigen-Funktion und einer Beetvorschau. Unter 960 px stehen die Aufgaben vor dem Plan. Die Sidebar erscheint ab 1200 px, dazwischen gibt es eine kompakte Kopfzeile und unter 768 px die fixe mobile Navigation.
+
+`/beete` bündelt Gartenplan und Pflanzen über URL-Parameter. Beete verwenden eine gemeinsame stabile Nummerierung, eine schematische SVG-Ansicht und eine kompakte Alternativliste. Pflanzen lassen sich suchen und nach Beet filtern; eigene Fotos werden bevorzugt, andernfalls erscheint eine botanische Illustration. Beet- und Pflanzenformulare öffnen als fokussierte Dialoge mit Escape, Fokusbegrenzung und Schutz ungespeicherter Eingaben.
+
+Die responsiven Screenshots, Interaktionsprüfungen und dokumentierten Daten-/Asset-Lücken liegen unter [Design-Verifikation](docs/design-verification/README.md).
+
 ## Lokal starten
 
 ```bash

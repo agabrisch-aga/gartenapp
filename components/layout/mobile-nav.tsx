@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Carrot, CheckSquare2, LayoutDashboard, Menu, Sprout } from "lucide-react";
 
 const links = [
-  { href: "/", label: "Start", icon: LayoutDashboard },
+  { href: "/", label: "Heute", icon: LayoutDashboard },
   { href: "/beete", label: "Beete", icon: Sprout },
   { href: "/erinnerungen", label: "Aufgaben", icon: CheckSquare2 },
   { href: "/ernte", label: "Ernte", icon: Carrot },
@@ -20,7 +20,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t border-line bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(32,48,43,0.08)] backdrop-blur lg:hidden"
+      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 hidden grid-cols-5 max-[767px]:grid gap-1 border-t border-line bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(32,48,43,0.08)] backdrop-blur"
       aria-label="Mobile Hauptnavigation"
     >
       {links.map((link) => {

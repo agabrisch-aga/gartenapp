@@ -1,46 +1,131 @@
 "use client";
 
 import Link from "next/link";
-import { formatDate } from "@/lib/dates";
-import { totalHarvestQuantity } from "@/lib/harvest-stats";
-import { useResource } from "@/lib/use-resource";
+import { useRouter } from "next/navigation";
+import { format } from "date-fns";
+import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BedPlan } from "@/components/garden/bed-plan";
+import { SeasonIllustration } from "@/components/garden/illustrations";
+import { PlantPhoto } from "@/components/garden/plant-photo";
 import { SeasonCard } from "@/components/garden/season-card";
 import { Panel } from "@/components/ui/panel";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { apiRequest } from "@/lib/client-api";
+import { formatDate } from "@/lib/dates";
+import { getDueReminders, getLatestPhotoByPlant } from "@/lib/garden-view";
+import { totalHarvestQuantity } from "@/lib/harvest-stats";
+import { getSeasonInfo } from "@/lib/season";
+import { useResource } from "@/lib/use-resource";
 import type {
   BedWithPlants,
   HarvestEntryWithPlant,
   JournalEntryWithPlant,
+  PhotoWithPlant,
   PlantWithBed,
   Reminder,
 } from "@/types";
 
+const reminderTypes: Record<string, string> = {
+  giessen: "Gießen",
+  duengen: "Düngen",
+  ernte: "Ernte",
+  pflege: "Pflege",
+  samen: "Saatgut",
+};
+
+function DueReminderList({
+  reminders,
+  today,
+  pendingId,
+  onToggle,
+}: {
+  reminders: Reminder[];
+  today: string;
+  pendingId: string | null;
+  onToggle: (reminder: Reminder) => void;
+}) {
+  if (reminders.length === 0) {
+    return (
+      <div className="border-y border-line py-6">
+        <p className="flex items-center gap-2 font-medium text-forest"><Check className="h-5 w-5" aria-hidden="true" /> Heute ist alles erledigt.</p>
+        <Link href="/erinnerungen" className="mt-2 inline-flex min-h-11 items-center text-sm text-muted hover:text-forest hover:underline">Aufgaben ansehen</Link>
+      </div>
+    );
+  }
+
+  return (
+    <ul className="divide-y divide-line border-y border-line">
+      {reminders.map((reminder) => {
+        const overdue = reminder.date < today;
+        return (
+          <li key={reminder.id} className="flex items-start gap-3 py-4">
+            <input
+              type="checkbox"
+              checked={reminder.done}
+              disabled={pendingId === reminder.id}
+              onChange={() => onToggle(reminder)}
+              className="mt-1 h-5 w-5 shrink-0 accent-forest"
+              aria-label={`${reminder.title} als erledigt markieren`}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-[18px] leading-[26px] text-ink">{reminder.title}</p>
+              <p className={`mt-1 text-sm ${overdue ? "font-medium text-terracotta" : "text-muted"}`}>
+                {overdue ? `Überfällig · ${formatDate(reminder.date)}` : "Heute"} · {reminderTypes[reminder.type] ?? reminder.type}
+              </p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function Dashboard() {
+  const router = useRouter();
   const beds = useResource<BedWithPlants[]>("/api/beds");
   const plants = useResource<PlantWithBed[]>("/api/plants");
   const reminders = useResource<Reminder[]>("/api/reminders");
   const journal = useResource<JournalEntryWithPlant[]>("/api/journal");
   const harvest = useResource<HarvestEntryWithPlant[]>("/api/harvest");
+  const photos = useResource<PhotoWithPlant[]>("/api/photos");
+  const [date, setDate] = useState<Date | null>(null);
+  const [pendingReminder, setPendingReminder] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const loading = beds.loading || plants.loading || reminders.loading || journal.loading || harvest.loading;
-  const error = beds.error ?? plants.error ?? reminders.error ?? journal.error ?? harvest.error;
+  useEffect(() => {
+    const update = () => setDate(new Date());
+    update();
+    window.addEventListener("focus", update);
+    return () => window.removeEventListener("focus", update);
+  }, []);
 
-  if (loading) {
+  const loading = (beds.loading && beds.data === null) || (plants.loading && plants.data === null) || (reminders.loading && reminders.data === null) || (journal.loading && journal.data === null) || (harvest.loading && harvest.data === null) || (photos.loading && photos.data === null) || !date;
+  const error = beds.error ?? plants.error ?? reminders.error ?? journal.error ?? harvest.error ?? photos.error;
+
+  async function toggleReminder(reminder: Reminder) {
+    setPendingReminder(reminder.id);
+    setActionError(null);
+    try {
+      await apiRequest("/api/reminders", "PUT", { id: reminder.id, done: !reminder.done });
+      await reminders.reload();
+    } catch (caught) {
+      setActionError(caught instanceof Error ? caught.message : "Die Aufgabe konnte nicht aktualisiert werden.");
+    } finally {
+      setPendingReminder(null);
+    }
+  }
+
+  if (loading || !date) {
     return (
-      <div className="space-y-6">
-        <SeasonCard />
-        <p className="text-sm text-muted">Dashboard wird geladen …</p>
+      <div className="space-y-6" role="status">
+        <div className="h-52 animate-pulse rounded-[10px] border border-line bg-white" />
+        <p className="text-sm text-muted">Dein Garten wird geladen …</p>
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div className="space-y-6">
-        <SeasonCard />
-        <p className="text-sm text-terracotta">{error}</p>
-      </div>
-    );
+    return <p role="alert" className="rounded-[10px] border border-terracotta/30 bg-terracotta-light p-4 text-sm text-terracotta-dark">{error}</p>;
   }
 
   const bedList = beds.data ?? [];
@@ -48,181 +133,153 @@ export function Dashboard() {
   const reminderList = reminders.data ?? [];
   const journalList = journal.data ?? [];
   const harvestList = harvest.data ?? [];
-  const harvestTotal = totalHarvestQuantity(harvestList);
-  const openReminders = reminderList
-    .filter((reminder) => !reminder.done)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const photoList = photos.data ?? [];
+  const today = format(date, "yyyy-MM-dd");
+  const season = getSeasonInfo(date);
+  const dueReminders = getDueReminders(reminderList, today);
+  const latestPhotos = getLatestPhotoByPlant(photoList);
   const latestJournalEntry = journalList[0];
+  const harvestTotal = totalHarvestQuantity(harvestList);
+  const openReminderCount = reminderList.filter((reminder) => !reminder.done).length;
+  const hasGarden = bedList.length > 0;
 
   const stats = [
-    { value: plantList.length, label: `Pflanzen in ${bedList.length} Beeten` },
-    { value: openReminders.length, label: "Offene Aufgaben" },
-    { value: `${harvestTotal.toFixed(1)} kg`, label: "Insgesamt geerntet" },
+    { value: plantList.length, label: `Pflanzen in ${bedList.length} ${bedList.length === 1 ? "Beet" : "Beeten"}`, href: "/beete?ansicht=pflanzen" },
+    { value: openReminderCount, label: "Offene Aufgaben", href: "/erinnerungen" },
+    { value: `${harvestTotal.toFixed(1)} kg`, label: "Insgesamt geerntet", href: "/statistik" },
   ];
 
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
-        <div className="min-w-0">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
-            Dein Garten im Blick
-          </p>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight text-forest sm:text-5xl">
-            Guten Morgen.<br />Was wächst heute?
+    <div className="space-y-8">
+      <section className="relative grid min-h-52 grid-cols-[minmax(0,1fr)_72px] overflow-hidden rounded-[10px] border border-line bg-white min-[480px]:grid-cols-[minmax(0,1fr)_180px] sm:min-h-56 sm:grid-cols-[minmax(0,1fr)_42%]">
+        <div className="relative z-10 flex flex-col items-start justify-center p-5 sm:p-8">
+          <Link href="#saison" className="inline-flex min-h-11 items-center text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta hover:underline">
+            {season.label} · KW {season.week}
+          </Link>
+          <h1 className="mt-2 font-serif text-4xl font-semibold leading-10 tracking-tight text-forest sm:text-[56px] sm:leading-[60px]">
+            {hasGarden ? "Heute im Garten" : "Dein erstes Beet"}
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-            Ein ruhiger Überblick über deine Beete, Aufgaben und Ernten.
-          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {hasGarden ? (
+              <Link href="/beete?ansicht=pflanzen&neu=pflanze" className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] bg-terracotta px-[18px] text-sm font-semibold text-white hover:bg-terracotta-dark">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {plantList.length === 0 ? "Erste Pflanze anlegen" : "Pflanze hinzufügen"}
+              </Link>
+            ) : (
+              <>
+                <Link href="/beete?ansicht=plan&neu=beet" className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] bg-terracotta px-[18px] text-sm font-semibold text-white hover:bg-terracotta-dark">
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen
+                </Link>
+                <Link href="/import" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-forest hover:underline">
+                  Plan importieren <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </>
+            )}
+          </div>
         </div>
-        <Link
-          href="/beete"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest px-5 text-sm font-semibold text-paper transition-colors hover:bg-forest-soft sm:w-auto"
-        >
-          + Pflanze hinzufügen
-        </Link>
+        <div className="pointer-events-none relative min-h-40" aria-hidden="true">
+          <SeasonIllustration season={season.key} className="absolute inset-0" />
+        </div>
       </section>
+
+      {hasGarden ? (
+        <div className="grid gap-8 min-[960px]:grid-cols-[minmax(0,58fr)_minmax(0,42fr)] min-[960px]:gap-0">
+          <section className="order-2 min-w-0 min-[960px]:order-1 min-[960px]:pr-8" aria-labelledby="mein-garten">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="mein-garten" className="font-serif text-[26px] font-semibold leading-8 text-forest sm:text-[32px] sm:leading-[38px]">Mein Garten</h2>
+              <Link href="/beete?ansicht=plan" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest hover:underline">
+                Plan öffnen <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <BedPlan
+              beds={bedList}
+              preview
+              onSelect={(bedId) => {
+                router.push(`/beete?ansicht=plan&beet=${encodeURIComponent(bedId)}`);
+              }}
+            />
+            {bedList.length > 3 && (
+              <Link href="/beete?ansicht=plan" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest hover:underline">
+                Alle {bedList.length} Beete <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+            {plantList.length === 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm text-muted">
+                <span>Dein Beet ist bereit.</span><Link href="/beete?ansicht=pflanzen&neu=pflanze" className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4">Pflanze die erste Pflanze.</Link>
+              </div>
+            )}
+          </section>
+
+          <section className="order-1 min-w-0 min-[960px]:order-2 min-[960px]:border-l min-[960px]:border-line min-[960px]:pl-8" aria-labelledby="heute-zu-tun">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="heute-zu-tun" className="font-serif text-[26px] font-semibold leading-8 text-forest sm:text-[32px] sm:leading-[38px]">Heute zu tun</h2>
+              <Link href="/erinnerungen" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest hover:underline">Alle Erinnerungen</Link>
+            </div>
+            {actionError && <p role="alert" className="mb-3 text-sm text-terracotta">{actionError}</p>}
+            <DueReminderList reminders={dueReminders} today={today} pendingId={pendingReminder} onToggle={(reminder) => void toggleReminder(reminder)} />
+          </section>
+        </div>
+      ) : (
+        <section aria-labelledby="heute-zu-tun">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="heute-zu-tun" className="font-serif text-[26px] font-semibold leading-8 text-forest">Heute zu tun</h2>
+            <Link href="/erinnerungen" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest hover:underline">Alle Erinnerungen</Link>
+          </div>
+          {actionError && <p role="alert" className="mb-3 text-sm text-terracotta">{actionError}</p>}
+          <DueReminderList reminders={dueReminders} today={today} pendingId={pendingReminder} onToggle={(reminder) => void toggleReminder(reminder)} />
+        </section>
+      )}
+
+      {plantList.length > 0 && (
+        <section aria-labelledby="meine-pflanzen">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
+            <h2 id="meine-pflanzen" className="font-serif text-[26px] font-semibold leading-8 text-forest sm:text-[32px] sm:leading-[38px]">Meine Pflanzen</h2>
+            <Link href="/beete?ansicht=pflanzen" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest hover:underline">
+              Alle ansehen <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {plantList.slice(0, 3).map((plant) => (
+              <Link key={plant.id} href={`/beete?ansicht=pflanzen&pflanze=${encodeURIComponent(plant.id)}`} className="group min-w-0 border-b border-line pb-4">
+                <PlantPhoto plant={plant} photo={latestPhotos.get(plant.id)} className="aspect-[16/9] rounded-[10px]" imageClassName="transition-transform group-hover:scale-[1.02]" />
+                <h3 className="mt-3 break-words font-serif text-[22px] font-semibold leading-7 text-forest">{plant.name}</h3>
+                <p className="mt-1 text-sm text-muted">{plant.bed.name}</p>
+                <p className="mt-1 text-sm text-muted">{plant.sunNeed ? `Sonne: ${plant.sunNeed}` : `Wasser: ${plant.waterNeeds}`}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {hasGarden && (
+        <>
+          <section className="grid grid-cols-3 border-y border-line" aria-label="Gartenkennzahlen">
+            {stats.map((stat, index) => (
+              <Link key={stat.label} href={stat.href} className={`min-w-0 px-2 py-5 text-center sm:px-6 sm:text-left ${index > 0 ? "border-l border-line" : ""}`}>
+                <p className="break-words font-serif text-2xl font-semibold text-forest sm:text-3xl">{stat.value}</p>
+                <p className="mt-1 text-[11px] leading-snug text-muted sm:text-xs">{stat.label}</p>
+              </Link>
+            ))}
+          </section>
+
+          <Panel tone="forest">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-serif text-2xl font-semibold">Aus dem Tagebuch</h2>
+              <Link href="/tagebuch" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold hover:underline">Alle Einträge</Link>
+            </div>
+            {latestJournalEntry ? (
+              <>
+                <blockquote className="mt-4 break-words font-serif text-xl leading-snug">„{latestJournalEntry.title}: {latestJournalEntry.content}“</blockquote>
+                <p className="mt-3 text-xs text-sage">{formatDate(latestJournalEntry.date)}{latestJournalEntry.plant ? ` · ${latestJournalEntry.plant.name}` : ""}</p>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-sage">Noch keine Tagebucheinträge.</p>
+            )}
+          </Panel>
+        </>
+      )}
 
       <SeasonCard />
-
-      <section className="grid overflow-hidden rounded-[22px] border border-line bg-sage-light lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
-        <div className="p-4 sm:p-8">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
-            Heute im Garten
-          </p>
-          <h2 className="max-w-md font-serif text-2xl font-semibold tracking-tight text-forest sm:text-3xl">
-            Kleine Aufgaben für einen gesunden Garten.
-          </h2>
-          <p className="mt-3 max-w-md text-sm text-forest-soft">
-            Du hast alles im Griff. Diese Erinnerungen stehen für dich an.
-          </p>
-          <ul className="mt-6 grid gap-3">
-            {reminderList.slice(0, 3).map((reminder) => (
-              <li key={reminder.id} className="flex items-center gap-3 text-sm">
-                <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-md border text-xs ${
-                    reminder.done
-                      ? "border-forest bg-forest text-paper"
-                      : "border-sage text-forest"
-                  }`}
-                  aria-hidden="true"
-                >
-                  {reminder.done ? "✓" : ""}
-                </span>
-                <span className={reminder.done ? "text-muted line-through" : "text-ink"}>
-                  {reminder.title}
-                </span>
-              </li>
-            ))}
-            {reminderList.length === 0 && (
-              <li className="text-sm text-forest-soft">
-                Keine offenen Erinnerungen. Zeit für einen Spaziergang durchs Beet.
-              </li>
-            )}
-          </ul>
-        </div>
-        <div className="relative hidden min-h-72 place-items-center overflow-hidden border-l border-forest/10 bg-gradient-to-br from-sage-light to-sage/60 lg:grid" aria-hidden="true">
-          <svg viewBox="0 0 320 280" fill="none" className="w-[82%] max-w-80">
-            <path d="M160 244V132" stroke="#173f35" strokeWidth="5" strokeLinecap="round" />
-            <path d="M160 154c0-42 32-74 74-74 0 42-32 74-74 74Z" fill="#285548" />
-            <path d="M160 184c0-34-26-60-60-60 0 34 26 60 60 60Z" fill="#6f8f72" />
-            <path d="M160 124c0-28 22-50 50-50 0 28-22 50-50 50Z" fill="#a8b5a2" />
-            <path d="M104 244h112l-14-70h-84l-14 70Z" fill="#c96f4a" />
-            <path d="M96 174h128v18H96z" fill="#a55335" />
-            <path d="M54 244h212" stroke="#173f35" strokeWidth="5" strokeLinecap="round" />
-            <circle cx="252" cy="58" r="24" fill="#d9a441" />
-          </svg>
-          <div className="absolute inset-x-5 bottom-4 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-forest">
-            <span>Wachstum beobachten</span>
-            <span>{plantList.length} Pflanzen</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-3 border-y border-line" aria-label="Gartenkennzahlen">
-        {stats.map((stat, index) => (
-          <div
-            key={stat.label}
-            className={`min-w-0 px-2 py-4 text-center sm:px-6 sm:text-left ${index > 0 ? "border-l border-line" : ""}`}
-          >
-            <p className="break-words font-serif text-2xl font-semibold tracking-tight text-forest sm:text-3xl">{stat.value}</p>
-            <p className="mt-1 text-[10px] leading-snug text-muted sm:text-xs">{stat.label}</p>
-          </div>
-        ))}
-      </section>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-serif text-xl font-semibold text-forest sm:text-2xl">Pflanzen im Beet</h3>
-            <Link href="/beete" className="text-xs font-semibold text-forest hover:underline">
-              Alle ansehen
-            </Link>
-          </div>
-          {plantList.length === 0 ? (
-            <p className="text-sm text-muted">Noch keine Pflanzen angelegt.</p>
-          ) : (
-            <ul className="divide-y divide-line/60">
-              {plantList.slice(0, 5).map((plant) => (
-                <li key={plant.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-light text-lg" aria-hidden="true">
-                    {plant.emoji}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-ink">{plant.name}</p>
-                    <p className="text-xs text-muted">{plant.bed.name}</p>
-                  </div>
-                  <StatusBadge tone={plant.status === "erntereif" ? "ripe" : plant.status === "wachsend" ? "growing" : "neutral"}>
-                    {plant.status}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-serif text-xl font-semibold text-forest sm:text-2xl">Offene Erinnerungen</h3>
-            <Link href="/erinnerungen" className="text-xs font-semibold text-forest hover:underline">
-              Verwalten
-            </Link>
-          </div>
-          {openReminders.length === 0 ? (
-            <p className="text-sm text-muted">Keine offenen Erinnerungen.</p>
-          ) : (
-            <ul className="divide-y divide-line/60">
-              {openReminders.slice(0, 5).map((reminder) => (
-                <li key={reminder.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="min-w-0 break-words text-sm text-ink">{reminder.title}</span>
-                  <span className="shrink-0 text-xs text-muted">{formatDate(reminder.date)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
-
-      <section className="rounded-[18px] border border-forest bg-forest p-4 text-paper shadow-sm sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-serif text-xl font-semibold text-paper sm:text-2xl">Aus dem Tagebuch</h3>
-          <Link href="/tagebuch" className="text-xs font-semibold text-gold hover:underline">
-            Alle Einträge
-          </Link>
-        </div>
-        {latestJournalEntry ? (
-          <>
-            <blockquote className="break-words font-serif text-xl leading-snug tracking-tight sm:text-2xl">
-              „{latestJournalEntry.title}: {latestJournalEntry.content}“
-            </blockquote>
-            <p className="mt-4 text-xs text-sage">
-              {formatDate(latestJournalEntry.date)}
-              {latestJournalEntry.plant ? ` · ${latestJournalEntry.plant.name}` : ""}
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-sage">Noch keine Tagebucheinträge.</p>
-        )}
-      </section>
     </div>
   );
 }
