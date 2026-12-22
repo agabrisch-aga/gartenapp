@@ -19,6 +19,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Pflanzen-Bibliothek mit Suche nach Sonne, Wasser, Abstand und Begleitpflanzen
 - Installierbare PWA mit Offline-Cache für bereits geladene Seiten und API-Daten
 - Mobile Bottom-Navigation mit Mehr-Bereich, Touch-optimierten Bedienelementen und kompaktem Ernte-Kalender
+- Gartenplan-Import aus KI-erstellten JSON-Dateien mit Interview-Prompt, Vorschau und Duplikatprüfung
 
 ## Tech-Stack
 
@@ -55,6 +56,17 @@ npm run db:migrate
 ## PWA und Offline
 
 Die App kann über das Web-App-Manifest auf dem Startbildschirm installiert werden. Der Service Worker legt die App-Oberfläche sowie erfolgreich geladene Seiten und lesende API-Antworten im Cache ab. Offline sind bereits gespeicherte Daten lesbar; neue Änderungen und nicht gespeicherte Seiten benötigen eine Internetverbindung.
+
+## Gartenplan-Import
+
+Unter **Mehr → Plan-Import** kannst du einen Gartenplan aus einer externen KI übernehmen:
+
+1. Den [Interview-Prompt](public/gartenplan-ki-prompt.md) herunterladen und bei deiner KI einfügen.
+2. Das Interview führen und die erzeugte `gartenplan.json` herunterladen. Falls deine KI keine Datei anhängt, kannst du die JSON-Antwort auch selbst als `gartenplan.json` speichern.
+3. Die Datei unter **Gartenplan importieren** hochladen und die Vorschau prüfen.
+4. Nur die gewünschten neuen Einträge importieren. Vorhandene Beete können wiederverwendet werden; Duplikate werden standardmäßig übersprungen.
+
+Die [Beispiel-JSON](public/gartenplan-beispiel.json) zeigt das Format und kann direkt zum Testen hochgeladen werden. Importdateien dürfen höchstens 1 MB groß sein. Die Vorschau speichert noch nichts; der ausgewählte Import läuft anschließend transaktional.
 
 ## KI-Analyse (BYOK)
 
