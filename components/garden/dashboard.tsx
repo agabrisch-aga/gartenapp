@@ -28,7 +28,7 @@ export function Dashboard() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <SeasonCard className="lg:hidden" />
+        <SeasonCard />
         <p className="text-sm text-muted">Dashboard wird geladen …</p>
       </div>
     );
@@ -37,7 +37,7 @@ export function Dashboard() {
   if (error) {
     return (
       <div className="space-y-6">
-        <SeasonCard className="lg:hidden" />
+        <SeasonCard />
         <p className="text-sm text-terracotta">{error}</p>
       </div>
     );
@@ -82,7 +82,7 @@ export function Dashboard() {
         </Link>
       </section>
 
-      <SeasonCard className="lg:hidden" />
+      <SeasonCard />
 
       <section className="grid overflow-hidden rounded-[22px] border border-line bg-sage-light lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
         <div className="p-4 sm:p-8">

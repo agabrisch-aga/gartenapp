@@ -19,6 +19,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Pflanzen-Bibliothek mit Suche nach Sonne, Wasser, Abstand und Begleitpflanzen
 - Installierbare PWA mit Offline-Cache für bereits geladene Seiten und API-Daten
 - Mobile Bottom-Navigation mit Mehr-Bereich, Touch-optimierten Bedienelementen und kompaktem Ernte-Kalender
+- Reduzierte Desktop-Navigation mit fünf Haupteinträgen und Mehr-Bereich
 - Datumsbasierter Saisonverlauf mit monatlichen Gartentipps für Mitteleuropa
 - Gartenplan-Import aus KI-erstellten JSON-Dateien mit Interview-Prompt, Vorschau und Duplikatprüfung
 
@@ -60,7 +61,7 @@ Die App kann über das Web-App-Manifest auf dem Startbildschirm installiert werd
 
 ## Saison und Gartentipps
 
-Die Saisonkarte in der Desktop-Sidebar und auf dem mobilen Dashboard berechnet Jahreszeit, ISO-Kalenderwoche und Fortschritt aus dem aktuellen Datum. Grundlage sind die meteorologischen Jahreszeiten; der Winter wird über den Jahreswechsel hinweg berechnet. Zusätzlich zeigt die Karte drei monatliche Tipps zu Aussaat, Pflanzung, Pflege und Gartenarbeit. Die Empfehlungen gelten allgemein für Mitteleuropa und ersetzen keine Prüfung der regionalen Witterung. Eine Personalisierung über Standort, Wetter und vorhandene Pflanzen ist als nächste Erweiterung vorgesehen.
+Die kompakte Saisonkarte in der Desktop-Sidebar und die ausführliche Karte auf dem Dashboard für alle Bildschirmgrößen berechnen Jahreszeit, ISO-Kalenderwoche und Fortschritt aus dem aktuellen Datum. Grundlage sind die meteorologischen Jahreszeiten; der Winter wird über den Jahreswechsel hinweg berechnet. Die Sidebar zeigt einen monatlichen Tipp und verlinkt zur vollständigen Karte mit drei Tipps zu Aussaat, Pflanzung, Pflege und Gartenarbeit. Die Empfehlungen gelten allgemein für Mitteleuropa und ersetzen keine Prüfung der regionalen Witterung. Eine Personalisierung über Standort, Wetter und vorhandene Pflanzen ist als nächste Erweiterung vorgesehen.
 
 ## Gartenplan-Import
 

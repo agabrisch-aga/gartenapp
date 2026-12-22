@@ -2,27 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookMarked, BookOpen, Bell, Carrot, CloudSun, FileUp, Images, LayoutDashboard, Mic, Package, Sparkles, Sprout } from "lucide-react";
+import { Bell, Carrot, LayoutDashboard, Menu, Sprout } from "lucide-react";
 import { SeasonCard } from "@/components/garden/season-card";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/beete", label: "Beete & Pflanzen", icon: Sprout },
-  { href: "/ernte", label: "Ernte", icon: Carrot },
-  { href: "/wetter", label: "Wetter", icon: CloudSun },
-  { href: "/statistik", label: "Statistik", icon: BarChart3 },
-  { href: "/analyse", label: "KI-Analyse", icon: Sparkles },
-  { href: "/diktat", label: "Diktat", icon: Mic },
-  { href: "/photos", label: "Photo-Journal", icon: Images },
-  { href: "/bibliothek", label: "Bibliothek", icon: BookMarked },
-  { href: "/tagebuch", label: "Tagebuch", icon: BookOpen },
-  { href: "/samen", label: "Saatgut", icon: Package },
   { href: "/erinnerungen", label: "Erinnerungen", icon: Bell },
-  { href: "/import", label: "Plan-Import", icon: FileUp },
+  { href: "/ernte", label: "Ernte", icon: Carrot },
+  { href: "/menue", label: "Mehr", icon: Menu },
 ];
+
+const primaryPaths = new Set(links.slice(0, -1).map((link) => link.href));
 
 export function Sidebar() {
   const pathname = usePathname();
+  const secondaryPath = !primaryPaths.has(pathname);
 
   return (
     <aside className="hidden bg-forest text-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
@@ -41,7 +36,9 @@ export function Sidebar() {
           Dein Garten
         </p>
         {links.map((link) => {
-          const active = pathname === link.href;
+          const active = link.href === "/menue"
+            ? secondaryPath
+            : pathname === link.href;
           const Icon = link.icon;
           return (
             <Link
@@ -61,7 +58,7 @@ export function Sidebar() {
         })}
       </nav>
 
-      <SeasonCard className="m-4 shrink-0" />
+      <SeasonCard compact className="m-4 shrink-0" />
     </aside>
   );
 }
