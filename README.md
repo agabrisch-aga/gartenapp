@@ -76,7 +76,7 @@ Die [Beispiel-JSON](public/gartenplan-beispiel.json) zeigt das Format und kann d
 
 ## KI-Analyse (BYOK)
 
-Die Pflanzenanalyse und die Diktierfunktion verwenden deinen eigenen Mistral-API-Key. Der Key wird in der Oberfläche eingegeben, nur für die Sitzung im Speicher gehalten, für beide KI-Funktionen gemeinsam genutzt und nicht in der Datenbank, in `localStorage` oder in Environment Variables gespeichert.
+Die Pflanzenanalyse und die Diktierfunktion verwenden deinen eigenen Mistral-API-Key für beide KI-Funktionen gemeinsam. Standardmäßig bleibt der Key nur im Arbeitsspeicher der aktuellen Sitzung. Du kannst stattdessen ausdrücklich **„Auf diesem Gerät speichern“** aktivieren; dann wird er unverschlüsselt im `localStorage` dieses Browsers abgelegt und nach einem Neustart wieder geladen. Diese Übergangslösung ist nur für private Geräte gedacht, weil andere Skripte mit Zugriff auf die Website den Key lesen könnten. Deaktivieren oder **„Key löschen“** entfernt die lokale Kopie. Eine dauerhafte serverseitige Speicherung findet nicht statt; für das spätere User-Management ist eine verschlüsselte, nutzerbezogene Ablage vorgesehen.
 
 ## Checks
 

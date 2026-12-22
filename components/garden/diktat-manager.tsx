@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { Mic } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiKeySettings } from "@/components/garden/api-key-settings";
 import { useAIKey } from "@/components/providers/ai-key-provider";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Select, Textarea } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
 import { apiRequest } from "@/lib/client-api";
 import { isValidApiKey } from "@/lib/analyse";
@@ -44,7 +45,7 @@ const taskLinks: Record<string, string> = {
 };
 
 export function DiktatManager() {
-  const { apiKey, setApiKey, clearApiKey } = useAIKey();
+  const { apiKey } = useAIKey();
   const [task, setTask] = useState("");
   const [transcript, setTranscript] = useState("");
   const [result, setResult] = useState<DictationResult | null>(null);
@@ -154,16 +155,9 @@ export function DiktatManager() {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-line bg-sage-light/60 p-4 text-sm text-forest">
-        <p className="font-semibold">Gemeinsamer KI-Key</p>
-        <p className="mt-1">
-          Der Key wird nur für diese Sitzung im Speicher gehalten, für Analyse und Diktat gemeinsam
-          genutzt und nicht gespeichert.
-        </p>
-      </div>
-
       <form onSubmit={handleAnalyse} className="rounded-[18px] border border-line bg-white p-5 shadow-sm sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <ApiKeySettings />
+        <div className="mt-4">
           <Field label="Aufgabe">
             <Select value={task} onChange={(event) => setTask(event.target.value)}>
               <option value="">Automatisch erkennen</option>
@@ -172,17 +166,6 @@ export function DiktatManager() {
               <option value="journal">Tagebuch</option>
               <option value="reminder">Erinnerung</option>
             </Select>
-          </Field>
-          <Field label="Mistral-API-Key">
-            <Input
-              type="password"
-              value={apiKey}
-              onChange={(event) => setApiKey(event.target.value)}
-              placeholder="Dein Mistral-API-Key"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
           </Field>
         </div>
 
@@ -205,11 +188,6 @@ export function DiktatManager() {
           <Button type="submit" disabled={analyzing || !transcript.trim() || !apiKey.trim()}>
             {analyzing ? "Analysiere …" : "Strukturieren"}
           </Button>
-          {apiKey && (
-            <Button type="button" variant="secondary" onClick={clearApiKey}>
-              Key entfernen
-            </Button>
-          )}
         </div>
         {error && <p className="mt-3 text-sm text-terracotta">{error}</p>}
       </form>

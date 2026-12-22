@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { ApiKeySettings } from "@/components/garden/api-key-settings";
 import { useAIKey } from "@/components/providers/ai-key-provider";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -12,7 +13,7 @@ import {
 } from "@/lib/analyse";
 
 export function AnalyseManager() {
-  const { apiKey, setApiKey, clearApiKey } = useAIKey();
+  const { apiKey } = useAIKey();
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<string | null>(null);
@@ -94,31 +95,12 @@ export function AnalyseManager() {
 
   return (
     <section className="space-y-4">
-      <div className="rounded-2xl border border-forest/10 bg-sage-light/60 p-4 text-sm text-forest">
-        <p className="font-medium">BYOK mit Mistral</p>
-        <p className="mt-1">
-          Dein API-Key wird nur für diese Sitzung im Speicher gehalten, für KI-Funktionen
-          gemeinsam genutzt und nicht gespeichert. Er wird an die jeweilige Route gesendet
-          und von dort an Mistral weitergeleitet.
-        </p>
-      </div>
-
       <form
         onSubmit={handleSubmit}
         className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
       >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Mistral-API-Key">
-            <Input
-              type="password"
-              value={apiKey}
-              onChange={(event) => setApiKey(event.target.value)}
-              placeholder="Dein Mistral-API-Key"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-          </Field>
+        <ApiKeySettings />
+        <div className="mt-4">
           <Field label="Pflanzenbild">
             <Input
               type="file"
@@ -143,11 +125,6 @@ export function AnalyseManager() {
           <Button type="submit" disabled={loading || !image || !apiKey.trim()}>
             {loading ? "Analysiere …" : "Pflanze analysieren"}
           </Button>
-          {apiKey && (
-            <Button variant="secondary" onClick={clearApiKey}>
-              Key entfernen
-            </Button>
-          )}
         </div>
         {error && <p className="mt-3 text-sm text-terracotta">{error}</p>}
       </form>
