@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useAuth } from "@/components/providers/auth-provider";
+import { useAuth, type ApiKeyStatus } from "@/components/providers/auth-provider";
 import { isValidApiKey } from "@/lib/analyse";
 
 type AIKeyContextValue = {
@@ -27,8 +27,16 @@ async function getError(response: Response, fallback: string) {
   return new Error(data?.error ?? fallback);
 }
 
+async function getApiKeyStatus(response: Response) {
+  const data = (await response.json().catch(() => null)) as ApiKeyStatus | null;
+  if (typeof data?.configured !== "boolean") {
+    throw new Error("Der Server hat den API-Key-Status nicht bestätigt.");
+  }
+  return data;
+}
+
 export function AIKeyProvider({ children }: { children: ReactNode }) {
-  const { user, apiKey, loading, refresh } = useAuth();
+  const { user, apiKey, loading, updateApiKeyStatus } = useAuth();
   const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
 
@@ -48,7 +56,11 @@ export function AIKeyProvider({ children }: { children: ReactNode }) {
         if (!response.ok) {
           throw await getError(response, "Der API-Key konnte nicht gespeichert werden.");
         }
-        await refresh();
+        const status = await getApiKeyStatus(response);
+        if (!status.configured) {
+          throw new Error("Der Server hat das Speichern des API-Keys nicht bestätigt.");
+        }
+        updateApiKeyStatus(status);
       } catch (error) {
         setStorageError(error instanceof Error ? error.message : "Der API-Key konnte nicht gespeichert werden.");
         throw error;
@@ -56,7 +68,7 @@ export function AIKeyProvider({ children }: { children: ReactNode }) {
         setSaving(false);
       }
     },
-    [refresh],
+    [updateApiKeyStatus],
   );
 
   const clearApiKey = useCallback(async () => {
@@ -67,14 +79,18 @@ export function AIKeyProvider({ children }: { children: ReactNode }) {
       if (!response.ok) {
         throw await getError(response, "Der API-Key konnte nicht gelöscht werden.");
       }
-      await refresh();
+      const status = await getApiKeyStatus(response);
+      if (status.configured) {
+        throw new Error("Der Server hat das Löschen des API-Keys nicht bestätigt.");
+      }
+      updateApiKeyStatus(status);
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : "Der API-Key konnte nicht gelöscht werden.");
       throw error;
     } finally {
       setSaving(false);
     }
-  }, [refresh]);
+  }, [updateApiKeyStatus]);
 
   const value = useMemo(
     () => ({
