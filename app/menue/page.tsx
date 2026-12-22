@@ -4,6 +4,7 @@ import {
   BookMarked,
   BookOpen,
   CloudSun,
+  FileUp,
   Images,
   Mic,
   Package,
@@ -12,6 +13,7 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 
 const links = [
+  { href: "/import", label: "Plan-Import", description: "KI-Gartenplan übernehmen", icon: FileUp },
   { href: "/wetter", label: "Wetter", description: "Prognose und Gieß-Empfehlungen", icon: CloudSun },
   { href: "/analyse", label: "KI-Analyse", description: "Pflanzenbilder auswerten", icon: Sparkles },
   { href: "/photos", label: "Photo-Journal", description: "Fotos und Notizen", icon: Images },

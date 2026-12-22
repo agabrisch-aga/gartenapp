@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookMarked, BookOpen, Bell, Carrot, CloudSun, Images, LayoutDashboard, Mic, Package, Sparkles, Sprout } from "lucide-react";
+import { BarChart3, BookMarked, BookOpen, Bell, Carrot, CloudSun, FileUp, Images, LayoutDashboard, Mic, Package, Sparkles, Sprout } from "lucide-react";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -17,6 +17,7 @@ const links = [
   { href: "/tagebuch", label: "Tagebuch", icon: BookOpen },
   { href: "/samen", label: "Saatgut", icon: Package },
   { href: "/erinnerungen", label: "Erinnerungen", icon: Bell },
+  { href: "/import", label: "Plan-Import", icon: FileUp },
 ];
 
 export function Sidebar() {

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "year": 2027,
+  "beds": [
+    {
+      "name": "Tomatenbeet",
+      "color": "#c96f4a",
+      "plants": [
+        {
+          "name": "Tomate Goldita",
+          "emoji": "🍅",
+          "planted": "2027-04-15",
+          "harvestStart": "2027-07-01",
+          "harvestEnd": "2027-09-30",
+          "waterNeeds": "hoch",
+          "status": "gepflanzt",
+          "sunNeed": "sonnig",
+          "spacing": "50 cm",
+          "companion": "Basilikum"
+        },
+        {
+          "name": "Basilikum",
+          "emoji": "🌿",
+          "planted": "2027-05-01",
+          "harvestStart": "2027-06-15",
+          "harvestEnd": "2027-09-15",
+          "waterNeeds": "mittel",
+          "status": "gepflanzt",
+          "sunNeed": "sonnig bis halbschattig",
+          "spacing": "25 cm",
+          "companion": "Tomate"
+        }
+      ]
+    },
+    {
+      "name": "Hochbeet Süd",
+      "color": "#d9a441",
+      "plants": [
+        {
+          "name": "Copfsalat",
+          "emoji": "🥬",
+          "planted": "2027-03-15",
+          "harvestStart": "2027-05-15",
+          "harvestEnd": "2027-06-30",
+          "waterNeeds": "mittel",
+          "status": "gepflanzt",
+          "sunNeed": "sonnig",
+          "spacing": "30 cm",
+          "companion": "Radieschen"
+        }
+      ]
+    }
+  ],
+  "reminders": [
+    {
+      "title": "Tomaten gießen",
+      "date": "2027-06-01",
+      "type": "giessen",
+      "priority": "normal"
+    },
+    {
+      "title": "Ersten Salat ernten",
+      "date": "2027-05-15",
+      "type": "ernte",
+      "priority": "hoch"
+    }
+  ],
+  "seeds": [
+    {
+      "name": "Tomate Goldita",
+      "quantity": 20,
+      "expiry": "2028-12-31",
+      "location": "Kühlschrank"
+    },
+    {
+      "name": "Copfsalat",
+      "quantity": 1,
+      "expiry": null,
+      "location": "Gartenhaus"
+    }
+  ]
+}
