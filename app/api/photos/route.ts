@@ -1,10 +1,11 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { photos } from "@/db/schema";
+import { isSupportedImageType } from "@/lib/analyse";
 import { today } from "@/lib/dates";
 import { getDb } from "@/lib/db";
+import { assertGardenPlant, requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
-import { isSupportedImageType } from "@/lib/analyse";
 import { isValidPhotoSize } from "@/lib/photos";
 import { idRequestSchema, idSchema } from "@/lib/validations";
 
@@ -13,7 +14,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const auth = await requireGarden();
     const result = await getDb().query.photos.findMany({
+      where: eq(photos.gardenId, auth.garden.id),
       with: { plant: true },
       orderBy: [desc(photos.date), desc(photos.createdAt)],
     });
@@ -24,27 +27,22 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  let formData: FormData;
   try {
-    formData = await request.formData();
-  } catch {
-    return NextResponse.json({ error: "Ungültiges Formular." }, { status: 400 });
-  }
+    const auth = await requireGarden(request);
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return NextResponse.json({ error: "Ungültiges Formular." }, { status: 400 });
+    }
 
-  try {
     const image = formData.get("image");
-
     if (!(image instanceof File)) {
       return NextResponse.json({ error: "Bitte ein Bild auswählen." }, { status: 400 });
     }
-
     if (!isSupportedImageType(image.type)) {
-      return NextResponse.json(
-        { error: "Nur JPEG-, PNG- und WebP-Bilder werden unterstützt." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Nur JPEG-, PNG- und WebP-Bilder werden unterstützt." }, { status: 400 });
     }
-
     if (!isValidPhotoSize(image.size)) {
       return NextResponse.json({ error: "Das Bild ist größer als 2 MB." }, { status: 400 });
     }
@@ -54,6 +52,7 @@ export async function POST(request: NextRequest) {
     if (plantId && !idSchema.safeParse(plantId).success) {
       return NextResponse.json({ error: "Ungültige Pflanzen-ID." }, { status: 400 });
     }
+    await assertGardenPlant(auth.garden.id, plantId);
 
     const dateValue = formData.get("date");
     const date = typeof dateValue === "string" && dateValue ? dateValue : today();
@@ -70,10 +69,9 @@ export async function POST(request: NextRequest) {
     const bytes = await image.arrayBuffer();
     const base64 = Buffer.from(bytes).toString("base64");
     const url = `data:${image.type};base64,${base64}`;
-
     const [photo] = await getDb()
       .insert(photos)
-      .values({ plantId, url, date, note })
+      .values({ plantId, url, date, note, gardenId: auth.garden.id })
       .returning();
     return NextResponse.json(photo, { status: 201 });
   } catch (error) {
@@ -83,16 +81,16 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = await requireGarden(request);
     const { id } = idRequestSchema.parse(await request.json());
     const [deleted] = await getDb()
       .delete(photos)
-      .where(eq(photos.id, id))
+      .where(and(eq(photos.id, id), eq(photos.gardenId, auth.garden.id)))
       .returning({ id: photos.id });
 
     if (!deleted) {
       return NextResponse.json({ error: "Foto nicht gefunden." }, { status: 404 });
     }
-
     return NextResponse.json({ success: true });
   } catch (error) {
     return errorResponse(error);

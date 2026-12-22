@@ -7,13 +7,12 @@ import { useAIKey } from "@/components/providers/ai-key-provider";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import {
-  isValidApiKey,
   isValidImageSize,
   isSupportedImageType,
 } from "@/lib/analyse";
 
 export function AnalyseManager() {
-  const { apiKey } = useAIKey();
+  const { hasApiKey } = useAIKey();
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<string | null>(null);
@@ -56,8 +55,8 @@ export function AnalyseManager() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!isValidApiKey(apiKey)) {
-      setError("Bitte einen gültigen Mistral-API-Key eingeben.");
+    if (!hasApiKey) {
+      setError("Bitte hinterlege zuerst deinen Mistral-API-Key.");
       return;
     }
 
@@ -71,7 +70,6 @@ export function AnalyseManager() {
     setAnalysis(null);
 
     const formData = new FormData();
-    formData.append("apiKey", apiKey.trim());
     formData.append("image", image);
 
     try {
@@ -122,7 +120,7 @@ export function AnalyseManager() {
         )}
 
         <div className="mt-4 flex flex-wrap gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
-          <Button type="submit" disabled={loading || !image || !apiKey.trim()}>
+          <Button type="submit" disabled={loading || !image || !hasApiKey}>
             {loading ? "Analysiere …" : "Pflanze analysieren"}
           </Button>
         </div>

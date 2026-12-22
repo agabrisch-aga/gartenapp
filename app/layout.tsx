@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import type { ReactNode } from "react";
-import { Header } from "@/components/layout/header";
-import { MobileNav } from "@/components/layout/mobile-nav";
-import { PwaManager } from "@/components/layout/pwa-manager";
-import { Sidebar } from "@/components/layout/sidebar";
+import { AuthGate } from "@/components/providers/auth-gate";
+import { AuthProvider } from "@/components/providers/auth-provider";
 import { AIKeyProvider } from "@/components/providers/ai-key-provider";
 import "./globals.css";
 
@@ -44,17 +42,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="de" className={`${inter.variable} ${fraunces.variable}`}>
       <body>
-        <AIKeyProvider>
-          <div className="min-h-screen lg:flex">
-            <Sidebar />
-            <div className="min-w-0 flex-1">
-              <Header />
-              <PwaManager />
-              <main className="app-main p-4 sm:p-6 lg:p-8">{children}</main>
-            </div>
-          </div>
-          <MobileNav />
-        </AIKeyProvider>
+        <AuthProvider>
+          <AIKeyProvider>
+            <AuthGate>{children}</AuthGate>
+          </AIKeyProvider>
+        </AuthProvider>
       </body>
     </html>
   );

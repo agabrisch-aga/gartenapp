@@ -1,7 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { plants } from "@/db/schema";
 import { getDb } from "@/lib/db";
+import { assertGardenBed, requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
 import { idRequestSchema, plantInputSchema, plantUpdateSchema } from "@/lib/validations";
 
@@ -9,7 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const auth = await requireGarden();
     const result = await getDb().query.plants.findMany({
+      where: eq(plants.gardenId, auth.garden.id),
       with: { bed: true },
       orderBy: [desc(plants.createdAt)],
     });
@@ -21,8 +24,10 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireGarden(request);
     const data = plantInputSchema.parse(await request.json());
-    const [plant] = await getDb().insert(plants).values(data).returning();
+    await assertGardenBed(auth.garden.id, data.bedId);
+    const [plant] = await getDb().insert(plants).values({ ...data, gardenId: auth.garden.id }).returning();
     return NextResponse.json(plant, { status: 201 });
   } catch (error) {
     return errorResponse(error);
@@ -31,17 +36,20 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
+    const auth = await requireGarden(request);
     const { id, ...data } = plantUpdateSchema.parse(await request.json());
+    if (data.bedId) {
+      await assertGardenBed(auth.garden.id, data.bedId);
+    }
     const [plant] = await getDb()
       .update(plants)
       .set({ ...data, updatedAt: new Date().toISOString() })
-      .where(eq(plants.id, id))
+      .where(and(eq(plants.id, id), eq(plants.gardenId, auth.garden.id)))
       .returning();
 
     if (!plant) {
       return NextResponse.json({ error: "Pflanze nicht gefunden." }, { status: 404 });
     }
-
     return NextResponse.json(plant);
   } catch (error) {
     return errorResponse(error);
@@ -50,16 +58,16 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = await requireGarden(request);
     const { id } = idRequestSchema.parse(await request.json());
     const [deleted] = await getDb()
       .delete(plants)
-      .where(eq(plants.id, id))
+      .where(and(eq(plants.id, id), eq(plants.gardenId, auth.garden.id)))
       .returning({ id: plants.id });
 
     if (!deleted) {
       return NextResponse.json({ error: "Pflanze nicht gefunden." }, { status: 404 });
     }
-
     return NextResponse.json({ success: true });
   } catch (error) {
     return errorResponse(error);

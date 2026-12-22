@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Field, Select, Textarea } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
 import { apiRequest } from "@/lib/client-api";
-import { isValidApiKey } from "@/lib/analyse";
 import type { DictationResult } from "@/lib/dictation";
 import { getSpeechRecognition, type SpeechRecognitionLike } from "@/lib/speech";
 
@@ -45,7 +44,7 @@ const taskLinks: Record<string, string> = {
 };
 
 export function DiktatManager() {
-  const { apiKey } = useAIKey();
+  const { hasApiKey } = useAIKey();
   const [task, setTask] = useState("");
   const [transcript, setTranscript] = useState("");
   const [result, setResult] = useState<DictationResult | null>(null);
@@ -104,8 +103,8 @@ export function DiktatManager() {
   async function handleAnalyse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!isValidApiKey(apiKey)) {
-      setError("Bitte einen gültigen Mistral-API-Key eingeben.");
+    if (!hasApiKey) {
+      setError("Bitte hinterlege zuerst deinen Mistral-API-Key.");
       return;
     }
 
@@ -121,7 +120,6 @@ export function DiktatManager() {
     try {
       const data = (await apiRequest("/api/dictate", "POST", {
         transcript,
-        apiKey,
         task: task || undefined,
       })) as { result: DictationResult };
       setResult(data.result);
@@ -185,7 +183,7 @@ export function DiktatManager() {
             <Mic className="h-4 w-4" />
             {listening ? "Aufnahme stoppen" : "Diktat starten"}
           </Button>
-          <Button type="submit" disabled={analyzing || !transcript.trim() || !apiKey.trim()}>
+          <Button type="submit" disabled={analyzing || !transcript.trim() || !hasApiKey}>
             {analyzing ? "Analysiere …" : "Strukturieren"}
           </Button>
         </div>

@@ -30,7 +30,7 @@ export function PwaManager() {
     <div role="status" className="flex items-center gap-2 border-b border-gold/30 bg-gold/15 px-4 py-2 text-xs text-forest sm:px-6 lg:px-8">
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>
-        <strong className="font-semibold">Du bist offline.</strong> Bereits geladene Daten sind lesbar; neue Änderungen sind erst online möglich.
+        <strong className="font-semibold">Du bist offline.</strong> Konten und Gartendaten werden aus Datenschutzgründen nicht offline zwischengespeichert. Bitte stelle die Verbindung wieder her.
       </span>
     </div>
   );

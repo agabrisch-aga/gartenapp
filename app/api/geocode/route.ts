@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractPlaceName, isUrlInput, parseCoordinates } from "@/lib/geocode";
+import { requireGarden } from "@/lib/garden-access";
+import { errorResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -113,7 +115,8 @@ async function geocodeWithOpenMeteo(name: string): Promise<GeocodeResult | null>
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+  await requireGarden(request);
   const body = (await request.json().catch(() => null)) as { query?: unknown } | null;
   const query = typeof body?.query === "string" ? body.query.trim() : "";
 
@@ -149,4 +152,12 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json(result);
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    return await handlePost(request);
+  } catch (error) {
+    return errorResponse(error);
+  }
 }

@@ -4,135 +4,89 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+import { useAuth } from "@/components/providers/auth-provider";
 import { isValidApiKey } from "@/lib/analyse";
-import {
-  clearStoredApiKey,
-  readStoredApiKey,
-  writeStoredApiKey,
-} from "@/lib/api-key-storage";
-
-export type ApiKeyStorageMode = "session" | "device";
 
 type AIKeyContextValue = {
-  apiKey: string;
-  storageMode: ApiKeyStorageMode;
+  hasApiKey: boolean;
   hydrated: boolean;
+  saving: boolean;
   storageError: string | null;
-  setApiKey: (key: string) => void;
-  setStorageMode: (mode: ApiKeyStorageMode) => void;
-  clearApiKey: () => void;
+  saveApiKey: (key: string) => Promise<void>;
+  clearApiKey: () => Promise<void>;
 };
 
 const AIKeyContext = createContext<AIKeyContextValue | null>(null);
 
-const READ_ERROR = "Der gespeicherte Key konnte nicht gelesen werden. Du kannst ihn trotzdem nur für diese Sitzung eingeben.";
-const WRITE_ERROR = "Der Key konnte nicht dauerhaft gespeichert werden. Er bleibt nur für diese Sitzung verfügbar.";
-const REMOVE_ERROR = "Der gespeicherte Key konnte nicht entfernt werden. Bitte lösche die Website-Daten für diese App in deinem Browser.";
+async function getError(response: Response, fallback: string) {
+  const data = (await response.json().catch(() => null)) as { error?: string } | null;
+  return new Error(data?.error ?? fallback);
+}
 
 export function AIKeyProvider({ children }: { children: ReactNode }) {
-  const [apiKey, setApiKeyState] = useState("");
-  const [storageMode, setStorageModeState] = useState<ApiKeyStorageMode>("session");
-  const [hydrated, setHydrated] = useState(false);
+  const { user, apiKey, loading, refresh } = useAuth();
+  const [saving, setSaving] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      try {
-        const storedKey = readStoredApiKey(window.localStorage);
-        if (storedKey && isValidApiKey(storedKey)) {
-          setApiKeyState(storedKey);
-          setStorageModeState("device");
-        } else if (storedKey) {
-          clearStoredApiKey(window.localStorage);
-        }
-      } catch {
-        setStorageError(READ_ERROR);
-      } finally {
-        setHydrated(true);
+  const saveApiKey = useCallback(
+    async (key: string) => {
+      if (!isValidApiKey(key)) {
+        throw new Error("Bitte einen gültigen Mistral-API-Key eingeben.");
       }
-    }, 0);
-
-    return () => window.clearTimeout(timeout);
-  }, []);
-
-  const setApiKey = useCallback(
-    (key: string) => {
-      setApiKeyState(key);
-      if (storageMode !== "device") {
-        return;
-      }
-
-      try {
-        writeStoredApiKey(window.localStorage, key);
-        setStorageError(null);
-      } catch {
-        setStorageModeState("session");
-        setStorageError(WRITE_ERROR);
-      }
-    },
-    [storageMode],
-  );
-
-  const setStorageMode = useCallback(
-    (mode: ApiKeyStorageMode) => {
-      if (mode === "session") {
-        setStorageModeState("session");
-        try {
-          clearStoredApiKey(window.localStorage);
-          setStorageError(null);
-        } catch {
-          setStorageError(REMOVE_ERROR);
-        }
-        return;
-      }
-
-      if (!apiKey.trim()) {
-        setStorageModeState("device");
-        setStorageError(null);
-        return;
-      }
-
-      try {
-        writeStoredApiKey(window.localStorage, apiKey);
-        setStorageModeState("device");
-        setStorageError(null);
-      } catch {
-        setStorageModeState("session");
-        setStorageError(WRITE_ERROR);
-      }
-    },
-    [apiKey],
-  );
-
-  const clearApiKey = useCallback(() => {
-    setApiKeyState("");
-    setStorageModeState("session");
-    try {
-      clearStoredApiKey(window.localStorage);
+      setSaving(true);
       setStorageError(null);
-    } catch {
-      setStorageError(REMOVE_ERROR);
+      try {
+        const response = await fetch("/api/user/api-key", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ apiKey: key.trim() }),
+        });
+        if (!response.ok) {
+          throw await getError(response, "Der API-Key konnte nicht gespeichert werden.");
+        }
+        await refresh();
+      } catch (error) {
+        setStorageError(error instanceof Error ? error.message : "Der API-Key konnte nicht gespeichert werden.");
+        throw error;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [refresh],
+  );
+
+  const clearApiKey = useCallback(async () => {
+    setSaving(true);
+    setStorageError(null);
+    try {
+      const response = await fetch("/api/user/api-key", { method: "DELETE" });
+      if (!response.ok) {
+        throw await getError(response, "Der API-Key konnte nicht gelöscht werden.");
+      }
+      await refresh();
+    } catch (error) {
+      setStorageError(error instanceof Error ? error.message : "Der API-Key konnte nicht gelöscht werden.");
+      throw error;
+    } finally {
+      setSaving(false);
     }
-  }, []);
+  }, [refresh]);
 
   const value = useMemo(
     () => ({
-      apiKey,
-      storageMode,
-      hydrated,
+      hasApiKey: Boolean(user && apiKey.configured),
+      hydrated: !loading,
+      saving,
       storageError,
-      setApiKey,
-      setStorageMode,
+      saveApiKey,
       clearApiKey,
     }),
-    [apiKey, storageMode, hydrated, storageError, setApiKey, setStorageMode, clearApiKey],
+    [user, apiKey.configured, loading, saving, storageError, saveApiKey, clearApiKey],
   );
-
   return <AIKeyContext.Provider value={value}>{children}</AIKeyContext.Provider>;
 }
 
