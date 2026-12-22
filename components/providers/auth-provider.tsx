@@ -25,6 +25,7 @@ type AuthContextValue = {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
+  updateApiKeyStatus: (status: ApiKeyStatus) => void;
   login: (email: string, password: string) => Promise<void>;
   register: (data: { email: string; password: string; displayName: string; gardenName: string }) => Promise<void>;
   logout: () => Promise<void>;
@@ -48,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setGarden(null);
     setApiKey({ configured: false });
+  }, []);
+
+  const updateApiKeyStatus = useCallback((status: ApiKeyStatus) => {
+    setApiKey(status);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -120,8 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clear]);
 
   const value = useMemo(
-    () => ({ user, garden, apiKey, loading, error, refresh, login, register, logout }),
-    [user, garden, apiKey, loading, error, refresh, login, register, logout],
+    () => ({ user, garden, apiKey, loading, error, refresh, updateApiKeyStatus, login, register, logout }),
+    [user, garden, apiKey, loading, error, refresh, updateApiKeyStatus, login, register, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
