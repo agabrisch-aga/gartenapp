@@ -40,6 +40,39 @@ describe("bedInputSchema", () => {
     });
   });
 
+  it("validiert die belegte Fläche gedrehter Beete", () => {
+    expect(bedInputSchema.safeParse({
+      name: "Beet",
+      layoutX: 10,
+      layoutY: 0,
+      layoutWidth: 4,
+      layoutHeight: 2,
+      rotation: 90,
+    }).success).toBe(true);
+    expect(bedInputSchema.safeParse({
+      name: "Beet",
+      layoutX: 11,
+      layoutY: 0,
+      layoutWidth: 4,
+      layoutHeight: 2,
+      rotation: 90,
+    }).success).toBe(false);
+    expect(bedInputSchema.safeParse({
+      name: "Beet",
+      layoutX: 0,
+      layoutY: 98,
+      layoutWidth: 4,
+      layoutHeight: 2,
+      rotation: 90,
+    }).success).toBe(false);
+  });
+
+  it("lehnt ungültige oder unvollständige Drehungen ab", () => {
+    expect(bedInputSchema.safeParse({ name: "Beet", rotation: 45 }).success).toBe(false);
+    expect(bedInputSchema.safeParse({ name: "Beet", rotation: 90 }).success).toBe(false);
+    expect(bedUpdateSchema.safeParse({ id, rotation: 90 }).success).toBe(false);
+  });
+
   it("lehnt unvollständige oder herausragende Layouts ab", () => {
     expect(bedInputSchema.safeParse({ name: "Beet", layoutX: 1 }).success).toBe(false);
     expect(bedInputSchema.safeParse({

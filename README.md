@@ -7,7 +7,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - E-Mail/Passwort-Login mit privatem Garten pro Benutzer und verschlüsselter serverseitiger API-Key-Ablage
 - Dashboard mit Kennzahlen und offenen Erinnerungen
 - Beete und Pflanzen verwalten
-- Erkennbare Pflanzensymbole im Beet sowie frei positionierbare Beete mit veränderbarer Größe
+- Erkennbare Pflanzensymbole im Beet sowie frei positionierbare, größenveränderbare und in 90°-Schritten drehbare Beete
 - Wege im gemeinsamen Raster, optionaler Zentimeter-Maßstab und gemeinsame Kollisionsprüfung
 - Regelbasierte Pflanzenempfehlungen für Sonne, Bodenfeuchte, Bodenart und Pflanzabstand
 - Foto-Planassistent mit Mistral, ausdrücklicher Einwilligung, korrigierbarer Vorschau und kontrolliertem Import
@@ -40,7 +40,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 
 Das Dashboard folgt einer ruhigen Gartenzeitschrift mit dynamischem Saisonmotiv, höchsten vier überfälligen oder heutigen Aufgaben, direkter Erledigen-Funktion und einer Beetvorschau. Unter 960 px stehen die Aufgaben vor dem Plan. Die Sidebar erscheint ab 1200 px, dazwischen gibt es eine kompakte Kopfzeile und unter 768 px die fixe mobile Navigation.
 
-`/beete` bündelt Gartenplan und Pflanzen über URL-Parameter. Beete und Wege verwenden eine gemeinsame stabile Nummerierung, ein 12-Spalten-Raster und eine kompakte Alternativliste. Im Modus **Beete anordnen** lassen sie sich über Griffe verschieben und in der Größe ändern; die Formulare bieten dieselben Werte zusätzlich numerisch an. Ein optionaler Maßstab in den Plan-Einstellungen rechnet Rasterfelder in Zentimeter um. Pflanzen ohne eigenes Emoji erhalten anhand ihres Namens ein passendes Symbol, das direkt im Beet erscheint. Pflanzen lassen sich suchen und nach Beet filtern; eigene Fotos werden bevorzugt, andernfalls erscheint eine botanische Illustration. Beet-, Weg- und Pflanzenformulare öffnen als fokussierte Dialoge mit Escape, Fokusbegrenzung und Schutz ungespeicherter Eingaben.
+`/beete` bündelt Gartenplan und Pflanzen über URL-Parameter. Beete und Wege verwenden eine gemeinsame stabile Nummerierung, ein 12-Spalten-Raster und eine kompakte Alternativliste. Im Modus **Beete anordnen** wird die ganze Elementfläche zum Verschieben gezogen, eine Ecke skaliert und ein Drehgriff rotiert Beete in 90°-Schritten. Die Formulare bieten Position, Grundmaße und Drehung zusätzlich numerisch an; Kollisionen verwenden stets die tatsächlich belegte Rasterfläche. Ein optionaler Maßstab in den Plan-Einstellungen rechnet Rasterfelder in Zentimeter um. Pflanzen ohne eigenes Emoji erhalten anhand ihres Namens ein passendes Symbol, das direkt im Beet erscheint. Pflanzen lassen sich suchen und nach Beet filtern; eigene Fotos werden bevorzugt, andernfalls erscheint eine botanische Illustration. Beet-, Weg- und Pflanzenformulare öffnen als fokussierte Dialoge mit Escape, Fokusbegrenzung und Schutz ungespeicherter Eingaben.
 
 ## Standortempfehlungen und Foto-Assistent
 

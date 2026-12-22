@@ -73,6 +73,7 @@ export const beds = pgTable("beds", {
   layoutY: integer("layout_y"),
   layoutWidth: integer("layout_width"),
   layoutHeight: integer("layout_height"),
+  rotation: integer("rotation").notNull().default(0),
   sunExposure: text("sun_exposure"),
   soilMoisture: text("soil_moisture"),
   soilType: text("soil_type"),

@@ -1,11 +1,12 @@
 "use client";
 
-import { Field, Input } from "@/components/ui/form-controls";
+import { Field, Input, Select } from "@/components/ui/form-controls";
 import {
   BED_GRID_COLUMNS,
   BED_GRID_MAX_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
+  getLayoutSize,
 } from "@/lib/bed-layout";
 import { formatGridLength, type LayoutFormValue } from "@/lib/garden-plan-layout";
 
@@ -15,15 +16,26 @@ export function LayoutFields({
   errors = {},
   minimumWidth = BED_MIN_WIDTH,
   gridCellSizeCm,
+  rotation = "0",
+  onRotationChange,
 }: {
   value: LayoutFormValue;
   onChange: (field: keyof LayoutFormValue, value: string) => void;
   errors?: Record<string, string>;
   minimumWidth?: number;
   gridCellSizeCm?: number | null;
+  rotation?: string;
+  onRotationChange?: (value: string) => void;
 }) {
   const width = Number(value.layoutWidth);
   const height = Number(value.layoutHeight);
+  const size = getLayoutSize({
+    layoutX: 0,
+    layoutY: 0,
+    layoutWidth: width,
+    layoutHeight: height,
+    rotation: Number(rotation),
+  });
   return (
     <fieldset className="rounded-[10px] border border-line bg-white p-4">
       <legend className="px-1 text-sm font-semibold text-forest">Position und Größe</legend>
@@ -45,8 +57,23 @@ export function LayoutFields({
           <Input type="number" min={1} max={BED_MAX_HEIGHT} step={1} required value={value.layoutHeight} onChange={(event) => onChange("layoutHeight", event.target.value)} aria-invalid={Boolean(errors.layoutHeight)} />
         </Field>
       </div>
-      {Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 && (
-        <p className="mt-3 text-xs text-muted">Aktuell: {formatGridLength(width, gridCellSizeCm)} × {formatGridLength(height, gridCellSizeCm)}</p>
+      {onRotationChange && (
+        <div className="mt-4">
+          <Field label="Drehung">
+            <Select value={rotation} onChange={(event) => onRotationChange(event.target.value)} aria-invalid={Boolean(errors.rotation)}>
+              <option value="0">0°</option>
+              <option value="90">90°</option>
+              <option value="180">180°</option>
+              <option value="270">270°</option>
+            </Select>
+          </Field>
+          {errors.rotation && <p role="alert" className="mt-2 text-sm text-terracotta">{errors.rotation}</p>}
+        </div>
+      )}
+      {Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0 && (
+        <p className="mt-3 text-xs text-muted">
+          Aktuell belegt: {formatGridLength(size.width, gridCellSizeCm)} × {formatGridLength(size.height, gridCellSizeCm)}
+        </p>
       )}
     </fieldset>
   );

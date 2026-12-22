@@ -11,6 +11,7 @@ export type BedLayout = {
   layoutY: number;
   layoutWidth: number;
   layoutHeight: number;
+  rotation?: number;
 };
 
 export type BedLayoutValues = Partial<Record<keyof BedLayout, number | null>>;
@@ -23,6 +24,7 @@ export type BedLayoutSource = {
   layoutY?: number | null;
   layoutWidth?: number | null;
   layoutHeight?: number | null;
+  rotation?: number | null;
   defaultLayoutWidth?: number;
   defaultLayoutHeight?: number;
 };
@@ -34,6 +36,28 @@ export type BedLayoutEntry<T extends BedLayoutSource> = {
 
 function clamp(value: number, minimum: number, maximum: number) {
   return Math.min(Math.max(value, minimum), maximum);
+}
+
+export function getBedRotation(layout: BedLayout) {
+  const rotation = ((layout.rotation ?? 0) % 360 + 360) % 360;
+  return rotation === 90 || rotation === 180 || rotation === 270 ? rotation : 0;
+}
+
+export function getLayoutSize(layout: BedLayout) {
+  const quarterTurn = getBedRotation(layout) % 180 !== 0;
+  return quarterTurn
+    ? { width: layout.layoutHeight, height: layout.layoutWidth }
+    : { width: layout.layoutWidth, height: layout.layoutHeight };
+}
+
+export function getLayoutFootprint(layout: BedLayout) {
+  const size = getLayoutSize(layout);
+  return {
+    layoutX: layout.layoutX,
+    layoutY: layout.layoutY,
+    layoutWidth: size.width,
+    layoutHeight: size.height,
+  };
 }
 
 function compareBedNames(a: BedLayoutSource, b: BedLayoutSource) {
@@ -50,33 +74,43 @@ export function isBedLayout(value: BedLayoutValues | null | undefined): value is
 }
 
 export function readBedLayout(value: BedLayoutValues | null | undefined): BedLayout | null {
-  return isBedLayout(value) ? {
+  if (!isBedLayout(value)) {
+    return null;
+  }
+  const layout = {
     layoutX: value.layoutX,
     layoutY: value.layoutY,
     layoutWidth: value.layoutWidth,
     layoutHeight: value.layoutHeight,
-  } : null;
+  };
+  return value.rotation === undefined || value.rotation === null
+    ? layout
+    : { ...layout, rotation: getBedRotation(value) };
 }
 
 export function rectanglesOverlap(a: BedLayout, b: BedLayout) {
-  return a.layoutX < b.layoutX + b.layoutWidth
-    && a.layoutX + a.layoutWidth > b.layoutX
-    && a.layoutY < b.layoutY + b.layoutHeight
-    && a.layoutY + a.layoutHeight > b.layoutY;
+  const footprintA = getLayoutFootprint(a);
+  const footprintB = getLayoutFootprint(b);
+  return footprintA.layoutX < footprintB.layoutX + footprintB.layoutWidth
+    && footprintA.layoutX + footprintA.layoutWidth > footprintB.layoutX
+    && footprintA.layoutY < footprintB.layoutY + footprintB.layoutHeight
+    && footprintA.layoutY + footprintA.layoutHeight > footprintB.layoutY;
 }
 
 export function layoutsEqual(a: BedLayout, b: BedLayout) {
   return a.layoutX === b.layoutX
     && a.layoutY === b.layoutY
     && a.layoutWidth === b.layoutWidth
-    && a.layoutHeight === b.layoutHeight;
+    && a.layoutHeight === b.layoutHeight
+    && getBedRotation(a) === getBedRotation(b);
 }
 
 export function moveBedLayout(layout: BedLayout, deltaX: number, deltaY: number): BedLayout {
+  const size = getLayoutSize(layout);
   return {
     ...layout,
-    layoutX: clamp(layout.layoutX + deltaX, 0, BED_GRID_COLUMNS - layout.layoutWidth),
-    layoutY: clamp(layout.layoutY + deltaY, 0, BED_GRID_MAX_ROWS - layout.layoutHeight),
+    layoutX: clamp(layout.layoutX + deltaX, 0, BED_GRID_COLUMNS - size.width),
+    layoutY: clamp(layout.layoutY + deltaY, 0, BED_GRID_MAX_ROWS - size.height),
   };
 }
 
@@ -86,6 +120,22 @@ export function resizeBedLayout(
   deltaY: number,
   minimumWidth = BED_MIN_WIDTH,
 ): BedLayout {
+  if (getBedRotation(layout) % 180 !== 0) {
+    return {
+      ...layout,
+      layoutWidth: clamp(
+        layout.layoutWidth + deltaY,
+        minimumWidth,
+        Math.min(BED_GRID_COLUMNS, BED_GRID_MAX_ROWS - layout.layoutY),
+      ),
+      layoutHeight: clamp(
+        layout.layoutHeight + deltaX,
+        BED_MIN_HEIGHT,
+        Math.min(BED_MAX_HEIGHT, BED_GRID_COLUMNS - layout.layoutX),
+      ),
+    };
+  }
+
   return {
     ...layout,
     layoutWidth: clamp(
@@ -101,6 +151,26 @@ export function resizeBedLayout(
   };
 }
 
+export function rotateBedLayout(layout: BedLayout, steps: number): BedLayout {
+  const quarterTurns = Math.trunc(steps);
+  const rotation = ((getBedRotation(layout) + quarterTurns * 90) % 360 + 360) % 360;
+  if (quarterTurns % 2 === 0) {
+    return { ...layout, rotation };
+  }
+
+  const currentSize = getLayoutSize(layout);
+  const nextWidth = currentSize.height;
+  const nextHeight = currentSize.width;
+  const centerX = layout.layoutX + currentSize.width / 2;
+  const centerY = layout.layoutY + currentSize.height / 2;
+  return {
+    ...layout,
+    layoutX: clamp(Math.round(centerX - nextWidth / 2), 0, BED_GRID_COLUMNS - nextWidth),
+    layoutY: clamp(Math.round(centerY - nextHeight / 2), 0, BED_GRID_MAX_ROWS - nextHeight),
+    rotation,
+  };
+}
+
 export function findAvailableBedLayout(
   occupiedLayouts: BedLayout[],
   width = BED_DEFAULT_WIDTH,
@@ -108,9 +178,10 @@ export function findAvailableBedLayout(
 ): BedLayout {
   const occupied = new Set(
     occupiedLayouts.flatMap((layout) => {
+      const footprint = getLayoutFootprint(layout);
       const cells: string[] = [];
-      for (let y = layout.layoutY; y < layout.layoutY + layout.layoutHeight; y += 1) {
-        for (let x = layout.layoutX; x < layout.layoutX + layout.layoutWidth; x += 1) {
+      for (let y = footprint.layoutY; y < footprint.layoutY + footprint.layoutHeight; y += 1) {
+        for (let x = footprint.layoutX; x < footprint.layoutX + footprint.layoutWidth; x += 1) {
           cells.push(`${x}:${y}`);
         }
       }
@@ -163,9 +234,13 @@ export function getLayoutEntries<T extends BedLayoutSource>(items: readonly T[])
     occupied.push(layout);
   }
 
-  return entries.sort((a, b) => a.layout.layoutY - b.layout.layoutY
-    || a.layout.layoutX - b.layout.layoutX
-    || compareBedNames(a.bed, b.bed));
+  return entries.sort((a, b) => {
+    const footprintA = getLayoutFootprint(a.layout);
+    const footprintB = getLayoutFootprint(b.layout);
+    return footprintA.layoutY - footprintB.layoutY
+      || footprintA.layoutX - footprintB.layoutX
+      || compareBedNames(a.bed, b.bed);
+  });
 }
 
 export function getBedLayoutEntries<T extends BedLayoutSource>(beds: readonly T[]): BedLayoutEntry<T>[] {

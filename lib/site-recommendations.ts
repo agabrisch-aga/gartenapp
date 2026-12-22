@@ -1,4 +1,4 @@
-import type { BedLayout } from "./bed-layout";
+import { getLayoutSize, type BedLayout } from "./bed-layout";
 import { plantLibrary, type LibraryPlant } from "./plant-library";
 
 export type RecommendationRating = "sehr-gut" | "gut" | "eingeschraenkt" | "ungeeignet" | "unbekannt";
@@ -100,8 +100,9 @@ export function recommendPlantForSite(
 
   const spacingCm = Number.parseFloat(plant.spacing);
   if (gridCellSizeCm && layout && Number.isFinite(spacingCm)) {
-    const widthCm = layout.layoutWidth * gridCellSizeCm;
-    const heightCm = layout.layoutHeight * gridCellSizeCm;
+    const size = getLayoutSize(layout);
+    const widthCm = size.width * gridCellSizeCm;
+    const heightCm = size.height * gridCellSizeCm;
     if (widthCm < spacingCm || heightCm < spacingCm) {
       warnings.push(`Das Beet ist mit ${widthCm} × ${heightCm} cm kleiner als der empfohlene Pflanzabstand von ${spacingCm} cm.`);
     }
