@@ -252,7 +252,7 @@ export function PhotoManager() {
                 onLoadedMetadata={() => setCameraReady(true)}
                 className="w-full rounded-xl bg-forest"
               />
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
                 <Button type="button" onClick={capturePhoto} disabled={!cameraReady}>
                   Foto aufnehmen
                 </Button>
@@ -270,10 +270,10 @@ export function PhotoManager() {
               width={512}
               height={384}
               unoptimized
-              className="mt-4 max-h-64 w-auto rounded-xl object-cover"
+              className="mt-4 h-auto max-h-64 w-auto max-w-full rounded-xl object-cover"
             />
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
             <Button type="button" variant="secondary" onClick={startCamera} disabled={cameraActive}>
               Kamera öffnen
             </Button>

@@ -18,6 +18,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Photo-Journal mit In-App-Kamera und Bild-Uploads (Data-URLs in Neon, max. 2 MB)
 - Pflanzen-Bibliothek mit Suche nach Sonne, Wasser, Abstand und Begleitpflanzen
 - Installierbare PWA mit Offline-Cache für bereits geladene Seiten und API-Daten
+- Mobile Bottom-Navigation mit Mehr-Bereich, Touch-optimierten Bedienelementen und kompaktem Ernte-Kalender
 
 ## Tech-Stack
 

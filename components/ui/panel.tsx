@@ -9,7 +9,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-[18px] border border-line bg-white p-5 shadow-sm sm:p-6", className)}>
+    <div className={cn("rounded-[18px] border border-line bg-white p-4 shadow-sm sm:p-6", className)}>
       {children}
     </div>
   );

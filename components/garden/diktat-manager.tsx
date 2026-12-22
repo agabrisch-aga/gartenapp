@@ -197,9 +197,9 @@ export function DiktatManager() {
           </Field>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
           <Button type="button" variant="secondary" onClick={listening ? stopListening : startListening}>
-            <Mic className="mr-2 h-4 w-4" />
+            <Mic className="h-4 w-4" />
             {listening ? "Aufnahme stoppen" : "Diktat starten"}
           </Button>
           <Button type="submit" disabled={analyzing || !transcript.trim() || !apiKey.trim()}>
@@ -232,7 +232,7 @@ export function DiktatManager() {
                 </div>
               ))}
           </dl>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
             <Button type="button" onClick={handleApply} disabled={applying}>
               {applying ? "Speichere …" : "Übernehmen"}
             </Button>

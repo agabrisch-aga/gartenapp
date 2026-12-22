@@ -90,7 +90,7 @@ export function WeatherManager() {
               placeholder="z. B. Karlsruhe oder Google Maps-Link"
             />
           </Field>
-          <Button type="submit" disabled={searching}>
+          <Button type="submit" disabled={searching} className="w-full sm:w-auto">
             {searching ? "Suche …" : "Standort suchen"}
           </Button>
         </form>

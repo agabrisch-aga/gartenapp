@@ -12,17 +12,21 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="min-w-0 flex-1">
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
           {eyebrow}
         </p>
-        <h2 className="font-serif text-3xl font-semibold tracking-tight text-forest sm:text-4xl">
+        <h2 className="break-words font-serif text-3xl font-semibold tracking-tight text-forest sm:text-4xl">
           {title}
         </h2>
-        <p className="mt-2 max-w-2xl text-sm text-muted sm:text-base">{description}</p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">{description}</p>
       </div>
-      {action}
+      {action && (
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row [&>*]:w-full sm:[&>*]:w-auto">
+          {action}
+        </div>
+      )}
     </div>
   );
 }

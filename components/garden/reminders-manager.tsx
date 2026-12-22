@@ -168,12 +168,12 @@ export function RemindersManager() {
               type="checkbox"
               checked={form.done}
               onChange={(event) => updateForm("done", event.target.checked)}
-              className="h-4 w-4 rounded border-line text-forest focus:ring-forest-soft"
+              className="h-6 w-6 rounded border-line lg:h-4 lg:w-4 text-forest focus:ring-forest-soft"
             />
             Erledigt
           </label>
         </div>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
           <Button type="submit" disabled={saving}>
             {saving ? "Speichern …" : editingId ? "Aktualisieren" : "Erinnerung hinzufügen"}
           </Button>
@@ -204,7 +204,7 @@ export function RemindersManager() {
                   type="checkbox"
                   checked={reminder.done}
                   onChange={() => void toggle(reminder)}
-                  className="mt-1 h-4 w-4 rounded border-line text-forest focus:ring-forest-soft"
+                  className="mt-1 h-6 w-6 rounded border-line lg:h-4 lg:w-4 text-forest focus:ring-forest-soft"
                   aria-label={`${reminder.title} als erledigt markieren`}
                 />
                 <div>

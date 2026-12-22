@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { Header } from "@/components/layout/header";
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { PwaManager } from "@/components/layout/pwa-manager";
 import { Sidebar } from "@/components/layout/sidebar";
 import { AIKeyProvider } from "@/components/providers/ai-key-provider";
@@ -33,6 +34,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#173f35",
 };
 
@@ -46,9 +50,10 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             <div className="min-w-0 flex-1">
               <Header />
               <PwaManager />
-              <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+              <main className="app-main p-4 sm:p-6 lg:p-8">{children}</main>
             </div>
           </div>
+          <MobileNav />
         </AIKeyProvider>
       </body>
     </html>

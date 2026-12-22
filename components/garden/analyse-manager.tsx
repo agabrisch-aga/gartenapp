@@ -135,11 +135,11 @@ export function AnalyseManager() {
             width={512}
             height={512}
             unoptimized
-            className="mt-4 max-h-64 w-auto rounded-xl object-cover"
+            className="mt-4 h-auto max-h-64 w-auto max-w-full rounded-xl object-cover"
           />
         )}
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
           <Button type="submit" disabled={loading || !image || !apiKey.trim()}>
             {loading ? "Analysiere …" : "Pflanze analysieren"}
           </Button>

@@ -1,0 +1,1603 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173f35">
+  <title>Garten-App – Mobile Mockup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f1e8;
+      --paper-deep: #e9e4d8;
+      --forest: #173f35;
+      --forest-soft: #285548;
+      --sage: #a8b5a2;
+      --sage-light: #e7ebdd;
+      --terracotta: #c96f4a;
+      --terracotta-dark: #a55335;
+      --terracotta-light: #f8e9df;
+      --gold: #d9a441;
+      --ink: #20302b;
+      --muted: #6f7972;
+      --line: #d8d2c4;
+      --white: #fffdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background: var(--paper-deep);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button,
+    a,
+    input,
+    label {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button,
+    a {
+      touch-action: manipulation;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .svg-sprite {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
+
+    .icon {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .preview-label {
+      display: none;
+    }
+
+    .app-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    .app-header {
+      flex: 0 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 18px 18px;
+      background: var(--forest);
+      color: var(--white);
+    }
+
+    .brand-row,
+    .header-actions,
+    .brand,
+    .page-heading,
+    .section-heading,
+    .card-heading,
+    .list-row,
+    .weather-current,
+    .metric,
+    .menu-item {
+      display: flex;
+      align-items: center;
+    }
+
+    .brand-row,
+    .page-heading,
+    .section-heading,
+    .card-heading,
+    .weather-current {
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      min-width: 0;
+      gap: 10px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid rgb(255 253 248 / 35%);
+      border-radius: 13px;
+      color: var(--gold);
+    }
+
+    .brand-name {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      margin: 4px 0 0;
+      color: var(--sage);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .header-actions {
+      flex: 0 0 auto;
+      gap: 8px;
+    }
+
+    .icon-button,
+    .avatar {
+      display: inline-grid;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .icon-button {
+      border: 1px solid rgb(255 253 248 / 28%);
+      background: transparent;
+      color: var(--white);
+    }
+
+    .avatar {
+      border: 0;
+      background: var(--terracotta);
+      color: white;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .page-heading {
+      margin-top: 18px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--terracotta);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .app-header .eyebrow {
+      color: var(--gold);
+    }
+
+    .page-heading h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
+    .page-heading p:last-child {
+      margin: 0;
+      color: var(--sage);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .app-content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 20px 16px 28px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--sage) transparent;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.is-active {
+      display: block;
+    }
+
+    .hero {
+      padding: 4px 2px 0;
+    }
+
+    .hero h2 {
+      margin: 0;
+      color: var(--forest);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(31px, 9vw, 40px);
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.06;
+    }
+
+    .hero h2 span {
+      color: var(--forest-soft);
+    }
+
+    .hero-copy {
+      max-width: 34ch;
+      margin: 12px 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+
+    .button-primary {
+      background: var(--forest);
+      color: var(--white);
+    }
+
+    .button-secondary {
+      border-color: var(--line);
+      background: var(--white);
+      color: var(--forest);
+    }
+
+    .button-terracotta {
+      background: var(--terracotta);
+      color: white;
+    }
+
+    .button-block {
+      width: 100%;
+    }
+
+    .button-small {
+      min-height: 44px;
+      padding: 9px 12px;
+      font-size: 12px;
+    }
+
+    .text-button {
+      min-height: 44px;
+      border: 0;
+      background: transparent;
+      padding: 8px 0;
+      color: var(--forest);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 20px 0 16px;
+    }
+
+    .stat {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--white);
+      padding: 14px 9px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      overflow: hidden;
+      color: var(--forest);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 25px;
+      line-height: 1.1;
+      text-overflow: ellipsis;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .card {
+      min-width: 0;
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: var(--white);
+      padding: 17px;
+      box-shadow: 0 3px 12px rgb(32 48 43 / 4%);
+    }
+
+    .card-sage {
+      border-color: transparent;
+      background: var(--sage-light);
+    }
+
+    .card-forest {
+      border-color: var(--forest);
+      background: var(--forest);
+      color: var(--white);
+    }
+
+    .card h3,
+    .section-heading h3 {
+      margin: 0;
+      color: var(--forest);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      line-height: 1.2;
+    }
+
+    .card-forest h3 {
+      color: var(--white);
+    }
+
+    .section-heading {
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .section-heading .text-button {
+      flex: 0 0 auto;
+      min-height: 32px;
+      padding: 0;
+    }
+
+    .card-copy,
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .card-copy {
+      margin: 8px 0 0;
+    }
+
+    .card-forest .card-copy,
+    .card-forest .muted {
+      color: var(--sage);
+    }
+
+    .task-list,
+    .plant-list,
+    .forecast-list,
+    .menu-list,
+    .harvest-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .task-item {
+      border-top: 1px solid rgb(216 210 196 / 70%);
+    }
+
+    .task-item:first-child {
+      border-top: 0;
+    }
+
+    .task-label {
+      display: flex;
+      min-height: 60px;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 0;
+      cursor: pointer;
+    }
+
+    .task-label input,
+    .reminder-check {
+      width: 22px;
+      height: 22px;
+      flex: 0 0 auto;
+      accent-color: var(--forest);
+      cursor: pointer;
+    }
+
+    .task-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .task-copy strong,
+    .plant-copy strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    .task-copy small,
+    .plant-copy small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .task-item.is-done .task-copy {
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+
+    .badge {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      border-radius: 999px;
+      background: var(--sage-light);
+      padding: 5px 8px;
+      color: var(--forest-soft);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .badge-gold {
+      background: #f7edda;
+      color: #80601f;
+    }
+
+    .badge-terracotta {
+      background: var(--terracotta-light);
+      color: var(--terracotta-dark);
+    }
+
+    .list-row {
+      min-width: 0;
+      gap: 11px;
+      border-top: 1px solid rgb(216 210 196 / 70%);
+      padding: 12px 0;
+    }
+
+    .list-row:first-child {
+      border-top: 0;
+    }
+
+    .plant-emoji,
+    .menu-icon {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 13px;
+      background: var(--sage-light);
+      font-size: 22px;
+    }
+
+    .plant-copy,
+    .menu-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .weather-teaser {
+      display: flex;
+      width: 100%;
+      min-height: 92px;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px;
+      border: 0;
+      border-radius: 19px;
+      background: var(--forest);
+      padding: 17px;
+      color: var(--white);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .weather-teaser .icon {
+      width: 34px;
+      height: 34px;
+      color: var(--gold);
+    }
+
+    .weather-teaser-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .weather-teaser strong,
+    .weather-teaser small {
+      display: block;
+    }
+
+    .weather-teaser small {
+      margin-top: 4px;
+      color: var(--sage);
+      font-size: 11px;
+    }
+
+    .weather-temperature {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 30px;
+    }
+
+    .screen-intro {
+      margin: 0 2px 16px;
+    }
+
+    .screen-intro h2 {
+      margin: 0;
+      color: var(--forest);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 27px;
+      line-height: 1.15;
+    }
+
+    .screen-intro p:last-child {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .search-field {
+      position: relative;
+      margin-top: 14px;
+    }
+
+    .search-field .icon {
+      position: absolute;
+      top: 15px;
+      left: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .input {
+      width: 100%;
+      min-height: 50px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--white);
+      padding: 12px 14px;
+      color: var(--ink);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .search-field .input {
+      padding-left: 44px;
+    }
+
+    .input:focus {
+      border-color: var(--forest);
+      box-shadow: 0 0 0 3px rgb(23 63 53 / 12%);
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 4px;
+      overflow-x: auto;
+      padding: 2px 2px 6px;
+      scrollbar-width: none;
+    }
+
+    .chip-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      min-height: 42px;
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--white);
+      padding: 8px 14px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip.is-active {
+      border-color: var(--forest);
+      background: var(--forest);
+      color: var(--white);
+    }
+
+    .bed-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bed-card::before {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: var(--bed-color, var(--forest));
+      content: "";
+    }
+
+    .bed-card .card-heading {
+      align-items: flex-start;
+    }
+
+    .bed-card h3 {
+      overflow-wrap: anywhere;
+    }
+
+    .bed-meta {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .plant-list {
+      margin-top: 12px;
+    }
+
+    .empty-state {
+      margin-top: 14px;
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      padding: 22px 16px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .quick-add {
+      display: grid;
+      gap: 10px;
+    }
+
+    .quick-add-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .reminder-item {
+      display: flex;
+      min-width: 0;
+      align-items: flex-start;
+      gap: 11px;
+      border-top: 1px solid rgb(216 210 196 / 70%);
+      padding: 15px 0;
+    }
+
+    .reminder-item:first-child {
+      border-top: 0;
+    }
+
+    .reminder-check {
+      margin-top: 2px;
+    }
+
+    .reminder-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .reminder-copy strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    .reminder-copy p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .reminder-item.is-done .reminder-copy {
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+
+    .calendar-card {
+      padding: 12px 8px;
+    }
+
+    .calendar-toolbar {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .calendar-toolbar strong {
+      color: var(--forest);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      text-align: center;
+    }
+
+    .calendar-toolbar .icon-button {
+      border-color: var(--line);
+      color: var(--forest);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .weekday {
+      padding: 5px 0;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .calendar-day {
+      display: flex;
+      min-width: 0;
+      min-height: 48px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      border: 1px solid rgb(216 210 196 / 65%);
+      border-radius: 9px;
+      padding: 5px 1px;
+      color: var(--ink);
+      font-size: 11px;
+    }
+
+    .calendar-day.is-outside {
+      background: var(--paper);
+      color: #a39e92;
+    }
+
+    .calendar-day.is-harvest {
+      border-color: rgb(23 63 53 / 25%);
+      background: var(--sage-light);
+    }
+
+    .calendar-day.is-today {
+      border-color: var(--terracotta);
+      box-shadow: inset 0 0 0 1px var(--terracotta);
+    }
+
+    .day-markers {
+      display: flex;
+      min-height: 14px;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .harvest-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .harvest-summary .stat {
+      text-align: left;
+    }
+
+    .weather-form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .weather-form label {
+      color: var(--forest);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .weather-form .input {
+      margin-top: 6px;
+    }
+
+    .current-temperature {
+      margin: 4px 0 0;
+      color: var(--forest);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 54px;
+      line-height: 1;
+    }
+
+    .weather-location {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      min-width: 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      border-radius: 12px;
+      background: var(--paper);
+      padding: 11px 9px;
+    }
+
+    .metric .icon {
+      width: 17px;
+      height: 17px;
+      color: var(--forest-soft);
+    }
+
+    .metric strong {
+      font-size: 13px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    .forecast-list .list-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      font-size: 11px;
+    }
+
+    .forecast-list .list-row span:not(:first-child) {
+      color: var(--muted);
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .menu-item {
+      min-width: 0;
+      min-height: 94px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--white);
+      padding: 14px;
+      color: var(--forest);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-item .menu-icon {
+      width: 38px;
+      height: 38px;
+    }
+
+    .menu-item strong {
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+
+    .menu-item small {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .menu-list .menu-item {
+      width: 100%;
+      min-height: 66px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      margin-top: 9px;
+    }
+
+    .menu-list .menu-copy strong,
+    .menu-list .menu-copy small {
+      display: block;
+    }
+
+    .menu-list .menu-copy small {
+      margin-top: 4px;
+    }
+
+    .bottom-nav {
+      display: grid;
+      flex: 0 0 auto;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
+      border-top: 1px solid var(--line);
+      background: var(--white);
+      padding: 7px 6px max(7px, env(safe-area-inset-bottom));
+      box-shadow: 0 -5px 18px rgb(32 48 43 / 5%);
+    }
+
+    .nav-item {
+      display: flex;
+      min-width: 0;
+      min-height: 54px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 0;
+      border-radius: 13px;
+      background: transparent;
+      padding: 5px 2px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-item.is-active {
+      background: var(--sage-light);
+      color: var(--forest);
+    }
+
+    .nav-item .icon {
+      width: 21px;
+      height: 21px;
+    }
+
+    .toast {
+      position: absolute;
+      z-index: 10;
+      right: 16px;
+      bottom: 86px;
+      left: 16px;
+      border-radius: 13px;
+      background: var(--ink);
+      padding: 12px 14px;
+      color: var(--white);
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .screen.is-active {
+        animation: screen-in 180ms ease-out;
+      }
+
+      @keyframes screen-in {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    }
+
+    @media (min-width: 700px) {
+      body {
+        display: grid;
+        min-height: 100dvh;
+        place-items: center;
+        padding: 42px 24px 24px;
+      }
+
+      .preview-label {
+        position: fixed;
+        top: 16px;
+        left: 0;
+        display: block;
+        width: 100%;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      .app-shell {
+        width: 430px;
+        height: min(860px, calc(100dvh - 66px));
+        min-height: 620px;
+        border: 7px solid var(--ink);
+        border-radius: 34px;
+        box-shadow: 0 24px 70px rgb(32 48 43 / 22%);
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 22v-9"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 16c5 0 8-3 8-8-5 0-8 3-8 8Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-carrot" viewBox="0 0 24 24"><path d="m4 20 5-5M7 17l-3-3M9 15l-3-3M14 4c2-2 5-1 6 0-1 1-2 4-4 6l-4 4-4-4 4-4c1-1 1-1 2-2Z"/><path d="m13 11 3 3M10 14l3 3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 6 6 0 0 1 11-2 5 5 0 0 1 2 10Z"/><path d="M12 3V1M4 5 2 3M20 5l2-2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8l-4-4Z M14 6l4 4"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2S5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13Z"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2V0M12 24v-2M2 12H0M24 12h-2M5 5 3 3M21 21l-2-2M19 5l2-2M3 21l2-2"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 6h4l2-3h4l2 3h4v15H4Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 3h7a3 3 0 0 1 3 3v15a3 3 0 0 0-3-3H4ZM20 3h-3a3 3 0 0 0-3 3v15a3 3 0 0 1 3-3h3Z"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4Z M3 7v10l9 4 9-4V7M12 11v10"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5ZM10 21h4"/></symbol>
+  </svg>
+
+  <div class="preview-label">Klickbarer Prototyp · Mobile Ansicht · Beispieldaten</div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-row">
+        <a class="brand" href="#dashboard" data-target="dashboard" aria-label="Garten-App Startseite">
+          <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-sprout"/></svg></span>
+          <span>
+            <p class="brand-name">GARTEN.</p>
+            <p class="brand-subtitle">Mobile Konzept · Demo</p>
+          </span>
+        </a>
+        <div class="header-actions">
+          <button class="icon-button" type="button" data-action="demo" data-message="Die Diktatfunktion wäre von hier aus direkt erreichbar." aria-label="Diktat öffnen">
+            <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+          </button>
+          <button class="avatar" type="button" data-target="more" aria-label="Mehr-Bereich öffnen">GA</button>
+        </div>
+      </div>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Mein Garten</p>
+          <h1 id="page-title">Dashboard</h1>
+        </div>
+        <p>Frühjahr<br>Woche 16</p>
+      </div>
+    </header>
+
+    <main class="app-content" id="main-content">
+      <section class="screen is-active" id="screen-dashboard" data-title="Dashboard" aria-labelledby="page-title">
+        <div class="hero">
+          <p class="eyebrow">Dein Garten im Blick</p>
+          <h2>Guten Morgen.<br><span>Was wächst heute?</span></h2>
+          <p class="hero-copy">Ein ruhiger Überblick über deine Beete, Aufgaben und Ernten – optimiert für die Hand in der Gartenerde.</p>
+          <button class="button button-primary button-block" type="button" data-target="beds">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+            Pflanze hinzufügen
+          </button>
+        </div>
+
+        <div class="stats-grid" aria-label="Gartenkennzahlen">
+          <div class="stat"><strong>24</strong><span>Pflanzen<br>in 6 Beeten</span></div>
+          <div class="stat"><strong>5</strong><span>Offene<br>Aufgaben</span></div>
+          <div class="stat"><strong>18,4</strong><span>kg geerntet<br>diese Saison</span></div>
+        </div>
+
+        <section class="card card-sage">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Heute im Garten</p>
+              <h3>Kleine Aufgaben für einen gesunden Garten.</h3>
+            </div>
+            <button class="text-button" type="button" data-target="reminders">Alle</button>
+          </div>
+          <ul class="task-list">
+            <li class="task-item" data-task>
+              <label class="task-label">
+                <input type="checkbox" data-task-check>
+                <span class="task-copy"><strong>Tomaten gießen</strong><small>Tomatenbeet · heute</small></span>
+                <span class="badge badge-terracotta">Hoch</span>
+              </label>
+            </li>
+            <li class="task-item" data-task>
+              <label class="task-label">
+                <input type="checkbox" data-task-check>
+                <span class="task-copy"><strong>Salat ernten</strong><small>Hochbeet Süd · heute</small></span>
+                <span class="badge">Ernte</span>
+              </label>
+            </li>
+            <li class="task-item" data-task>
+              <label class="task-label">
+                <input type="checkbox" data-task-check>
+                <span class="task-copy"><strong>Basilikum vereinzeln</strong><small>Kräuterbeet · morgen</small></span>
+              </label>
+            </li>
+          </ul>
+        </section>
+
+        <button class="weather-teaser" type="button" data-target="weather">
+          <svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>
+          <span class="weather-teaser-copy"><strong>18° in Karlsruhe</strong><small>Leicht bewölkt · morgen 4 mm Regen</small></span>
+          <span class="weather-temperature">18°</span>
+        </button>
+
+        <section class="card">
+          <div class="section-heading">
+            <h3>Pflanzen im Beet</h3>
+            <button class="text-button" type="button" data-target="beds">Alle ansehen</button>
+          </div>
+          <ul class="plant-list">
+            <li class="list-row"><span class="plant-emoji">🍅</span><span class="plant-copy"><strong>Tomate „Goldita“</strong><small>Tomatenbeet · erntereif</small></span><span class="badge badge-terracotta">Ernte</span></li>
+            <li class="list-row"><span class="plant-emoji">🥬</span><span class="plant-copy"><strong>Copfsalat</strong><small>Hochbeet Süd · wachsend</small></span><span class="badge">Wächst</span></li>
+            <li class="list-row"><span class="plant-emoji">🌿</span><span class="plant-copy"><strong>Basilikum</strong><small>Kräuterbeet · wachsend</small></span><span class="badge">Wächst</span></li>
+          </ul>
+        </section>
+
+        <section class="card card-forest">
+          <div class="section-heading"><h3>Aus dem Tagebuch</h3></div>
+          <p class="card-copy">„Die ersten Tomaten haben Farbe bekommen. Nach dem Regen heute lieber erst morgen wieder gießen.“</p>
+          <p class="muted" style="margin:12px 0 0;font-size:11px;">Gestern · Tomatenbeet</p>
+        </section>
+      </section>
+
+      <section class="screen" id="screen-beds" data-title="Beete & Pflanzen" aria-labelledby="page-title" hidden>
+        <div class="screen-intro">
+          <p class="eyebrow">Anbauen & Pflegen</p>
+          <h2>Deine Beete auf einen Blick.</h2>
+          <p>Suchen, filtern und Pflegeangaben direkt am Beet bearbeiten.</p>
+        </div>
+        <button class="button button-primary button-block" type="button" data-action="demo" data-message="Hier würde das Formular zum Anlegen einer Pflanze geöffnet.">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+          Pflanze hinzufügen
+        </button>
+        <div class="search-field">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <label class="sr-only" for="bed-search">Beete und Pflanzen durchsuchen</label>
+          <input class="input" id="bed-search" type="search" placeholder="Beet oder Pflanze suchen" autocomplete="off">
+        </div>
+        <div class="chip-row" aria-label="Beete filtern">
+          <button class="chip is-active" type="button" data-bed-filter="all" aria-pressed="true">Alle Beete</button>
+          <button class="chip" type="button" data-bed-filter="sunny" aria-pressed="false">Sonnig</button>
+          <button class="chip" type="button" data-bed-filter="harvest" aria-pressed="false">Erntereif</button>
+        </div>
+        <p class="empty-state" id="beds-empty" hidden>Kein passendes Beet gefunden.</p>
+
+        <article class="card bed-card" data-bed data-name="tomatenbeet tomate goldita basilikum" data-light="sunny" data-harvest="true" style="--bed-color:#c96f4a;">
+          <div class="card-heading">
+            <div><h3>Tomatenbeet</h3><p class="bed-meta">6 Pflanzen · sonnig · Südseite</p></div>
+            <button class="icon-button" style="border-color:var(--line);color:var(--forest);" type="button" data-action="demo" data-message="Das Beet ließe sich hier direkt bearbeiten." aria-label="Tomatenbeet bearbeiten"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg></button>
+          </div>
+          <ul class="plant-list">
+            <li class="list-row"><span class="plant-emoji">🍅</span><span class="plant-copy"><strong>Tomate „Goldita“</strong><small>Gepflanzt am 12. April · erntereif</small></span><span class="badge badge-terracotta">Ernte</span></li>
+            <li class="list-row"><span class="plant-emoji">🌿</span><span class="plant-copy"><strong>Basilikum</strong><small>Begleitpflanze · mittel Wasser</small></span></li>
+          </ul>
+        </article>
+
+        <article class="card bed-card" data-bed data-name="hochbeet süd copfsalat salat radieschen" data-light="sunny" data-harvest="true" style="--bed-color:#d9a441;">
+          <div class="card-heading">
+            <div><h3>Hochbeet Süd</h3><p class="bed-meta">8 Pflanzen · sonnig · erhöht</p></div>
+            <button class="icon-button" style="border-color:var(--line);color:var(--forest);" type="button" data-action="demo" data-message="Das Beet ließe sich hier direkt bearbeiten." aria-label="Hochbeet Süd bearbeiten"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg></button>
+          </div>
+          <ul class="plant-list">
+            <li class="list-row"><span class="plant-emoji">🥬</span><span class="plant-copy"><strong>Copfsalat</strong><small>Ernte ab nächste Woche</small></span><span class="badge badge-gold">Bald reif</span></li>
+            <li class="list-row"><span class="plant-emoji">🌱</span><span class="plant-copy"><strong>Radieschen</strong><small>Wachsend · gleichmäßig feucht halten</small></span></li>
+          </ul>
+        </article>
+
+        <article class="card bed-card" data-bed data-name="kräuterbeet petersilie schnittlauch basilikum" data-light="shade" data-harvest="false" style="--bed-color:#285548;">
+          <div class="card-heading">
+            <div><h3>Kräuterbeet</h3><p class="bed-meta">5 Pflanzen · halbschattig · hofnah</p></div>
+            <button class="icon-button" style="border-color:var(--line);color:var(--forest);" type="button" data-action="demo" data-message="Das Beet ließe sich hier direkt bearbeiten." aria-label="Kräuterbeet bearbeiten"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg></button>
+          </div>
+          <ul class="plant-list">
+            <li class="list-row"><span class="plant-emoji">🌿</span><span class="plant-copy"><strong>Petersilie</strong><small>Wachsend · niedriger Wasserbedarf</small></span><span class="badge">Wächst</span></li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="screen" id="screen-reminders" data-title="Erinnerungen" aria-labelledby="page-title" hidden>
+        <div class="screen-intro">
+          <p class="eyebrow">Gießen, Düngen, Ernten</p>
+          <h2>Was heute ansteht.</h2>
+          <p>Aufgaben mit einem Tipp erledigen – ohne kleine Checkboxen.</p>
+        </div>
+        <form class="card quick-add" id="reminder-form">
+          <label for="new-reminder" style="color:var(--forest);font-size:13px;font-weight:800;">Schnell eine Aufgabe notieren</label>
+          <div class="quick-add-row">
+            <input class="input" id="new-reminder" type="text" placeholder="z. B. Gurken gießen" autocomplete="off">
+            <button class="button button-primary" type="submit" aria-label="Aufgabe hinzufügen"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+        </form>
+        <div class="chip-row" aria-label="Erinnerungen filtern">
+          <button class="chip is-active" type="button" data-reminder-filter="all" aria-pressed="true">Alle</button>
+          <button class="chip" type="button" data-reminder-filter="open" aria-pressed="false">Offen</button>
+          <button class="chip" type="button" data-reminder-filter="done" aria-pressed="false">Erledigt</button>
+        </div>
+        <section class="card">
+          <div class="section-heading"><h3>Deine Aufgaben</h3><span class="badge">5 offen</span></div>
+          <div id="reminder-list">
+            <article class="reminder-item" data-reminder data-status="open">
+              <input class="reminder-check" type="checkbox" data-reminder-check aria-label="Tomaten gießen als erledigt markieren">
+              <div class="reminder-copy"><strong>Tomaten gießen</strong><p>Heute · Tomatenbeet</p><span class="badge badge-terracotta">Hoch</span></div>
+              <button class="text-button" type="button" data-action="demo" data-message="Hier würde die Erinnerung bearbeitet.">Bearbeiten</button>
+            </article>
+            <article class="reminder-item" data-reminder data-status="open">
+              <input class="reminder-check" type="checkbox" data-reminder-check aria-label="Salat ernten als erledigt markieren">
+              <div class="reminder-copy"><strong>Salat ernten</strong><p>Heute · Hochbeet Süd</p><span class="badge">Ernte</span></div>
+              <button class="text-button" type="button" data-action="demo" data-message="Hier würde die Erinnerung bearbeitet.">Bearbeiten</button>
+            </article>
+            <article class="reminder-item" data-reminder data-status="open">
+              <input class="reminder-check" type="checkbox" data-reminder-check aria-label="Basilikum vereinzeln als erledigt markieren">
+              <div class="reminder-copy"><strong>Basilikum vereinzeln</strong><p>Morgen · Kräuterbeet</p><span class="badge">Pflege</span></div>
+              <button class="text-button" type="button" data-action="demo" data-message="Hier würde die Erinnerung bearbeitet.">Bearbeiten</button>
+            </article>
+            <article class="reminder-item is-done" data-reminder data-status="done">
+              <input class="reminder-check" type="checkbox" data-reminder-check aria-label="Radieschen gießen als offen markieren" checked>
+              <div class="reminder-copy"><strong>Radieschen gießen</strong><p>Gestern · Hochbeet Süd</p><span class="badge">Erledigt</span></div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <section class="screen" id="screen-harvest" data-title="Ernte" aria-labelledby="page-title" hidden>
+        <div class="screen-intro">
+          <p class="eyebrow">Ernten & Planen</p>
+          <h2>Deine Ernte ohne Seitwärtsscrollen.</h2>
+          <p>Der Kalender bleibt kompakt; Details stehen direkt darunter.</p>
+        </div>
+        <div class="harvest-summary">
+          <div class="stat"><strong>18,4 kg</strong><span>Gesamtertrag dieser Saison</span></div>
+          <div class="stat"><strong>3,2 kg</strong><span>Geerntet in diesem Monat</span></div>
+        </div>
+        <section class="card calendar-card">
+          <div class="calendar-toolbar">
+            <button class="icon-button" type="button" data-action="demo" data-message="Im statischen Mockup bleibt der Beispielmonat unverändert." aria-label="Vorheriger Monat"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <strong>Juni · Beispiel</strong>
+            <button class="icon-button" type="button" data-action="demo" data-message="Im statischen Mockup bleibt der Beispielmonat unverändert." aria-label="Nächster Monat"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+          </div>
+          <div class="calendar-grid" aria-label="Ernte-Kalender für Juni">
+            <div class="weekday">Mo</div><div class="weekday">Di</div><div class="weekday">Mi</div><div class="weekday">Do</div><div class="weekday">Fr</div><div class="weekday">Sa</div><div class="weekday">So</div>
+            <div class="calendar-day is-harvest"><span>1</span><span class="day-markers">🥬</span></div>
+            <div class="calendar-day is-harvest"><span>2</span><span class="day-markers">🥬</span></div>
+            <div class="calendar-day is-harvest"><span>3</span><span class="day-markers">🥬</span></div>
+            <div class="calendar-day is-harvest"><span>4</span><span class="day-markers">🥬</span></div>
+            <div class="calendar-day is-harvest"><span>5</span><span class="day-markers">🥬 🌱</span></div>
+            <div class="calendar-day is-harvest"><span>6</span><span class="day-markers">🥬 🌱</span></div>
+            <div class="calendar-day"><span>7</span><span class="day-markers"></span></div>
+            <div class="calendar-day"><span>8</span><span class="day-markers"></span></div>
+            <div class="calendar-day is-harvest"><span>9</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest is-today"><span>10</span><span class="day-markers">🍅 🥬</span></div>
+            <div class="calendar-day is-harvest"><span>11</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>12</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>13</span><span class="day-markers">🍅 🌿</span></div>
+            <div class="calendar-day is-harvest"><span>14</span><span class="day-markers">🍅 🌿</span></div>
+            <div class="calendar-day"><span>15</span><span class="day-markers"></span></div>
+            <div class="calendar-day"><span>16</span><span class="day-markers"></span></div>
+            <div class="calendar-day is-harvest"><span>17</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>18</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>19</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>20</span><span class="day-markers">🍅 🌿</span></div>
+            <div class="calendar-day is-harvest"><span>21</span><span class="day-markers">🍅 🌿</span></div>
+            <div class="calendar-day"><span>22</span><span class="day-markers"></span></div>
+            <div class="calendar-day"><span>23</span><span class="day-markers"></span></div>
+            <div class="calendar-day is-harvest"><span>24</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>25</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>26</span><span class="day-markers">🍅</span></div>
+            <div class="calendar-day is-harvest"><span>27</span><span class="day-markers">🍅 🌿</span></div>
+            <div class="calendar-day is-harvest"><span>28</span><span class="day-markers">🍅 🌿</span></div>
+            <div class="calendar-day"><span>29</span><span class="day-markers"></span></div>
+            <div class="calendar-day"><span>30</span><span class="day-markers"></span></div>
+          </div>
+          <div class="chip-row" style="margin-bottom:0;">
+            <span class="badge">Grün: Erntezeitraum</span><span class="badge badge-gold">Emoji: Eintrag</span>
+          </div>
+        </section>
+        <section class="card">
+          <div class="section-heading"><h3>Zuletzt geerntet</h3><button class="text-button" type="button" data-action="demo" data-message="Hier würde ein neuer Ernte-Eintrag angelegt.">+ Eintrag</button></div>
+          <ul class="harvest-list">
+            <li class="list-row"><span class="plant-emoji">🍅</span><span class="plant-copy"><strong>Tomaten</strong><small>Gestern · Tomatenbeet</small></span><strong>1,2 kg</strong></li>
+            <li class="list-row"><span class="plant-emoji">🥬</span><span class="plant-copy"><strong>Copfsalat</strong><small>Vor 3 Tagen · Hochbeet Süd</small></span><strong>0,8 kg</strong></li>
+            <li class="list-row"><span class="plant-emoji">🌱</span><span class="plant-copy"><strong>Radieschen</strong><small>Vor 5 Tagen · Hochbeet Süd</small></span><strong>0,4 kg</strong></li>
+          </ul>
+        </section>
+      </section>
+
+      <section class="screen" id="screen-weather" data-title="Wetter" aria-labelledby="page-title" hidden>
+        <div class="screen-intro">
+          <p class="eyebrow">Wetter & Gießen</p>
+          <h2>Ein Blick nach draußen für deinen Garten.</h2>
+          <p>Prognose und Gieß-Empfehlungen in gut lesbaren Karten.</p>
+        </div>
+        <form class="card weather-form" id="weather-form">
+          <label for="weather-location">Stadt, Ort oder Maps-Link
+            <input class="input" id="weather-location" type="text" value="Karlsruhe" autocomplete="off">
+          </label>
+          <button class="button button-primary button-block" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Standort suchen</button>
+        </form>
+        <section class="card">
+          <p class="eyebrow">Aktuell</p>
+          <div class="weather-current">
+            <div><p class="current-temperature">18°</p><p class="weather-location">Karlsruhe · leicht bewölkt</p></div>
+            <svg class="icon" style="width:52px;height:52px;color:var(--gold);" aria-hidden="true"><use href="#i-cloud"/></svg>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg><strong>62 %</strong><span>Luftfeuchte</span></div>
+            <div class="metric"><svg class="icon" aria-hidden="true"><use href="#i-wind"/></svg><strong>12 km/h</strong><span>Wind</span></div>
+            <div class="metric"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg><strong>0 mm</strong><span>Niederschlag</span></div>
+          </div>
+        </section>
+        <section class="card card-sage">
+          <h3>Gieß-Empfehlung</h3>
+          <p class="card-copy">Morgen sind 4 mm Regen angekündigt. Tomaten und Salat heute nur bei trockener Erde gießen.</p>
+          <span class="badge" style="margin-top:12px;">Normal</span>
+        </section>
+        <section class="card">
+          <div class="section-heading"><h3>7-Tage-Prognose</h3></div>
+          <ul class="forecast-list">
+            <li class="list-row"><strong>Heute</strong><span>12° / 18°</span><span>0 mm</span><span>12 km/h</span></li>
+            <li class="list-row"><strong>Morgen</strong><span>11° / 17°</span><span>4 mm</span><span>15 km/h</span></li>
+            <li class="list-row"><strong>Mittwoch</strong><span>10° / 20°</span><span>0 mm</span><span>9 km/h</span></li>
+            <li class="list-row"><strong>Donnerstag</strong><span>12° / 22°</span><span>0 mm</span><span>8 km/h</span></li>
+            <li class="list-row"><strong>Freitag</strong><span>13° / 23°</span><span>0 mm</span><span>10 km/h</span></li>
+            <li class="list-row"><strong>Samstag</strong><span>14° / 21°</span><span>2 mm</span><span>14 km/h</span></li>
+            <li class="list-row"><strong>Sonntag</strong><span>12° / 19°</span><span>1 mm</span><span>11 km/h</span></li>
+          </ul>
+        </section>
+      </section>
+
+      <section class="screen" id="screen-more" data-title="Mehr" aria-labelledby="page-title" hidden>
+        <div class="screen-intro">
+          <p class="eyebrow">Dein gesamter Garten</p>
+          <h2>Alles Wichtige erreichbar.</h2>
+          <p>Die fünf wichtigsten Bereiche bleiben unten sichtbar; alles Weitere liegt hier.</p>
+        </div>
+        <div class="menu-grid">
+          <button class="menu-item" type="button" data-target="weather"><span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg></span><strong>Wetter</strong><small>Prognose & Gießen</small></button>
+          <button class="menu-item" type="button" data-action="demo" data-message="Die KI-Analyse ist in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon">✨</span><strong>KI-Analyse</strong><small>Pflanzenbild prüfen</small></button>
+          <button class="menu-item" type="button" data-action="demo" data-message="Das Photo-Journal ist in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></span><strong>Photo-Journal</strong><small>Fotos & Notizen</small></button>
+          <button class="menu-item" type="button" data-action="demo" data-message="Das Tagebuch ist in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><strong>Tagebuch</strong><small>Beobachtungen festhalten</small></button>
+          <button class="menu-item" type="button" data-action="demo" data-message="Die Saatgutverwaltung ist in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#i-package"/></svg></span><strong>Saatgut</strong><small>Bestände & Lagerort</small></button>
+          <button class="menu-item" type="button" data-action="demo" data-message="Die Bibliothek ist in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon">🌱</span><strong>Bibliothek</strong><small>Pflanzenwissen</small></button>
+        </div>
+        <section class="card">
+          <div class="section-heading"><h3>Weitere Bereiche</h3></div>
+          <div class="menu-list">
+            <button class="menu-item" type="button" data-action="demo" data-message="Die Statistik ist in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="menu-copy"><strong>Ernte-Statistik</strong><small>Monate und Pflanzen vergleichen</small></span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <button class="menu-item" type="button" data-action="demo" data-message="Die Diktatfunktion ist in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span class="menu-copy"><strong>Diktat</strong><small>Notizen per Sprache erfassen</small></span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <button class="menu-item" type="button" data-action="demo" data-message="Benachrichtigungen sind in diesem Mobile-Mockup noch nicht ausgearbeitet."><span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="menu-copy"><strong>Benachrichtigungen</strong><small>Erinnerungen und Hinweise</small></span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+          </div>
+        </section>
+        <p class="muted" style="margin:18px 4px 0;text-align:center;font-size:11px;">Garten-App · Interaktiver Mobile-Entwurf<br>Alle Daten sind Beispieldaten.</p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Hauptnavigation">
+      <button class="nav-item is-active" type="button" data-target="dashboard" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Start</span></button>
+      <button class="nav-item" type="button" data-target="beds"><svg class="icon" aria-hidden="true"><use href="#i-sprout"/></svg><span>Beete</span></button>
+      <button class="nav-item" type="button" data-target="reminders"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Aufgaben</span></button>
+      <button class="nav-item" type="button" data-target="harvest"><svg class="icon" aria-hidden="true"><use href="#i-carrot"/></svg><span>Ernte</span></button>
+      <button class="nav-item" type="button" data-target="more"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span>Mehr</span></button>
+    </nav>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    const screens = Array.from(document.querySelectorAll(".screen"));
+    const navItems = Array.from(document.querySelectorAll(".nav-item"));
+    const mainContent = document.getElementById("main-content");
+    const pageTitle = document.getElementById("page-title");
+    const toast = document.getElementById("toast");
+    let toastTimer;
+
+    function showToast(message) {
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("is-visible");
+      toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2800);
+    }
+
+    function showScreen(target) {
+      const nextScreen = document.getElementById(`screen-${target}`);
+      if (!nextScreen) return;
+
+      screens.forEach((screen) => {
+        const active = screen === nextScreen;
+        screen.hidden = !active;
+        screen.classList.toggle("is-active", active);
+      });
+
+      navItems.forEach((item) => {
+        const active = item.dataset.target === target;
+        item.classList.toggle("is-active", active);
+        if (active) {
+          item.setAttribute("aria-current", "page");
+        } else {
+          item.removeAttribute("aria-current");
+        }
+      });
+
+      pageTitle.textContent = nextScreen.dataset.title || "Mein Garten";
+      mainContent.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-target]");
+      if (target) {
+        event.preventDefault();
+        showScreen(target.dataset.target);
+        return;
+      }
+
+      const action = event.target.closest("[data-action='demo']");
+      if (action) {
+        showToast(action.dataset.message || "Diese Funktion ist nur im vollständigen Prototyp verfügbar.");
+      }
+    });
+
+    document.querySelectorAll("[data-task-check]").forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        checkbox.closest("[data-task]").classList.toggle("is-done", checkbox.checked);
+      });
+    });
+
+    document.querySelectorAll("[data-reminder-check]").forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        const item = checkbox.closest("[data-reminder]");
+        item.classList.toggle("is-done", checkbox.checked);
+        item.dataset.status = checkbox.checked ? "done" : "open";
+        applyReminderFilter();
+      });
+    });
+
+    const bedSearch = document.getElementById("bed-search");
+    const bedCards = Array.from(document.querySelectorAll("[data-bed]"));
+    const bedsEmpty = document.getElementById("beds-empty");
+    let activeBedFilter = "all";
+
+    function applyBedFilter() {
+      const query = bedSearch.value.trim().toLocaleLowerCase("de");
+      let visible = 0;
+      bedCards.forEach((card) => {
+        const matchesQuery = card.dataset.name.includes(query);
+        const matchesLight = activeBedFilter !== "sunny" || card.dataset.light === "sunny";
+        const matchesHarvest = activeBedFilter !== "harvest" || card.dataset.harvest === "true";
+        const show = matchesQuery && matchesLight && matchesHarvest;
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      bedsEmpty.hidden = visible > 0;
+    }
+
+    bedSearch.addEventListener("input", applyBedFilter);
+
+    document.querySelectorAll("[data-bed-filter]").forEach((button) => {
+      button.addEventListener("click", () => {
+        activeBedFilter = button.dataset.bedFilter;
+        document.querySelectorAll("[data-bed-filter]").forEach((chip) => {
+          const active = chip === button;
+          chip.classList.toggle("is-active", active);
+          chip.setAttribute("aria-pressed", String(active));
+        });
+        applyBedFilter();
+      });
+    });
+
+    let activeReminderFilter = "all";
+
+    function applyReminderFilter() {
+      document.querySelectorAll("[data-reminder]").forEach((item) => {
+        item.hidden = activeReminderFilter !== "all" && item.dataset.status !== activeReminderFilter;
+      });
+    }
+
+    document.querySelectorAll("[data-reminder-filter]").forEach((button) => {
+      button.addEventListener("click", () => {
+        activeReminderFilter = button.dataset.reminderFilter;
+        document.querySelectorAll("[data-reminder-filter]").forEach((chip) => {
+          const active = chip === button;
+          chip.classList.toggle("is-active", active);
+          chip.setAttribute("aria-pressed", String(active));
+        });
+        applyReminderFilter();
+      });
+    });
+
+    document.getElementById("reminder-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("new-reminder");
+      const value = input.value.trim();
+      showToast(value ? `„${value}“ würde angelegt. Im Mockup wird nichts gespeichert.` : "Bitte zuerst eine Aufgabe eingeben.");
+      if (value) input.value = "";
+    });
+
+    document.getElementById("weather-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("weather-location");
+      showToast(`Wetter für „${input.value.trim() || "Karlsruhe"}“ würde geladen. Im Mockup bleiben die Beispieldaten.`);
+    });
+  </script>
+</body>
+</html>
