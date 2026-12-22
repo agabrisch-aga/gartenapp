@@ -7,7 +7,12 @@ import { getSeasonInfo } from "@/lib/season";
 import { getSeasonTips } from "@/lib/season-tips";
 import { cn } from "@/lib/utils";
 
-export function SeasonCard({ className }: { className?: string }) {
+type SeasonCardProps = {
+  className?: string;
+  compact?: boolean;
+};
+
+export function SeasonCard({ className, compact = false }: SeasonCardProps) {
   const [date, setDate] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -19,6 +24,7 @@ export function SeasonCard({ className }: { className?: string }) {
 
   const season = date ? getSeasonInfo(date) : null;
   const tips = date ? getSeasonTips(date) : [];
+  const visibleTips = compact ? tips.slice(0, 1) : tips;
   const remainingLabel = season
     ? season.daysRemaining === 0
       ? "Saisonende heute"
@@ -27,8 +33,9 @@ export function SeasonCard({ className }: { className?: string }) {
 
   return (
     <section
+      id={compact ? undefined : "saison"}
       className={cn("rounded-2xl border border-paper/20 bg-forest p-4 text-paper", className)}
-      aria-label="Saisonverlauf und Gartentipps"
+      aria-label={compact ? "Saisonverlauf und aktueller Gartentipp" : "Saisonverlauf und Gartentipps"}
     >
       <div className="flex items-center gap-2 text-sage">
         <CalendarDays className="h-4 w-4" aria-hidden="true" />
@@ -40,7 +47,7 @@ export function SeasonCard({ className }: { className?: string }) {
       ) : (
         <>
           <div className="mt-2 flex items-end justify-between gap-3">
-            <p className="font-serif text-xl font-semibold">
+            <p className={cn("font-serif font-semibold", compact ? "text-lg" : "text-xl")}>
               {season.label} · KW {season.week}
             </p>
             <span className="text-xs font-semibold text-gold">{season.progress} %</span>
@@ -60,7 +67,7 @@ export function SeasonCard({ className }: { className?: string }) {
             <span>{remainingLabel}</span>
           </div>
 
-          <div className="my-4 h-px bg-paper/15" />
+          <div className={cn("h-px bg-paper/15", compact ? "my-3" : "my-4")} />
 
           <div className="flex items-center gap-2">
             <Sprout className="h-4 w-4 text-gold" aria-hidden="true" />
@@ -68,8 +75,8 @@ export function SeasonCard({ className }: { className?: string }) {
               Jetzt im Garten
             </h3>
           </div>
-          <ul className="mt-3 space-y-2">
-            {tips.map((tip) => (
+          <ul className={cn("space-y-2", compact ? "mt-2" : "mt-3")}>
+            {visibleTips.map((tip) => (
               <li key={tip.id}>
                 <Link
                   href={tip.href}
@@ -82,19 +89,39 @@ export function SeasonCard({ className }: { className?: string }) {
                     <ArrowUpRight className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
                   </span>
                   <span className="mt-1 block text-sm font-semibold text-paper">{tip.title}</span>
-                  <span className="mt-1 block text-[11px] leading-relaxed text-sage">
-                    {tip.description}
-                  </span>
-                  <span className="mt-2 inline-block text-[10px] font-semibold text-gold group-hover:underline">
-                    {tip.linkLabel}
-                  </span>
+                  {!compact && (
+                    <>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-sage">
+                        {tip.description}
+                      </span>
+                      <span className="mt-2 inline-block text-[10px] font-semibold text-gold group-hover:underline">
+                        {tip.linkLabel}
+                      </span>
+                    </>
+                  )}
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[10px] leading-relaxed text-sage">
-            Allgemeine Empfehlungen für Mitteleuropa. Region und Witterung können abweichen.
-          </p>
+
+          {compact ? (
+            <>
+              <Link
+                href="/#saison"
+                className="mt-3 flex min-h-11 items-center justify-between rounded-xl px-3 text-xs font-semibold text-gold transition-colors hover:bg-paper/10"
+              >
+                Alle Tipps anzeigen
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <p className="mt-1 text-[10px] leading-relaxed text-sage">
+                Tipps für Mitteleuropa · Region und Wetter beachten.
+              </p>
+            </>
+          ) : (
+            <p className="mt-3 text-[10px] leading-relaxed text-sage">
+              Allgemeine Empfehlungen für Mitteleuropa. Region und Witterung können abweichen.
+            </p>
+          )}
         </>
       )}
     </section>
