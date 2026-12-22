@@ -7,7 +7,7 @@ import type {
 import { cn } from "@/lib/utils";
 
 const controlClasses =
-  "min-h-11 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/20 lg:min-h-0 lg:text-sm";
+  "min-h-11 w-full rounded-[10px] border border-line bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/20";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlClasses, className)} {...props} />;
