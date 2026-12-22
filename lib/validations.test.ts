@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   bedInputSchema,
   bedUpdateSchema,
+  gardenSettingsSchema,
   journalInputSchema,
+  pathInputSchema,
   plantInputSchema,
   reminderInputSchema,
   reminderUpdateSchema,
@@ -79,6 +81,35 @@ describe("bedUpdateSchema", () => {
       layoutWidth: null,
       layoutHeight: null,
     }).success).toBe(true);
+  });
+});
+
+describe("pathInputSchema und gardenSettingsSchema", () => {
+  it("akzeptiert schmale Wege und lehnt ungültige Layouts ab", () => {
+    expect(pathInputSchema.safeParse({
+      name: "Weg",
+      surface: "kies",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 1,
+      layoutHeight: 4,
+    }).success).toBe(true);
+    expect(pathInputSchema.safeParse({
+      name: "Weg",
+      surface: "kies",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 0,
+      layoutHeight: 4,
+    }).success).toBe(false);
+    expect(pathInputSchema.safeParse({ name: "Weg", surface: "kies", layoutX: null }).success).toBe(false);
+  });
+
+  it("validiert den optionalen Rastermaßstab", () => {
+    expect(gardenSettingsSchema.parse({ gridCellSizeCm: null })).toEqual({ gridCellSizeCm: null });
+    expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 25 }).success).toBe(true);
+    expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 4 }).success).toBe(false);
+    expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 201 }).success).toBe(false);
   });
 });
 

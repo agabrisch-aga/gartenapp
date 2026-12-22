@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       const [garden] = await tx
         .insert(gardens)
         .values({ ownerId: user.id, name: data.gardenName })
-        .returning({ id: gardens.id, name: gardens.name });
+        .returning({ id: gardens.id, name: gardens.name, gridCellSizeCm: gardens.gridCellSizeCm });
       if (!garden) {
         throw new Error("Garten konnte nicht angelegt werden.");
       }

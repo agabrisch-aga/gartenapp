@@ -2,16 +2,19 @@
 
 import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { SiteRecommendations } from "@/components/garden/site-recommendations";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import { apiRequest } from "@/lib/client-api";
 import { today } from "@/lib/dates";
 import { compareBeds } from "@/lib/garden-view";
+import { getGardenPlanEntries } from "@/lib/garden-plan-layout";
 import { getPlantEmoji, PLANT_EMOJI_OPTIONS, suggestPlantEmoji } from "@/lib/plant-emoji";
+import type { LibraryPlant } from "@/lib/plant-library";
 import { cn } from "@/lib/utils";
 import { plantInputSchema } from "@/lib/validations";
-import type { Bed, PlantWithBed } from "@/types";
+import type { BedWithPlants, GardenPath, PlantWithBed } from "@/types";
 
 type PlantFormValue = {
   name: string;
@@ -33,12 +36,16 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function PlantForm({
   beds,
+  paths = [],
+  gridCellSizeCm,
   plant,
   initialBedId,
   onClose,
   onSaved,
 }: {
-  beds: Bed[];
+  beds: BedWithPlants[];
+  paths?: GardenPath[];
+  gridCellSizeCm?: number | null;
   plant?: PlantWithBed | null;
   initialBedId?: string | null;
   onClose: () => void;
@@ -66,6 +73,9 @@ export function PlantForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const sortedBeds = [...beds].sort(compareBeds);
+  const selectedBed = beds.find((bed) => bed.id === form.bedId) ?? null;
+  const selectedBedEntry = getGardenPlanEntries(beds, paths)
+    .find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === form.bedId);
 
   function updateForm(field: keyof PlantFormValue, value: string) {
     if (field === "emoji") {
@@ -79,6 +89,19 @@ export function PlantForm({
       ...current,
       name: value,
       emoji: emojiTouched ? current.emoji : suggestPlantEmoji(value),
+    }));
+  }
+
+  function applyRecommendation(plant: LibraryPlant) {
+    setEmojiTouched(true);
+    setForm((current) => ({
+      ...current,
+      name: plant.name,
+      emoji: plant.emoji,
+      sunNeed: plant.sunNeed,
+      waterNeeds: plant.waterNeeds,
+      spacing: plant.spacing,
+      companion: plant.companion,
     }));
   }
 
@@ -188,6 +211,14 @@ export function PlantForm({
               </Field>
               <FieldError id="plant-bed-error" message={fieldErrors.bedId} />
             </div>
+            {selectedBed && (
+              <SiteRecommendations
+                bed={selectedBed}
+                layout={selectedBedEntry?.layout}
+                gridCellSizeCm={gridCellSizeCm}
+                onSelect={applyRecommendation}
+              />
+            )}
             <div>
               <Field label="Pflanzdatum">
                 <Input type="date" value={form.planted} onChange={(event) => updateForm("planted", event.target.value)} required aria-invalid={Boolean(fieldErrors.planted)} aria-describedby={fieldErrors.planted ? "plant-date-error" : undefined} />

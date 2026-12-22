@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterPlantLibrary, plantLibrary } from "./plant-library";
+import { filterPlantLibrary, findPlantLibraryEntry, plantLibrary } from "./plant-library";
 
 describe("filterPlantLibrary", () => {
   it("liefert ohne Suchbegriff den gesamten Katalog", () => {
@@ -16,5 +16,13 @@ describe("filterPlantLibrary", () => {
 
   it("liefert leer bei unbekannten Begriffen", () => {
     expect(filterPlantLibrary("gibt-es-nicht")).toHaveLength(0);
+  });
+});
+
+describe("findPlantLibraryEntry", () => {
+  it("findet auch Sorten- und Zuschlagnamen", () => {
+    expect(findPlantLibraryEntry("Tomate Primabella")?.id).toBe("tomate");
+    expect(findPlantLibraryEntry("Unbekannte Pflanze")).toBeUndefined();
+    expect(findPlantLibraryEntry("a")).toBeUndefined();
   });
 });

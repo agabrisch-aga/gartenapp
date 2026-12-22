@@ -23,6 +23,8 @@ export type BedLayoutSource = {
   layoutY?: number | null;
   layoutWidth?: number | null;
   layoutHeight?: number | null;
+  defaultLayoutWidth?: number;
+  defaultLayoutHeight?: number;
 };
 
 export type BedLayoutEntry<T extends BedLayoutSource> = {
@@ -78,12 +80,17 @@ export function moveBedLayout(layout: BedLayout, deltaX: number, deltaY: number)
   };
 }
 
-export function resizeBedLayout(layout: BedLayout, deltaX: number, deltaY: number): BedLayout {
+export function resizeBedLayout(
+  layout: BedLayout,
+  deltaX: number,
+  deltaY: number,
+  minimumWidth = BED_MIN_WIDTH,
+): BedLayout {
   return {
     ...layout,
     layoutWidth: clamp(
       layout.layoutWidth + deltaX,
-      BED_MIN_WIDTH,
+      minimumWidth,
       BED_GRID_COLUMNS - layout.layoutX,
     ),
     layoutHeight: clamp(
@@ -131,23 +138,27 @@ export function findAvailableBedLayout(
   throw new Error("Kein freier Platz im Gartenraster gefunden.");
 }
 
-export function getBedLayoutEntries<T extends BedLayoutSource>(beds: readonly T[]): BedLayoutEntry<T>[] {
+export function getLayoutEntries<T extends BedLayoutSource>(items: readonly T[]): BedLayoutEntry<T>[] {
   const entries: BedLayoutEntry<T>[] = [];
   const pending: T[] = [];
 
-  for (const bed of beds) {
-    const layout = readBedLayout(bed);
+  for (const item of items) {
+    const layout = readBedLayout(item);
     if (layout) {
-      entries.push({ bed, layout });
+      entries.push({ bed: item, layout });
     } else {
-      pending.push(bed);
+      pending.push(item);
     }
   }
 
   const occupied = entries.map((entry) => entry.layout);
   pending.sort(compareBedNames);
   for (const bed of pending) {
-    const layout = findAvailableBedLayout(occupied);
+    const layout = findAvailableBedLayout(
+      occupied,
+      bed.defaultLayoutWidth ?? BED_DEFAULT_WIDTH,
+      bed.defaultLayoutHeight ?? BED_DEFAULT_HEIGHT,
+    );
     entries.push({ bed, layout });
     occupied.push(layout);
   }
@@ -155,6 +166,10 @@ export function getBedLayoutEntries<T extends BedLayoutSource>(beds: readonly T[
   return entries.sort((a, b) => a.layout.layoutY - b.layout.layoutY
     || a.layout.layoutX - b.layout.layoutX
     || compareBedNames(a.bed, b.bed));
+}
+
+export function getBedLayoutEntries<T extends BedLayoutSource>(beds: readonly T[]): BedLayoutEntry<T>[] {
+  return getLayoutEntries(beds);
 }
 
 export function getSuggestedBedLayout(beds: readonly BedLayoutSource[]) {

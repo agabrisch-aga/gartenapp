@@ -38,6 +38,7 @@ export const gardens = pgTable("gardens", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  gridCellSizeCm: integer("grid_cell_size_cm"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -68,6 +69,22 @@ export const beds = pgTable("beds", {
   gardenId: gardenId(),
   name: text("name").notNull(),
   color: text("color").notNull().default("#059669"),
+  layoutX: integer("layout_x"),
+  layoutY: integer("layout_y"),
+  layoutWidth: integer("layout_width"),
+  layoutHeight: integer("layout_height"),
+  sunExposure: text("sun_exposure"),
+  soilMoisture: text("soil_moisture"),
+  soilType: text("soil_type"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const gardenPaths = pgTable("garden_paths", {
+  id: primaryId(),
+  gardenId: gardenId(),
+  name: text("name").notNull(),
+  surface: text("surface").notNull().default("erde"),
   layoutX: integer("layout_x"),
   layoutY: integer("layout_y"),
   layoutWidth: integer("layout_width"),
