@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { BedLayout } from "@/lib/bed-layout";
+import { getBedRotation, type BedLayout } from "@/lib/bed-layout";
 import { getPlantEmoji } from "@/lib/plant-emoji";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants } from "@/types";
@@ -32,42 +32,51 @@ export function BedSurface({
   const visiblePlants = bed.plants.slice(0, Math.min(8, capacity));
   const hiddenPlants = bed.plants.length - visiblePlants.length;
   const offset = Array.from(bed.id).reduce((total, character) => total + character.charCodeAt(0), 0) % plantPositions.length;
+  const rotation = layout ? getBedRotation(layout) : 0;
+  const quarterTurn = rotation % 180 !== 0;
   const style = {
     borderColor: `${bed.color}99`,
     backgroundColor: `${bed.color}16`,
+    width: quarterTurn ? "100cqh" : "100%",
+    height: quarterTurn ? "100cqw" : "100%",
+    transform: `rotate(${rotation}deg)`,
   } as CSSProperties;
 
   return (
-    <div className={cn("relative h-full min-h-16 w-full overflow-hidden rounded-[8px] border-2", className)} style={style}>
-      <div
-        className="absolute inset-x-[8%] bottom-[26%] top-[14%] opacity-50"
-        style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 12px, rgba(132, 51, 29, 0.22) 12px, rgba(132, 51, 29, 0.22) 13px)" }}
-        aria-hidden="true"
-      />
-      {visiblePlants.map((plant, index) => {
-        const position = plantPositions[(index + offset) % plantPositions.length];
-        return (
-          <span
-            key={plant.id}
-            className="absolute z-10 -translate-x-1/2 -translate-y-1/2 text-lg leading-none drop-shadow-sm sm:text-2xl"
-            style={position}
-            title={plant.name}
+    <div className={cn("relative h-full min-h-16 w-full rounded-[8px]", className)} style={{ containerType: "size" }}>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="relative shrink-0 overflow-hidden rounded-[8px] border-2" style={style}>
+          <div
+            className="absolute inset-x-[8%] bottom-[26%] top-[14%] opacity-50"
+            style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 12px, rgba(132, 51, 29, 0.22) 12px, rgba(132, 51, 29, 0.22) 13px)" }}
             aria-hidden="true"
-          >
-            {getPlantEmoji(plant)}
-          </span>
-        );
-      })}
-      {hiddenPlants > 0 && (
-        <span className="absolute bottom-6 right-1 z-10 rounded-full bg-paper/90 px-1.5 py-0.5 text-[9px] font-semibold text-forest">
-          +{hiddenPlants}
-        </span>
-      )}
-      {showName && (
-        <span className="absolute inset-x-1 bottom-1 z-10 truncate rounded bg-paper/85 px-1 text-center text-[10px] font-medium leading-4 text-ink" title={bed.name}>
-          {bed.name}
-        </span>
-      )}
+          />
+          {visiblePlants.map((plant, index) => {
+            const position = plantPositions[(index + offset) % plantPositions.length];
+            return (
+              <span
+                key={plant.id}
+                className="absolute z-10 -translate-x-1/2 -translate-y-1/2 text-lg leading-none drop-shadow-sm sm:text-2xl"
+                style={position}
+                title={plant.name}
+                aria-hidden="true"
+              >
+                {getPlantEmoji(plant)}
+              </span>
+            );
+          })}
+          {hiddenPlants > 0 && (
+            <span className="absolute bottom-6 right-1 z-10 rounded-full bg-paper/90 px-1.5 py-0.5 text-[9px] font-semibold text-forest">
+              +{hiddenPlants}
+            </span>
+          )}
+          {showName && (
+            <span className="absolute inset-x-1 bottom-1 z-10 truncate rounded bg-paper/85 px-1 text-center text-[10px] font-medium leading-4 text-ink" title={bed.name}>
+              {bed.name}
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

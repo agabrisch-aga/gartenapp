@@ -6,7 +6,7 @@ import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH, findAvailableBedLayout } from "@/lib/bed-layout";
+import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH, findAvailableBedLayout, getBedRotation } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import {
   getGardenPlanEntries,
@@ -20,6 +20,7 @@ import type { BedWithPlants, GardenPath } from "@/types";
 type BedFormValue = LayoutFormValue & {
   name: string;
   color: string;
+  rotation: string;
   sunExposure: string;
   soilMoisture: string;
   soilType: string;
@@ -54,6 +55,7 @@ export function BedForm({
   const initial: BedFormValue = {
     name: bed?.name ?? "",
     color: bed?.color ?? "#059669",
+    rotation: String(getBedRotation(initialLayout)),
     sunExposure: bed?.sunExposure ?? "",
     soilMoisture: bed?.soilMoisture ?? "",
     soilType: bed?.soilType ?? "",
@@ -85,6 +87,7 @@ export function BedForm({
       soilMoisture: form.soilMoisture || null,
       soilType: form.soilType || null,
       ...layoutFormValueToLayout(form),
+      rotation: Number(form.rotation),
     });
     if (!parsed.success) {
       const errors: Record<string, string> = {};
@@ -93,7 +96,10 @@ export function BedForm({
         errors[field] ??= issue.message;
       }
       setFieldErrors(errors);
-      setError(parsed.error.issues.find((issue) => String(issue.path[0]).startsWith("layout"))?.message ?? null);
+      setError(parsed.error.issues.find((issue) => {
+        const field = String(issue.path[0]);
+        return field.startsWith("layout") || field === "rotation";
+      })?.message ?? null);
       return;
     }
 
@@ -173,7 +179,14 @@ export function BedForm({
             <Input value={form.soilType} onChange={(event) => updateForm("soilType", event.target.value)} placeholder="z. B. lehmig oder sandig" maxLength={100} />
           </Field>
 
-          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} gridCellSizeCm={gridCellSizeCm} />
+          <LayoutFields
+            value={form}
+            onChange={updateForm}
+            errors={fieldErrors}
+            gridCellSizeCm={gridCellSizeCm}
+            rotation={form.rotation}
+            onRotationChange={(value) => updateForm("rotation", value)}
+          />
         </fieldset>
         {error && <p role="alert" className="rounded-[10px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{error}</p>}
         <div className="flex flex-wrap gap-3 border-t border-line pt-5">

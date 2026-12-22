@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   findAvailableBedLayout,
   getBedLayoutEntries,
+  getLayoutFootprint,
   getSuggestedBedLayout,
   moveBedLayout,
   rectanglesOverlap,
   resizeBedLayout,
+  rotateBedLayout,
   type BedLayout,
   type BedLayoutSource,
 } from "./bed-layout";
@@ -73,5 +75,33 @@ describe("bed layout", () => {
   it("erkennt nur echte Überschneidungen, nicht angrenzende Beete", () => {
     expect(rectanglesOverlap(layout(0, 0), layout(4, 0))).toBe(false);
     expect(rectanglesOverlap(layout(0, 0), layout(3, 1))).toBe(true);
+  });
+
+  it("dreht in 90°-Schritten und erhält die Grundmaße", () => {
+    const original = layout(2, 3);
+    const rotated = rotateBedLayout(original, 1);
+
+    expect(rotated).toEqual({ ...original, layoutX: 3, layoutY: 2, rotation: 90 });
+    expect(getLayoutFootprint(rotated)).toEqual(layout(3, 2, 2, 4));
+    expect(getLayoutFootprint(rotateBedLayout(rotated, 1))).toEqual(getLayoutFootprint(original));
+    expect(rotateBedLayout(rotated, 1).rotation).toBe(180);
+    expect(rotateBedLayout(rotated, 2).rotation).toBe(270);
+    expect(rotateBedLayout(rotated, 3)).toEqual({ ...original, rotation: 0 });
+  });
+
+  it("verschiebt und skaliert gedrehte Beete anhand ihrer belegten Fläche", () => {
+    const rotated = { ...layout(1, 0), rotation: 90 };
+
+    expect(getLayoutFootprint(moveBedLayout(rotated, 500, 500))).toEqual(layout(10, 96, 2, 4));
+    expect(getLayoutFootprint(resizeBedLayout(rotated, 1, 1))).toEqual(layout(1, 0, 3, 5));
+    expect(resizeBedLayout(rotated, -10, -10)).toMatchObject({ layoutWidth: 3, layoutHeight: 1, rotation: 90 });
+  });
+
+  it("prüft Kollisionen und freie Plätze mit der gedrehten Fläche", () => {
+    const rotated = { ...layout(1, 0), rotation: 90 };
+
+    expect(rectanglesOverlap(rotated, layout(0, 0, 1, 4))).toBe(false);
+    expect(rectanglesOverlap(rotated, layout(2, 0, 1, 1))).toBe(true);
+    expect(findAvailableBedLayout([rotated])).toEqual(layout(3, 0));
   });
 });

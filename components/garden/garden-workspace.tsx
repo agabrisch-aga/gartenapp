@@ -236,7 +236,7 @@ export function GardenWorkspace() {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted">{arranging ? "Wähle ein Element und nutze die Griffe zum Verschieben oder Größenändern." : "Wähle ein Beet oder einen Weg für Details."}</p>
+              <p className="text-sm text-muted">{arranging ? "Fläche ziehen = verschieben · Ecke ziehen = skalieren · Drehgriff = 90°-Schritte" : "Wähle ein Beet oder einen Weg für Details."}</p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant={arranging ? "primary" : "secondary"}

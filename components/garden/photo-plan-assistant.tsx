@@ -46,6 +46,7 @@ function proposalBeds(plan: PhotoPlan): BedWithPlants[] {
     layoutY: element.layoutY,
     layoutWidth: element.layoutWidth,
     layoutHeight: element.layoutHeight,
+    rotation: 0,
     sunExposure: null,
     soilMoisture: null,
     soilType: null,

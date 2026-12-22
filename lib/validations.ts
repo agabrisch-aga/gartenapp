@@ -4,6 +4,7 @@ import {
   BED_GRID_MAX_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
+  getLayoutSize,
   type BedLayout,
 } from "./bed-layout";
 
@@ -34,13 +35,25 @@ function layoutShape(minimumWidth: number) {
   };
 }
 
-const bedLayoutShape = layoutShape(BED_MIN_WIDTH);
+const bedLayoutShape = {
+  ...layoutShape(BED_MIN_WIDTH),
+  rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+};
 
 function validateBedLayout(data: Partial<Record<keyof BedLayout, number | null>>, context: z.RefinementCtx) {
   const values = [data.layoutX, data.layoutY, data.layoutWidth, data.layoutHeight];
   const allUndefined = values.every((value) => value === undefined);
   const allNull = values.every((value) => value === null);
   const allNumbers = values.every((value) => typeof value === "number");
+  const hasRotation = data.rotation !== undefined && data.rotation !== null;
+  if (hasRotation && !allNumbers) {
+    context.addIssue({
+      code: "custom",
+      message: "Die Drehung erfordert eine vollständige Position und Größe.",
+      path: ["rotation"],
+    });
+    return;
+  }
   if (allUndefined || allNull) {
     return;
   }
@@ -54,14 +67,15 @@ function validateBedLayout(data: Partial<Record<keyof BedLayout, number | null>>
   }
 
   const [x, y, width, height] = values as [number, number, number, number];
-  if (x + width > BED_GRID_COLUMNS) {
+  const size = getLayoutSize({ layoutX: x, layoutY: y, layoutWidth: width, layoutHeight: height, rotation: data.rotation ?? 0 });
+  if (x + size.width > BED_GRID_COLUMNS) {
     context.addIssue({
       code: "custom",
       message: "Das Element ragt rechts über das Raster hinaus.",
       path: ["layoutWidth"],
     });
   }
-  if (y + height > BED_GRID_MAX_ROWS) {
+  if (y + size.height > BED_GRID_MAX_ROWS) {
     context.addIssue({
       code: "custom",
       message: "Das Element ragt unten über das Raster hinaus.",
