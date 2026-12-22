@@ -7,6 +7,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - E-Mail/Passwort-Login mit privatem Garten pro Benutzer und verschlüsselter serverseitiger API-Key-Ablage
 - Dashboard mit Kennzahlen und offenen Erinnerungen
 - Beete und Pflanzen verwalten
+- Erkennbare Pflanzensymbole im Beet sowie frei positionierbare Beete mit veränderbarer Größe
 - Pflanz-Tagebuch
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
 - Ernte-Einträge und Ernte-Kalender
@@ -36,7 +37,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 
 Das Dashboard folgt einer ruhigen Gartenzeitschrift mit dynamischem Saisonmotiv, höchsten vier überfälligen oder heutigen Aufgaben, direkter Erledigen-Funktion und einer Beetvorschau. Unter 960 px stehen die Aufgaben vor dem Plan. Die Sidebar erscheint ab 1200 px, dazwischen gibt es eine kompakte Kopfzeile und unter 768 px die fixe mobile Navigation.
 
-`/beete` bündelt Gartenplan und Pflanzen über URL-Parameter. Beete verwenden eine gemeinsame stabile Nummerierung, eine schematische SVG-Ansicht und eine kompakte Alternativliste. Pflanzen lassen sich suchen und nach Beet filtern; eigene Fotos werden bevorzugt, andernfalls erscheint eine botanische Illustration. Beet- und Pflanzenformulare öffnen als fokussierte Dialoge mit Escape, Fokusbegrenzung und Schutz ungespeicherter Eingaben.
+`/beete` bündelt Gartenplan und Pflanzen über URL-Parameter. Beete verwenden eine gemeinsame stabile Nummerierung, ein schematisches Raster und eine kompakte Alternativliste. Im Modus **Beete anordnen** lassen sie sich über Griffe verschieben und in der Größe ändern; das Beetformular bietet dieselben Werte zusätzlich numerisch an. Pflanzen ohne eigenes Emoji erhalten anhand ihres Namens ein passendes Symbol, das direkt im Beet erscheint. Pflanzen lassen sich suchen und nach Beet filtern; eigene Fotos werden bevorzugt, andernfalls erscheint eine botanische Illustration. Beet- und Pflanzenformulare öffnen als fokussierte Dialoge mit Escape, Fokusbegrenzung und Schutz ungespeicherter Eingaben.
 
 Die responsiven Screenshots, Interaktionsprüfungen und dokumentierten Daten-/Asset-Lücken liegen unter [Design-Verifikation](docs/design-verification/README.md).
 
