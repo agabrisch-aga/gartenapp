@@ -1,0 +1,46 @@
+import { eq } from "drizzle-orm";
+import { beds, gardenPaths } from "@/db/schema";
+import {
+  BED_DEFAULT_HEIGHT,
+  BED_DEFAULT_WIDTH,
+  getLayoutEntries,
+  rectanglesOverlap,
+  type BedLayout,
+} from "@/lib/bed-layout";
+import { getDb } from "@/lib/db";
+
+export type GardenElementType = "bed" | "path";
+
+export async function getGardenLayoutItems(gardenId: string) {
+  const db = getDb();
+  const [bedRows, pathRows] = await Promise.all([
+    db.select().from(beds).where(eq(beds.gardenId, gardenId)),
+    db.select().from(gardenPaths).where(eq(gardenPaths.gardenId, gardenId)),
+  ]);
+
+  return [
+    ...bedRows.map((bed) => ({
+      ...bed,
+      elementType: "bed" as const,
+      defaultLayoutWidth: BED_DEFAULT_WIDTH,
+      defaultLayoutHeight: BED_DEFAULT_HEIGHT,
+    })),
+    ...pathRows.map((path) => ({
+      ...path,
+      elementType: "path" as const,
+      defaultLayoutWidth: 2,
+      defaultLayoutHeight: 1,
+    })),
+  ];
+}
+
+export async function hasGardenLayoutConflict(
+  gardenId: string,
+  candidate: BedLayout,
+  exclude?: { elementType: GardenElementType; id: string },
+) {
+  const items = (await getGardenLayoutItems(gardenId)).filter((item) => (
+    item.id !== exclude?.id || item.elementType !== exclude.elementType
+  ));
+  return getLayoutEntries(items).some((entry) => rectanglesOverlap(entry.layout, candidate));
+}

@@ -8,6 +8,9 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Dashboard mit Kennzahlen und offenen Erinnerungen
 - Beete und Pflanzen verwalten
 - Erkennbare Pflanzensymbole im Beet sowie frei positionierbare Beete mit veränderbarer Größe
+- Wege im gemeinsamen Raster, optionaler Zentimeter-Maßstab und gemeinsame Kollisionsprüfung
+- Regelbasierte Pflanzenempfehlungen für Sonne, Bodenfeuchte, Bodenart und Pflanzabstand
+- Foto-Planassistent mit Mistral, ausdrücklicher Einwilligung, korrigierbarer Vorschau und kontrolliertem Import
 - Pflanz-Tagebuch
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
 - Ernte-Einträge und Ernte-Kalender
@@ -37,7 +40,13 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 
 Das Dashboard folgt einer ruhigen Gartenzeitschrift mit dynamischem Saisonmotiv, höchsten vier überfälligen oder heutigen Aufgaben, direkter Erledigen-Funktion und einer Beetvorschau. Unter 960 px stehen die Aufgaben vor dem Plan. Die Sidebar erscheint ab 1200 px, dazwischen gibt es eine kompakte Kopfzeile und unter 768 px die fixe mobile Navigation.
 
-`/beete` bündelt Gartenplan und Pflanzen über URL-Parameter. Beete verwenden eine gemeinsame stabile Nummerierung, ein schematisches Raster und eine kompakte Alternativliste. Im Modus **Beete anordnen** lassen sie sich über Griffe verschieben und in der Größe ändern; das Beetformular bietet dieselben Werte zusätzlich numerisch an. Pflanzen ohne eigenes Emoji erhalten anhand ihres Namens ein passendes Symbol, das direkt im Beet erscheint. Pflanzen lassen sich suchen und nach Beet filtern; eigene Fotos werden bevorzugt, andernfalls erscheint eine botanische Illustration. Beet- und Pflanzenformulare öffnen als fokussierte Dialoge mit Escape, Fokusbegrenzung und Schutz ungespeicherter Eingaben.
+`/beete` bündelt Gartenplan und Pflanzen über URL-Parameter. Beete und Wege verwenden eine gemeinsame stabile Nummerierung, ein 12-Spalten-Raster und eine kompakte Alternativliste. Im Modus **Beete anordnen** lassen sie sich über Griffe verschieben und in der Größe ändern; die Formulare bieten dieselben Werte zusätzlich numerisch an. Ein optionaler Maßstab in den Plan-Einstellungen rechnet Rasterfelder in Zentimeter um. Pflanzen ohne eigenes Emoji erhalten anhand ihres Namens ein passendes Symbol, das direkt im Beet erscheint. Pflanzen lassen sich suchen und nach Beet filtern; eigene Fotos werden bevorzugt, andernfalls erscheint eine botanische Illustration. Beet-, Weg- und Pflanzenformulare öffnen als fokussierte Dialoge mit Escape, Fokusbegrenzung und Schutz ungespeicherter Eingaben.
+
+## Standortempfehlungen und Foto-Assistent
+
+Beete können Sonnenverhältnisse, Bodenfeuchte und optional eine Bodenart speichern. Die Empfehlungen bewerten Sonne und Bodenfeuchte regelbasiert und erklären ihre Einschätzung; Frost-, Staunässe-, Bodenart- und Abstandshinweise erscheinen separat. Fehlen Sonne oder Bodenfeuchte, gibt es bewusst keine numerische Bewertung.
+
+Unter **Beete & Pflanzen → Plan aus Foto** kann ein JPEG-, PNG- oder WebP-Bild bis 5 MB hochgeladen werden. Erst nach ausdrücklicher Einwilligung wird es zur Analyse an Mistral übertragen; es wird nicht dauerhaft gespeichert. Die Antwort muss einem strikten Schema entsprechen und wird bei ungültigen oder überlappenden Elementen verworfen. In der Vorschau lassen sich Elemente abwählen, Namen, Rasterwerte und Pflanzen korrigieren. Erst der separate Import legt ausgewählte Elemente transaktional an. Vorhandene Beet- und Wegnamen werden wiederverwendet, Pflanzen-Duplikate übersprungen und nichts gelöscht oder überschrieben. Die Analyse besitzt ein instanz-lokales Rate-Limit von fünf Anfragen pro 15 Minuten.
 
 Die responsiven Screenshots, Interaktionsprüfungen und dokumentierten Daten-/Asset-Lücken liegen unter [Design-Verifikation](docs/design-verification/README.md).
 
@@ -97,11 +106,11 @@ Die [Beispiel-JSON](public/gartenplan-beispiel.json) zeigt das Format und kann d
 
 ## KI-Analyse (BYOK)
 
-Die Pflanzenanalyse und die Diktierfunktion verwenden denselben benutzerbezogenen Mistral-API-Key. Unter **Mehr → Konto** kannst du ihn speichern, ersetzen oder löschen. Die App verschlüsselt ihn serverseitig mit AES-256-GCM; der Klartext wird weder an den Browser zurückgegeben noch in Requests an die App-Routen übertragen. Erst die serverseitige KI-Route entschlüsselt ihn für die Weiterleitung an Mistral.
+Die Pflanzenanalyse, die Diktierfunktion und der Foto-Planassistent verwenden denselben benutzerbezogenen Mistral-API-Key. Unter **Mehr → Konto** kannst du ihn speichern, ersetzen oder löschen. Die App verschlüsselt ihn serverseitig mit AES-256-GCM; der Klartext wird weder an den Browser zurückgegeben noch in Requests an die App-Routen übertragen. Erst die serverseitige KI-Route entschlüsselt ihn für die Weiterleitung an Mistral.
 
 Ein Key aus der alten localStorage-Speicherung wird nicht automatisch übernommen. Die Konto-Seite bietet eine ausdrückliche Migration an und löscht die lokale Kopie erst nach erfolgreicher serverseitiger Speicherung. Alternativ kann sie verworfen werden.
 
-Die Anmelde- und Registrierungsrouten besitzen ein instanz-lokales Rate-Limit. Bei einem Deployment mit mehreren Instances sollte dieses für einen verlässlichen Schutz durch ein gemeinsames, persistentes Rate-Limit ersetzt werden.
+Die Anmelde-, Registrierungs- und Foto-Analyse-Routen besitzen ein instanz-lokales Rate-Limit. Bei einem Deployment mit mehreren Instances sollte dieses für einen verlässlichen Schutz durch ein gemeinsames, persistentes Rate-Limit ersetzt werden.
 
 ## Checks
 

@@ -7,6 +7,8 @@ export type LibraryPlant = {
   waterNeeds: "hoch" | "mittel" | "niedrig";
   spacing: string;
   companion: string;
+  frostSensitive?: boolean;
+  soilTypes?: string[];
 };
 
 export const plantLibrary: LibraryPlant[] = [
@@ -19,6 +21,8 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "40 cm",
     companion: "Basilikum",
+    frostSensitive: true,
+    soilTypes: ["lehmig", "humos"],
   },
   {
     id: "basilikum",
@@ -29,6 +33,7 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "20 cm",
     companion: "Tomate",
+    frostSensitive: true,
   },
   {
     id: "gurke",
@@ -39,6 +44,7 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "hoch",
     spacing: "50 cm",
     companion: "Bohne",
+    frostSensitive: true,
   },
   {
     id: "salat",
@@ -69,6 +75,7 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "niedrig",
     spacing: "15 cm",
     companion: "Zwiebel",
+    soilTypes: ["sandig", "lehmig", "locker"],
   },
   {
     id: "kuerbis",
@@ -79,6 +86,7 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "hoch",
     spacing: "100 cm",
     companion: "Tomate",
+    frostSensitive: true,
   },
   {
     id: "bohne",
@@ -89,6 +97,7 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "30 cm",
     companion: "Kartoffel",
+    frostSensitive: true,
   },
   {
     id: "erdbeere",
@@ -109,6 +118,7 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "niedrig",
     spacing: "40 cm",
     companion: "Erdbeere",
+    soilTypes: ["sandig", "kalkhaltig"],
   },
   {
     id: "petersilie",
@@ -131,6 +141,18 @@ export const plantLibrary: LibraryPlant[] = [
     companion: "Salat",
   },
 ];
+
+export function findPlantLibraryEntry(name: string): LibraryPlant | undefined {
+  const normalized = name.trim().toLocaleLowerCase("de");
+  if (!normalized) {
+    return undefined;
+  }
+  return plantLibrary.find((plant) => plant.name.toLocaleLowerCase("de") === normalized)
+    ?? plantLibrary.find((plant) => {
+      const candidate = plant.name.toLocaleLowerCase("de");
+      return normalized.length >= 4 && candidate.length >= 4 && (normalized.includes(candidate) || candidate.includes(normalized));
+    });
+}
 
 export function filterPlantLibrary(query: string): LibraryPlant[] {
   const normalized = query.trim().toLowerCase();

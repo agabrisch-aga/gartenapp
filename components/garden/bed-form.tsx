@@ -2,53 +2,62 @@
 
 import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/form-controls";
+import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import {
-  BED_GRID_COLUMNS,
-  BED_GRID_MAX_ROWS,
-  BED_MAX_HEIGHT,
-  BED_MIN_WIDTH,
-  getBedLayoutEntries,
-  getSuggestedBedLayout,
-} from "@/lib/bed-layout";
+import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH, findAvailableBedLayout } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
+import {
+  getGardenPlanEntries,
+  layoutFormValueToLayout,
+  layoutToFormValue,
+  type LayoutFormValue,
+} from "@/lib/garden-plan-layout";
 import { bedInputSchema } from "@/lib/validations";
-import type { BedWithPlants } from "@/types";
+import type { BedWithPlants, GardenPath } from "@/types";
 
-type BedFormValue = {
+type BedFormValue = LayoutFormValue & {
   name: string;
   color: string;
-  layoutX: string;
-  layoutY: string;
-  layoutWidth: string;
-  layoutHeight: string;
+  sunExposure: string;
+  soilMoisture: string;
+  soilType: string;
 };
 
 export function BedForm({
   bed,
   beds,
+  paths = [],
+  gridCellSizeCm,
   onClose,
   onSaved,
 }: {
   bed?: BedWithPlants | null;
   beds: BedWithPlants[];
+  paths?: GardenPath[];
+  gridCellSizeCm?: number | null;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const layoutEntries = getBedLayoutEntries(beds);
-  const initialLayout = bed
-    ? layoutEntries.find((entry) => entry.bed.id === bed.id)?.layout
-      ?? getSuggestedBedLayout(beds.filter((item) => item.id !== bed.id))
-    : getSuggestedBedLayout(beds);
+  const layoutEntries = getGardenPlanEntries(beds, paths);
+  const currentEntry = bed
+    ? layoutEntries.find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === bed.id)
+    : undefined;
+  const initialLayout = currentEntry?.layout ?? findAvailableBedLayout(
+    layoutEntries
+      .filter((entry) => !bed || entry.bed.source.id !== bed.id)
+      .map((entry) => entry.layout),
+    BED_DEFAULT_WIDTH,
+    BED_DEFAULT_HEIGHT,
+  );
   const initial: BedFormValue = {
     name: bed?.name ?? "",
     color: bed?.color ?? "#059669",
-    layoutX: String(initialLayout.layoutX),
-    layoutY: String(initialLayout.layoutY),
-    layoutWidth: String(initialLayout.layoutWidth),
-    layoutHeight: String(initialLayout.layoutHeight),
+    sunExposure: bed?.sunExposure ?? "",
+    soilMoisture: bed?.soilMoisture ?? "",
+    soilType: bed?.soilType ?? "",
+    ...layoutToFormValue(initialLayout),
   };
   const [form, setForm] = useState<BedFormValue>(initial);
   const [saving, setSaving] = useState(false);
@@ -72,10 +81,10 @@ export function BedForm({
     const parsed = bedInputSchema.safeParse({
       name: form.name,
       color: form.color,
-      layoutX: Number(form.layoutX),
-      layoutY: Number(form.layoutY),
-      layoutWidth: Number(form.layoutWidth),
-      layoutHeight: Number(form.layoutHeight),
+      sunExposure: form.sunExposure || null,
+      soilMoisture: form.soilMoisture || null,
+      soilType: form.soilType || null,
+      ...layoutFormValueToLayout(form),
     });
     if (!parsed.success) {
       const errors: Record<string, string> = {};
@@ -120,7 +129,7 @@ export function BedForm({
   }
 
   return (
-    <FormDrawer open title={bed ? "Beet bearbeiten" : "Neues Beet"} description="Name, Farbe, Position und Größe für deinen Gartenplan." dirty={dirty} onClose={onClose}>
+    <FormDrawer open title={bed ? "Beet bearbeiten" : "Neues Beet"} description="Name, Standort, Position und Größe für deinen Gartenplan." dirty={dirty} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-5">
         <fieldset disabled={saving || deleting} className="space-y-5">
           <Field label="Name">
@@ -141,24 +150,30 @@ export function BedForm({
           </Field>
           {fieldErrors.color && <p role="alert" className="text-sm text-terracotta">{fieldErrors.color}</p>}
 
-          <fieldset className="rounded-[10px] border border-line bg-white p-4">
-            <legend className="px-1 text-sm font-semibold text-forest">Position und Größe</legend>
-            <p className="mb-4 text-xs leading-5 text-muted">Das Raster hat 12 Spalten. Die Werte entsprechen Rasterfeldern und sind auch ohne Ziehen bedienbar.</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Field label="Spalte X">
-                <Input type="number" min={0} max={BED_GRID_COLUMNS - 1} step={1} required value={form.layoutX} onChange={(event) => updateForm("layoutX", event.target.value)} aria-invalid={Boolean(fieldErrors.layoutX)} />
-              </Field>
-              <Field label="Zeile Y">
-                <Input type="number" min={0} max={BED_GRID_MAX_ROWS - 1} step={1} required value={form.layoutY} onChange={(event) => updateForm("layoutY", event.target.value)} aria-invalid={Boolean(fieldErrors.layoutY)} />
-              </Field>
-              <Field label="Breite">
-                <Input type="number" min={BED_MIN_WIDTH} max={BED_GRID_COLUMNS} step={1} required value={form.layoutWidth} onChange={(event) => updateForm("layoutWidth", event.target.value)} aria-invalid={Boolean(fieldErrors.layoutWidth)} />
-              </Field>
-              <Field label="Höhe">
-                <Input type="number" min={1} max={BED_MAX_HEIGHT} step={1} required value={form.layoutHeight} onChange={(event) => updateForm("layoutHeight", event.target.value)} aria-invalid={Boolean(fieldErrors.layoutHeight)} />
-              </Field>
-            </div>
-          </fieldset>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Sonne">
+              <Select value={form.sunExposure} onChange={(event) => updateForm("sunExposure", event.target.value)}>
+                <option value="">Keine Angabe</option>
+                <option value="sonnig">Sonnig</option>
+                <option value="halbschattig">Halbschattig</option>
+                <option value="schattig">Schattig</option>
+              </Select>
+            </Field>
+            <Field label="Bodenfeuchte">
+              <Select value={form.soilMoisture} onChange={(event) => updateForm("soilMoisture", event.target.value)}>
+                <option value="">Keine Angabe</option>
+                <option value="trocken">Eher trocken</option>
+                <option value="normal">Normal</option>
+                <option value="feucht">Feucht</option>
+                <option value="nass">Nass / Staunässe</option>
+              </Select>
+            </Field>
+          </div>
+          <Field label="Bodenart (optional)">
+            <Input value={form.soilType} onChange={(event) => updateForm("soilType", event.target.value)} placeholder="z. B. lehmig oder sandig" maxLength={100} />
+          </Field>
+
+          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} gridCellSizeCm={gridCellSizeCm} />
         </fieldset>
         {error && <p role="alert" className="rounded-[10px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{error}</p>}
         <div className="flex flex-wrap gap-3 border-t border-line pt-5">

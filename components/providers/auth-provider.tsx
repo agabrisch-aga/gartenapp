@@ -11,7 +11,7 @@ import {
 } from "react";
 
 export type AuthUser = { id: string; email: string; displayName: string };
-export type AuthGarden = { id: string; name: string };
+export type AuthGarden = { id: string; name: string; gridCellSizeCm: number | null };
 export type ApiKeyStatus = {
   configured: boolean;
   updatedAt?: string;

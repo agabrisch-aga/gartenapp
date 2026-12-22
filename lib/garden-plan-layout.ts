@@ -1,0 +1,83 @@
+import {
+  BED_DEFAULT_HEIGHT,
+  BED_DEFAULT_WIDTH,
+  getLayoutEntries,
+  type BedLayout,
+  type BedLayoutEntry,
+  type BedLayoutSource,
+} from "./bed-layout";
+import type { BedWithPlants, GardenPath } from "@/types";
+
+export type GardenPlanElement = BedLayoutSource & ({
+  elementType: "bed";
+  source: BedWithPlants;
+} | {
+  elementType: "path";
+  source: GardenPath;
+});
+
+export type GardenPlanEntry = BedLayoutEntry<GardenPlanElement>;
+
+export type LayoutFormValue = {
+  layoutX: string;
+  layoutY: string;
+  layoutWidth: string;
+  layoutHeight: string;
+};
+
+export function getGardenPlanEntries(
+  beds: readonly BedWithPlants[],
+  paths: readonly GardenPath[],
+): GardenPlanEntry[] {
+  const items: GardenPlanElement[] = [
+    ...beds.map((bed) => ({
+      ...bed,
+      elementType: "bed" as const,
+      source: bed,
+      defaultLayoutWidth: BED_DEFAULT_WIDTH,
+      defaultLayoutHeight: BED_DEFAULT_HEIGHT,
+    })),
+    ...paths.map((path) => ({
+      ...path,
+      elementType: "path" as const,
+      source: path,
+      defaultLayoutWidth: 2,
+      defaultLayoutHeight: 1,
+    })),
+  ];
+  return getLayoutEntries(items);
+}
+
+export function getGardenPlanLists(beds: readonly BedWithPlants[], paths: readonly GardenPath[]) {
+  const entries = getGardenPlanEntries(beds, paths);
+  return {
+    entries,
+    beds: entries.flatMap((entry) => entry.bed.elementType === "bed" ? [entry.bed.source] : []),
+    paths: entries.flatMap((entry) => entry.bed.elementType === "path" ? [entry.bed.source] : []),
+  };
+}
+
+export function layoutToFormValue(layout: BedLayout): LayoutFormValue {
+  return {
+    layoutX: String(layout.layoutX),
+    layoutY: String(layout.layoutY),
+    layoutWidth: String(layout.layoutWidth),
+    layoutHeight: String(layout.layoutHeight),
+  };
+}
+
+export function layoutFormValueToLayout(form: LayoutFormValue): BedLayout {
+  return {
+    layoutX: Number(form.layoutX),
+    layoutY: Number(form.layoutY),
+    layoutWidth: Number(form.layoutWidth),
+    layoutHeight: Number(form.layoutHeight),
+  };
+}
+
+export function formatGridLength(fields: number, gridCellSizeCm?: number | null) {
+  if (gridCellSizeCm) {
+    return `${fields * gridCellSizeCm} cm`;
+  }
+  return `${fields} ${fields === 1 ? "Feld" : "Felder"}`;
+}

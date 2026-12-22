@@ -19,14 +19,22 @@ const optionalTextSchema = z.string().trim().max(100).optional().nullable();
 const bedShape = {
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Farbe muss ein Hex-Wert sein."),
+  sunExposure: z.enum(["sonnig", "halbschattig", "schattig"]).optional().nullable(),
+  soilMoisture: z.enum(["trocken", "normal", "feucht", "nass"]).optional().nullable(),
+  soilType: optionalTextSchema,
 };
 const bedSchema = z.object(bedShape);
-const bedLayoutShape = {
-  layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1).optional().nullable(),
-  layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1).optional().nullable(),
-  layoutWidth: z.number().int().min(BED_MIN_WIDTH).max(BED_GRID_COLUMNS).optional().nullable(),
-  layoutHeight: z.number().int().min(1).max(BED_MAX_HEIGHT).optional().nullable(),
-};
+
+function layoutShape(minimumWidth: number) {
+  return {
+    layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1).optional().nullable(),
+    layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1).optional().nullable(),
+    layoutWidth: z.number().int().min(minimumWidth).max(BED_GRID_COLUMNS).optional().nullable(),
+    layoutHeight: z.number().int().min(1).max(BED_MAX_HEIGHT).optional().nullable(),
+  };
+}
+
+const bedLayoutShape = layoutShape(BED_MIN_WIDTH);
 
 function validateBedLayout(data: Partial<Record<keyof BedLayout, number | null>>, context: z.RefinementCtx) {
   const values = [data.layoutX, data.layoutY, data.layoutWidth, data.layoutHeight];
@@ -49,14 +57,14 @@ function validateBedLayout(data: Partial<Record<keyof BedLayout, number | null>>
   if (x + width > BED_GRID_COLUMNS) {
     context.addIssue({
       code: "custom",
-      message: "Das Beet ragt rechts über das Raster hinaus.",
+      message: "Das Element ragt rechts über das Raster hinaus.",
       path: ["layoutWidth"],
     });
   }
   if (y + height > BED_GRID_MAX_ROWS) {
     context.addIssue({
       code: "custom",
-      message: "Das Beet ragt unten über das Raster hinaus.",
+      message: "Das Element ragt unten über das Raster hinaus.",
       path: ["layoutHeight"],
     });
   }
@@ -71,6 +79,25 @@ export const bedUpdateSchema = bedSchema.partial().extend({
   id: idSchema,
   ...bedLayoutShape,
 }).superRefine(validateBedLayout);
+
+const pathShape = {
+  name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
+  surface: z.enum(["erde", "kies", "rasen", "pflaster"]),
+};
+
+export const pathInputSchema = z.object({
+  ...pathShape,
+  ...layoutShape(1),
+}).superRefine(validateBedLayout);
+
+export const pathUpdateSchema = z.object({
+  ...pathShape,
+  ...layoutShape(1),
+}).partial().extend({ id: idSchema }).superRefine(validateBedLayout);
+
+export const gardenSettingsSchema = z.object({
+  gridCellSizeCm: z.number().int().min(5, "Der Maßstab muss mindestens 5 cm betragen.").max(200, "Der Maßstab darf höchstens 200 cm betragen.").nullable(),
+});
 
 const plantShape = {
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
