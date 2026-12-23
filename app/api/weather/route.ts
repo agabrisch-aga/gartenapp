@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import type { WeatherData } from "@/lib/weather";
 import { requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
@@ -23,12 +23,14 @@ type OpenMeteoResponse = {
   };
 };
 
-async function handleGet(request: NextRequest) {
-  await requireGarden();
-  const { searchParams } = new URL(request.url);
-  const lat = Number(searchParams.get("lat"));
-  const lon = Number(searchParams.get("lon"));
+async function handleGet() {
+  const auth = await requireGarden();
+  const lat = auth.garden.locationLat;
+  const lon = auth.garden.locationLon;
 
+  if (typeof lat !== "number" || typeof lon !== "number") {
+    return NextResponse.json({ error: "Bitte speichere zuerst einen Standort für deinen Garten." }, { status: 400 });
+  }
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return NextResponse.json({ error: "Ungültige Koordinaten." }, { status: 400 });
   }
@@ -111,9 +113,9 @@ async function handleGet(request: NextRequest) {
   return NextResponse.json(weather);
 }
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    return await handleGet(request);
+    return await handleGet();
   } catch (error) {
     return errorResponse(error);
   }

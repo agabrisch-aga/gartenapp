@@ -58,3 +58,42 @@ Der Datensatz enthielt zwei explizit positionierte Beete, einen Kiesweg, drei Pf
 - `npm run lint`
 - `npm run build`
 - Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px einschließlich der oben genannten Interaktionen
+
+## Erweiterung Gartenkalender und Wetter
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Gartenkalender mit Filtern und Monatsraster | [390 px](calendar-390.png) | [1440 px](calendar-1440.png) |
+| Begründete Gieß-Empfehlungen pro Beet | [390 px](weather-390.png) | [1440 px](weather-1440.png) |
+
+- [Standort-Einwilligung und Ortsvorschau bei 1440 px](weather-standort-1440.png)
+
+Die Bilder zeigen Viewport-Ausschnitte. Beim Scrollen können deshalb Karten an den Bildrändern angeschnitten sein; die automatische Prüfung hat keinen horizontalen Seitenüberlauf gefunden.
+
+### Interaktionsprüfungen
+
+- Kalender zwischen Aussaat, Pflanzung und Ernte gefiltert; Empfehlungen, eingetragene Pflanzdaten und tatsächliche Ernten wurden getrennt angezeigt.
+- Eine bereits vorhandene Erinnerung war deaktiviert und als Duplikat markiert. Nur eine zusätzlich ausgewählte Erinnerung wurde in der POST-Anfrage übertragen und anschließend ebenfalls als vorhanden erkannt.
+- Im Pflanzenformular wurde ein manuell geänderter Erntebeginn erst nach dem ausdrücklichen Klick auf „Erntezeitraum vorschlagen“ durch den bibliotheksbasierten Zeitraum ersetzt.
+- Ohne Einwilligung war die Ortssuche deaktiviert. Vor dem Speichern erfolgten weder Geocoding- noch Wetteraufrufe; die Ortsvorschau löste ebenfalls noch keine Wetterabfrage aus.
+- Nach dem ausdrücklichen Speichern wurden Standort und Wetter genau einmal geladen. Ein Reload übernahm den gemockten gespeicherten Standort.
+- Frostwarnungen nannten die synthetischen frostempfindlichen Pflanzen. Gieß-Empfehlungen wurden pro Beet gebündelt und ihre Begründung einschließlich Bodenfeuchte aufgeklappt.
+- Das Entfernen des Standorts löste keine weitere Wetterabfrage aus.
+- Kein horizontaler Seitenüberlauf bei 320, 390, 768 und 1440 px, keine ungefangenen Browser-Seitenfehler und keine Nicht-Loopback Requests.
+
+### Daten und Grenzen
+
+- Alle Pflanzen, Beete, Erinnerungen, Wetterdaten und Standortantworten waren synthetisch und vollständig im Browser gemockt. Es gab keine produktive Datenbank, echten Benutzerkonten oder externen Wetter-/Geocoding-Aufrufe.
+- `0008_garden_calendar_weather.sql` wurde für diese Prüfung nicht auf eine Datenbank angewendet. Vor einem Deployment muss die Migration auf der Zieldatenbank erfolgreich sein, weil die Authentifizierung die neuen Standortfelder mitliest.
+- Echte Open-Meteo- und Nominatim-Antworten sowie ein produktives Speichern von Koordinaten waren nicht Teil des Tests.
+- Kulturzeiten bleiben Richtwerte für Mitteleuropa. Die Anwendung überschreibt vorhandene Pflanzdaten nicht automatisch und berechnet keine exakte Bewässerungsmenge.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 26 Testdateien, 132 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 21 Seiten
+- Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler

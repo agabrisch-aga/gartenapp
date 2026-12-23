@@ -8,10 +8,11 @@ import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import { apiRequest } from "@/lib/client-api";
 import { today } from "@/lib/dates";
+import { formatMonthRange, getMonthRangeDates } from "@/lib/garden-calendar";
 import { compareBeds } from "@/lib/garden-view";
 import { getGardenPlanEntries } from "@/lib/garden-plan-layout";
 import { getPlantEmoji, PLANT_EMOJI_OPTIONS, suggestPlantEmoji } from "@/lib/plant-emoji";
-import type { LibraryPlant } from "@/lib/plant-library";
+import { findPlantLibraryEntry, type LibraryPlant } from "@/lib/plant-library";
 import { cn } from "@/lib/utils";
 import { plantInputSchema } from "@/lib/validations";
 import type { BedWithPlants, GardenPath, PlantWithBed } from "@/types";
@@ -76,6 +77,12 @@ export function PlantForm({
   const selectedBed = beds.find((bed) => bed.id === form.bedId) ?? null;
   const selectedBedEntry = getGardenPlanEntries(beds, paths)
     .find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === form.bedId);
+  const libraryPlant = findPlantLibraryEntry(form.name);
+  const cultivationGuide = libraryPlant?.cultivation;
+  const plantedYear = Number(form.planted.slice(0, 4));
+  const canSuggestCultivation = Boolean(
+    cultivationGuide && /^\d{4}-\d{2}-\d{2}$/.test(form.planted) && plantedYear >= 1000,
+  );
 
   function updateForm(field: keyof PlantFormValue, value: string) {
     if (field === "emoji") {
@@ -103,6 +110,23 @@ export function PlantForm({
       spacing: plant.spacing,
       companion: plant.companion,
     }));
+  }
+
+  function applyCultivationDates() {
+    if (!cultivationGuide || !canSuggestCultivation) {
+      return;
+    }
+    try {
+      const harvest = getMonthRangeDates(plantedYear, cultivationGuide.harvest);
+      setForm((current) => ({
+        ...current,
+        harvestStart: harvest.start,
+        harvestEnd: harvest.end,
+      }));
+      setError(null);
+    } catch {
+      setError("Der Erntezeitraum konnte nicht vorgeschlagen werden.");
+    }
   }
 
   function requestClose() {
@@ -242,6 +266,22 @@ export function PlantForm({
                 <Field label="Ernteende">
                   <Input type="date" value={form.harvestEnd} onChange={(event) => updateForm("harvestEnd", event.target.value)} />
                 </Field>
+                {cultivationGuide && canSuggestCultivation && (
+                  <div className="rounded-[10px] border border-line bg-paper p-3 sm:col-span-2">
+                    <p className="text-sm font-semibold text-forest">Kulturzeiten für {libraryPlant?.name}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted">Richtwerte für Mitteleuropa im Pflanzjahr {plantedYear}.</p>
+                    <ul className="mt-2 space-y-1 text-xs text-muted">
+                      {cultivationGuide.sowingIndoors && <li>Drinnen aussäen: {formatMonthRange(cultivationGuide.sowingIndoors)}</li>}
+                      {cultivationGuide.sowingOutdoors && <li>Im Freien aussäen: {formatMonthRange(cultivationGuide.sowingOutdoors)}</li>}
+                      {cultivationGuide.planting && <li>Auspflanzen: {formatMonthRange(cultivationGuide.planting)}</li>}
+                      <li>Ernte: {formatMonthRange(cultivationGuide.harvest)}</li>
+                    </ul>
+                    <Button type="button" variant="secondary" className="mt-3" onClick={applyCultivationDates}>
+                      Erntezeitraum vorschlagen
+                    </Button>
+                    <p className="mt-2 text-xs leading-5 text-muted">Der Klick ersetzt die beiden Erntefelder. Aussaat- und Pflanzdaten bleiben unverändert.</p>
+                  </div>
+                )}
                 <Field label="Wasserbedarf">
                   <Select value={form.waterNeeds} onChange={(event) => updateForm("waterNeeds", event.target.value)}>
                     <option value="niedrig">niedrig</option>

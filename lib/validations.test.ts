@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   bedInputSchema,
   bedUpdateSchema,
+  calendarReminderImportSchema,
+  gardenLocationSchema,
   gardenSettingsSchema,
   journalInputSchema,
   pathInputSchema,
@@ -146,6 +148,34 @@ describe("pathInputSchema und gardenSettingsSchema", () => {
   });
 });
 
+describe("gardenLocationSchema", () => {
+  it("akzeptiert einen vollständigen oder entfernten Standort", () => {
+    expect(gardenLocationSchema.parse({
+      locationLabel: " Karlsruhe ",
+      locationLat: 49.0069,
+      locationLon: 8.4037,
+    })).toEqual({ locationLabel: "Karlsruhe", locationLat: 49.0069, locationLon: 8.4037 });
+    expect(gardenLocationSchema.parse({
+      locationLabel: null,
+      locationLat: null,
+      locationLon: null,
+    })).toEqual({ locationLabel: null, locationLat: null, locationLon: null });
+  });
+
+  it("lehnt unvollständige oder ungültige Koordinaten ab", () => {
+    expect(gardenLocationSchema.safeParse({
+      locationLabel: "Karlsruhe",
+      locationLat: null,
+      locationLon: null,
+    }).success).toBe(false);
+    expect(gardenLocationSchema.safeParse({
+      locationLabel: "Ungültig",
+      locationLat: 91,
+      locationLon: 8,
+    }).success).toBe(false);
+  });
+});
+
 describe("plantInputSchema", () => {
   it("setzt Standardwerte für eine neue Pflanze", () => {
     const result = plantInputSchema.parse({ name: "Tomate", bedId, planted: "2026-04-01" });
@@ -176,6 +206,13 @@ describe("reminderInputSchema", () => {
 
   it("akzeptiert partielle Updates", () => {
     expect(reminderUpdateSchema.parse({ id, done: true })).toEqual({ id, done: true });
+  });
+
+  it("begrenzt den Kalenderimport auf ausgewählte Erinnerungen", () => {
+    expect(calendarReminderImportSchema.safeParse({ items: [] }).success).toBe(false);
+    expect(calendarReminderImportSchema.parse({
+      items: [{ title: "Tomate säen", date: "2026-05-01", type: "samen" }],
+    }).items[0]).toMatchObject({ done: false, priority: "normal" });
   });
 });
 

@@ -10,7 +10,7 @@ const pageLabels: Record<string, string> = {
   "/": "Dashboard",
   "/beete": "Beete & Pflanzen",
   "/bibliothek": "Bibliothek",
-  "/ernte": "Ernte",
+  "/ernte": "Gartenkalender",
   "/wetter": "Wetter",
   "/statistik": "Statistik",
   "/analyse": "KI-Analyse",

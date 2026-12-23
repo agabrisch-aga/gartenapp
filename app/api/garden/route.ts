@@ -25,7 +25,14 @@ export async function PUT(request: NextRequest) {
       .update(gardens)
       .set({ gridCellSizeCm: data.gridCellSizeCm, updatedAt: new Date().toISOString() })
       .where(and(eq(gardens.id, auth.garden.id), eq(gardens.ownerId, auth.user.id)))
-      .returning({ id: gardens.id, name: gardens.name, gridCellSizeCm: gardens.gridCellSizeCm });
+      .returning({
+        id: gardens.id,
+        name: gardens.name,
+        gridCellSizeCm: gardens.gridCellSizeCm,
+        locationLabel: gardens.locationLabel,
+        locationLat: gardens.locationLat,
+        locationLon: gardens.locationLon,
+      });
     if (!garden) {
       return NextResponse.json({ error: "Garten nicht gefunden." }, { status: 404 });
     }

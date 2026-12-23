@@ -6,12 +6,12 @@ export default function ErntePage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Ernten & Planen"
-        title="Ernte"
-        description="Verwalte Ernte-Einträge und sieh geplante Erntezeiträume im Kalender."
+        eyebrow="Aussaat, Pflanzung & Ernte"
+        title="Gartenkalender"
+        description="Plane Kulturzeiten, wähle Erinnerungen aus und erfasse deine tatsächlichen Ernten."
       />
-      <HarvestManager />
       <HarvestCalendar />
+      <HarvestManager />
     </div>
   );
 }

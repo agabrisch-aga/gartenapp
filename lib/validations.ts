@@ -113,6 +113,22 @@ export const gardenSettingsSchema = z.object({
   gridCellSizeCm: z.number().int().min(5, "Der Maßstab muss mindestens 5 cm betragen.").max(200, "Der Maßstab darf höchstens 200 cm betragen.").nullable(),
 });
 
+export const gardenLocationSchema = z.object({
+  locationLabel: z.string().trim().min(1, "Bitte einen Ort auswählen.").max(120, "Der Ortsname ist zu lang.").nullable(),
+  locationLat: z.number().finite().min(-90).max(90).nullable(),
+  locationLon: z.number().finite().min(-180).max(180).nullable(),
+}).superRefine((data, context) => {
+  const values = [data.locationLabel, data.locationLat, data.locationLon];
+  if (values.every((value) => value === null) || values.every((value) => value !== null)) {
+    return;
+  }
+  context.addIssue({
+    code: "custom",
+    message: "Ortsname und Koordinaten müssen gemeinsam gespeichert oder entfernt werden.",
+    path: ["locationLabel"],
+  });
+});
+
 const plantShape = {
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
   emoji: z.string().trim().min(1, "Emoji ist erforderlich.").max(8, "Emoji ist zu lang."),
@@ -148,6 +164,10 @@ const reminderSchema = z.object(reminderShape);
 export const reminderInputSchema = reminderSchema.extend({
   done: reminderShape.done.default(false),
   priority: reminderShape.priority.default("normal"),
+});
+
+export const calendarReminderImportSchema = z.object({
+  items: z.array(reminderInputSchema).min(1, "Bitte mindestens eine Erinnerung auswählen.").max(100),
 });
 
 export const reminderUpdateSchema = reminderSchema.partial().extend({ id: idSchema });
