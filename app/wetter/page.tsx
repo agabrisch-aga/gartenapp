@@ -7,7 +7,7 @@ export default function WetterPage() {
       <PageHeader
         eyebrow="Wetter & Pflege"
         title="Wetter & Gießen"
-        description="Prognose, Warnungen und Gieß-Empfehlungen für deinen Garten."
+        description="Gespeicherter Standort, pflanzenbezogene Warnungen und begründete Gieß-Empfehlungen pro Beet."
       />
       <WeatherManager />
     </div>

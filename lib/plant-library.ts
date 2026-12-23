@@ -1,3 +1,17 @@
+export type MonthNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+
+export type MonthRange = {
+  start: MonthNumber;
+  end: MonthNumber;
+};
+
+export type CultivationGuide = {
+  sowingIndoors?: MonthRange;
+  sowingOutdoors?: MonthRange;
+  planting?: MonthRange;
+  harvest: MonthRange;
+};
+
 export type LibraryPlant = {
   id: string;
   name: string;
@@ -9,6 +23,7 @@ export type LibraryPlant = {
   companion: string;
   frostSensitive?: boolean;
   soilTypes?: string[];
+  cultivation: CultivationGuide;
 };
 
 export const plantLibrary: LibraryPlant[] = [
@@ -23,6 +38,11 @@ export const plantLibrary: LibraryPlant[] = [
     companion: "Basilikum",
     frostSensitive: true,
     soilTypes: ["lehmig", "humos"],
+    cultivation: {
+      sowingIndoors: { start: 2, end: 4 },
+      planting: { start: 5, end: 5 },
+      harvest: { start: 7, end: 9 },
+    },
   },
   {
     id: "basilikum",
@@ -34,6 +54,12 @@ export const plantLibrary: LibraryPlant[] = [
     spacing: "20 cm",
     companion: "Tomate",
     frostSensitive: true,
+    cultivation: {
+      sowingIndoors: { start: 3, end: 5 },
+      sowingOutdoors: { start: 5, end: 6 },
+      planting: { start: 5, end: 6 },
+      harvest: { start: 6, end: 9 },
+    },
   },
   {
     id: "gurke",
@@ -45,6 +71,12 @@ export const plantLibrary: LibraryPlant[] = [
     spacing: "50 cm",
     companion: "Bohne",
     frostSensitive: true,
+    cultivation: {
+      sowingIndoors: { start: 4, end: 5 },
+      sowingOutdoors: { start: 5, end: 6 },
+      planting: { start: 5, end: 6 },
+      harvest: { start: 7, end: 9 },
+    },
   },
   {
     id: "salat",
@@ -55,6 +87,12 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "25 cm",
     companion: "Radieschen",
+    cultivation: {
+      sowingIndoors: { start: 2, end: 4 },
+      sowingOutdoors: { start: 3, end: 8 },
+      planting: { start: 4, end: 8 },
+      harvest: { start: 5, end: 10 },
+    },
   },
   {
     id: "radieschen",
@@ -65,6 +103,10 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "10 cm",
     companion: "Salat",
+    cultivation: {
+      sowingOutdoors: { start: 3, end: 8 },
+      harvest: { start: 4, end: 10 },
+    },
   },
   {
     id: "karotte",
@@ -76,6 +118,10 @@ export const plantLibrary: LibraryPlant[] = [
     spacing: "15 cm",
     companion: "Zwiebel",
     soilTypes: ["sandig", "lehmig", "locker"],
+    cultivation: {
+      sowingOutdoors: { start: 3, end: 6 },
+      harvest: { start: 6, end: 10 },
+    },
   },
   {
     id: "kuerbis",
@@ -87,6 +133,12 @@ export const plantLibrary: LibraryPlant[] = [
     spacing: "100 cm",
     companion: "Tomate",
     frostSensitive: true,
+    cultivation: {
+      sowingIndoors: { start: 4, end: 5 },
+      sowingOutdoors: { start: 5, end: 5 },
+      planting: { start: 5, end: 6 },
+      harvest: { start: 8, end: 10 },
+    },
   },
   {
     id: "bohne",
@@ -98,6 +150,12 @@ export const plantLibrary: LibraryPlant[] = [
     spacing: "30 cm",
     companion: "Kartoffel",
     frostSensitive: true,
+    cultivation: {
+      sowingIndoors: { start: 4, end: 5 },
+      sowingOutdoors: { start: 5, end: 7 },
+      planting: { start: 5, end: 6 },
+      harvest: { start: 7, end: 9 },
+    },
   },
   {
     id: "erdbeere",
@@ -108,6 +166,10 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "30 cm",
     companion: "Lavendel",
+    cultivation: {
+      planting: { start: 3, end: 5 },
+      harvest: { start: 5, end: 7 },
+    },
   },
   {
     id: "lavendel",
@@ -119,6 +181,12 @@ export const plantLibrary: LibraryPlant[] = [
     spacing: "40 cm",
     companion: "Erdbeere",
     soilTypes: ["sandig", "kalkhaltig"],
+    cultivation: {
+      sowingIndoors: { start: 2, end: 4 },
+      sowingOutdoors: { start: 4, end: 5 },
+      planting: { start: 5, end: 6 },
+      harvest: { start: 6, end: 8 },
+    },
   },
   {
     id: "petersilie",
@@ -129,6 +197,12 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "20 cm",
     companion: "Tomate",
+    cultivation: {
+      sowingIndoors: { start: 2, end: 4 },
+      sowingOutdoors: { start: 3, end: 8 },
+      planting: { start: 4, end: 8 },
+      harvest: { start: 6, end: 11 },
+    },
   },
   {
     id: "kohlrabi",
@@ -139,6 +213,12 @@ export const plantLibrary: LibraryPlant[] = [
     waterNeeds: "mittel",
     spacing: "25 cm",
     companion: "Salat",
+    cultivation: {
+      sowingIndoors: { start: 2, end: 4 },
+      sowingOutdoors: { start: 3, end: 8 },
+      planting: { start: 4, end: 8 },
+      harvest: { start: 5, end: 10 },
+    },
   },
 ];
 

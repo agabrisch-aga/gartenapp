@@ -117,9 +117,12 @@ async function geocodeWithOpenMeteo(name: string): Promise<GeocodeResult | null>
 
 async function handlePost(request: NextRequest) {
   await requireGarden(request);
-  const body = (await request.json().catch(() => null)) as { query?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { query?: unknown; consent?: unknown } | null;
   const query = typeof body?.query === "string" ? body.query.trim() : "";
 
+  if (body?.consent !== true) {
+    return NextResponse.json({ error: "Bitte bestätige die Übertragung des Ortes an die externen Dienste." }, { status: 400 });
+  }
   if (!query) {
     return NextResponse.json({ error: "Bitte Stadt, Ort oder Maps-Link eingeben." }, { status: 400 });
   }
@@ -151,7 +154,7 @@ async function handlePost(request: NextRequest) {
     );
   }
 
-  return NextResponse.json(result);
+  return NextResponse.json({ ...result, label: result.label.slice(0, 120) });
 }
 
 export async function POST(request: NextRequest) {

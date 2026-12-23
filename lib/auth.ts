@@ -22,6 +22,9 @@ export type AuthContext = {
     id: string;
     name: string;
     gridCellSizeCm: number | null;
+    locationLabel: string | null;
+    locationLat: number | null;
+    locationLon: number | null;
   };
   sessionTokenHash: string;
 };
@@ -68,6 +71,9 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       gardenId: gardens.id,
       gardenName: gardens.name,
       gridCellSizeCm: gardens.gridCellSizeCm,
+      locationLabel: gardens.locationLabel,
+      locationLat: gardens.locationLat,
+      locationLon: gardens.locationLon,
       expiresAt: sessions.expiresAt,
     })
     .from(sessions)
@@ -90,6 +96,9 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       id: result.gardenId,
       name: result.gardenName,
       gridCellSizeCm: result.gridCellSizeCm,
+      locationLabel: result.locationLabel,
+      locationLat: result.locationLat,
+      locationLon: result.locationLon,
     },
     sessionTokenHash: tokenHash,
   };

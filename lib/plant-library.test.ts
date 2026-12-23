@@ -26,3 +26,17 @@ describe("findPlantLibraryEntry", () => {
     expect(findPlantLibraryEntry("a")).toBeUndefined();
   });
 });
+
+describe("Kulturzeiten", () => {
+  it("definiert für jede Bibliothekspflanze gültige Monatsbereiche", () => {
+    for (const plant of plantLibrary) {
+      const ranges = Object.values(plant.cultivation);
+      expect(ranges.length).toBeGreaterThan(0);
+      for (const range of ranges) {
+        expect(range.start).toBeGreaterThanOrEqual(1);
+        expect(range.end).toBeLessThanOrEqual(12);
+        expect(range.start).toBeLessThanOrEqual(range.end);
+      }
+    }
+  });
+});

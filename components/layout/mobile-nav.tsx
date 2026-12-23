@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Carrot, CheckSquare2, LayoutDashboard, Menu, Sprout } from "lucide-react";
+import { CalendarDays, CheckSquare2, LayoutDashboard, Menu, Sprout } from "lucide-react";
 
 const links = [
   { href: "/", label: "Heute", icon: LayoutDashboard },
   { href: "/beete", label: "Beete", icon: Sprout },
   { href: "/erinnerungen", label: "Aufgaben", icon: CheckSquare2 },
-  { href: "/ernte", label: "Ernte", icon: Carrot },
+  { href: "/ernte", label: "Kalender", icon: CalendarDays },
   { href: "/menue", label: "Mehr", icon: Menu },
 ];
 
