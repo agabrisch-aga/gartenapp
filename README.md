@@ -13,17 +13,20 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Foto-Planassistent mit Mistral, ausdrücklicher Einwilligung, korrigierbarer Vorschau und kontrolliertem Import
 - Pflanz-Tagebuch
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
-- Ernte-Einträge und Ernte-Kalender
-- Ernte-Statistiken nach Monat und Pflanze
+- Gartenkalender mit Aussaat-, Pflanz- und Ernte-Empfehlungen sowie separaten eigenen Pflanzdaten
+- Ausgewählte Kalender-Erinnerungen mit transaktionaler Duplikatprüfung
+- Ernte-Einträge und Ernte-Statistiken nach Monat und Pflanze
 - KI-Pflanzenanalyse mit BYOK über Mistral
 - Diktierfunktion mit strukturierter Übernahme über Mistral
-- Wetterprognose, Gieß-Empfehlungen und Warnungen über Open-Meteo
+- Wetterprognose und Warnungen über Open-Meteo mit Hinweisen auf bekannte frostempfindliche Pflanzen
+- Begründete Gieß-Empfehlungen pro Beet unter Berücksichtigung von Wasserbedarf, Bodenfeuchte und Regenprognose
+- Freiwillig gespeicherter Gartenstandort mit ausdrücklicher Einwilligung vor Ortssuche und Wetterabfrage
 - Standortsuche per Stadt, Ort oder Maps-Link über Open-Meteo und OpenStreetMap/Nominatim
 - Saatgut-Verwaltung mit Mengen, Lagerort und Verfallsdatum
 - Photo-Journal mit In-App-Kamera und Bild-Uploads (Data-URLs in Neon, max. 2 MB)
 - Pflanzen-Bibliothek mit Suche nach Sonne, Wasser, Abstand und Begleitpflanzen
 - Installierbare PWA mit Offline-Hinweis; persönliche Daten werden nicht offline gecacht
-- Mobile Bottom-Navigation mit Mehr-Bereich, Touch-optimierten Bedienelementen und kompaktem Ernte-Kalender
+- Mobile Bottom-Navigation mit Mehr-Bereich, Touch-optimierten Bedienelementen und kompaktem Gartenkalender
 - Reduzierte Desktop-Navigation mit fünf Haupteinträgen und Mehr-Bereich
 - Datumsbasierter Saisonverlauf mit monatlichen Gartentipps für Mitteleuropa
 - Gartenplan-Import aus KI-erstellten JSON-Dateien mit Interview-Prompt, Vorschau und Duplikatprüfung
@@ -47,6 +50,14 @@ Das Dashboard folgt einer ruhigen Gartenzeitschrift mit dynamischem Saisonmotiv,
 Beete können Sonnenverhältnisse, Bodenfeuchte und optional eine Bodenart speichern. Die Empfehlungen bewerten Sonne und Bodenfeuchte regelbasiert und erklären ihre Einschätzung; Frost-, Staunässe-, Bodenart- und Abstandshinweise erscheinen separat. Fehlen Sonne oder Bodenfeuchte, gibt es bewusst keine numerische Bewertung.
 
 Unter **Beete & Pflanzen → Plan aus Foto** kann ein JPEG-, PNG- oder WebP-Bild bis 5 MB hochgeladen werden. Erst nach ausdrücklicher Einwilligung wird es zur Analyse an Mistral übertragen; es wird nicht dauerhaft gespeichert. Die Antwort muss einem strikten Schema entsprechen und wird bei ungültigen oder überlappenden Elementen verworfen. In der Vorschau lassen sich Elemente abwählen, Namen, Rasterwerte und Pflanzen korrigieren. Erst der separate Import legt ausgewählte Elemente transaktional an. Vorhandene Beet- und Wegnamen werden wiederverwendet, Pflanzen-Duplikate übersprungen und nichts gelöscht oder überschrieben. Die Analyse besitzt ein instanz-lokales Rate-Limit von fünf Anfragen pro 15 Minuten.
+
+## Gartenkalender, Standort und Wetter
+
+Unter **Kalender** erscheinen empfohlene Aussaat-, Pflanz- und Erntezeiträume aus der Pflanzenbibliothek getrennt von den tatsächlich eingetragenen Pflanz- und Erntedaten. Die Kulturzeiten sind Richtwerte für Mitteleuropa und hängen im Pflanzenformular am gewählten Pflanzjahr. Eine Übernahme in die Erntefelder erfolgt nur nach einem ausdrücklichen Klick. Erinnerungen werden einzeln ausgewählt und transaktional angelegt; vorhandene Titel–Datum–Typ-Kombinationen und Duplikate innerhalb der Auswahl werden übersprungen.
+
+Unter **Wetter** wird ohne gespeicherten Standort keine Standardstadt angenommen und keine Prognose abgefragt. Die Ortssuche erfordert eine ausdrückliche Einwilligung. Nach der Ortsvorschau muss der Standort separat gespeichert werden; erst danach verwendet die Wetter-API seine Koordinaten. Frostwarnungen nennen bekannte frostempfindliche Pflanzen aus der Bibliothek. Gieß-Empfehlungen werden pro Beet gebündelt und zeigen Wasserbedarf, Bodenfeuchte, Regen und Temperatur als Begründung. Sie ersetzen keine Kontrolle der Erde und berechnen keine vermeintlich exakte Wassermenge.
+
+Die Migration `0008_garden_calendar_weather.sql` ergänzt die nullable Standortfelder am Garten. Vor dem Deployment einer Version mit diesen APIs muss sie auf der Zieldatenbank angewendet sein, weil die Authentifizierung die Standortfelder mitliest.
 
 Die responsiven Screenshots, Interaktionsprüfungen und dokumentierten Daten-/Asset-Lücken liegen unter [Design-Verifikation](docs/design-verification/README.md).
 
@@ -91,7 +102,7 @@ Die App kann über das Web-App-Manifest auf dem Startbildschirm installiert werd
 
 ## Saison und Gartentipps
 
-Die kompakte Saisonkarte in der Desktop-Sidebar und die ausführliche Karte auf dem Dashboard für alle Bildschirmgrößen berechnen Jahreszeit, ISO-Kalenderwoche und Fortschritt aus dem aktuellen Datum. Grundlage sind die meteorologischen Jahreszeiten; der Winter wird über den Jahreswechsel hinweg berechnet. Die Sidebar zeigt einen monatlichen Tipp und verlinkt zur vollständigen Karte mit drei Tipps zu Aussaat, Pflanzung, Pflege und Gartenarbeit. Die Empfehlungen gelten allgemein für Mitteleuropa und ersetzen keine Prüfung der regionalen Witterung. Eine Personalisierung über Standort, Wetter und vorhandene Pflanzen ist als nächste Erweiterung vorgesehen.
+Die kompakte Saisonkarte in der Desktop-Sidebar und die ausführliche Karte auf dem Dashboard für alle Bildschirmgrößen berechnen Jahreszeit, ISO-Kalenderwoche und Fortschritt aus dem aktuellen Datum. Grundlage sind die meteorologischen Jahreszeiten; der Winter wird über den Jahreswechsel hinweg berechnet. Die Sidebar zeigt einen monatlichen Tipp und verlinkt zur vollständigen Karte mit drei Tipps zu Aussaat, Pflanzung, Pflege und Gartenarbeit. Die Empfehlungen gelten allgemein für Mitteleuropa und ersetzen keine Prüfung der regionalen Witterung. Die separate Wetterseite verknüpft einen freiwillig gespeicherten Standort mit Warnungen und den vorhandenen Pflanzen.
 
 ## Gartenplan-Import
 
