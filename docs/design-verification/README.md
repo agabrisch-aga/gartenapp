@@ -167,3 +167,37 @@ Die Plan-Screenshots sind Full-Page-Aufnahmen. Die automatische Prüfung hat bei
 - `npm run lint`
 - `npm run build` — 21 Seiten
 - Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler
+
+## Garten-Backup und Restore
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Restore-Vorschau mit Neu-/Duplikat-Zählern | [390 px](backup-preview-390.png) | [1440 px](backup-preview-1440.png) |
+| Kollisionswarnung | [390 px](backup-collision-390.png) | – |
+| Erfolgreicher Restore | – | [1440 px](backup-result-1440.png) |
+
+### Export- und Restore-Prüfungen
+
+- Der Download heißt `garten-backup-2026-12-24.json` und enthält das Format `gartenapp-backup` in Version 1.
+- Die heruntergeladene Datei enthält keine Base64-Bilddaten, Foto-URLs oder API-Keys. Foto-Metadaten bleiben erhalten.
+- Die Vorschau zeigt neue und vorhandene Einträge getrennt, Foto-Hinweise und die standardmäßig deaktivierte Einstellungen-Übernahme.
+- Ohne Bestätigung ist der Restore deaktiviert. Mit Bestätigung und ausdrücklich aktivierter Einstellungen-Übernahme werden beide Flags an die API übertragen.
+- Eine Layout-Kollision wird sichtbar gemeldet und blockiert die Restore-Aktion.
+- Responsive Prüfung bei 320, 390, 768 und 1440 px ohne horizontalen Überlauf; 0 externe Requests und 0 ungefangene Browser-Seitenfehler.
+- Direkte Restore-Tests mit einer isolierten In-Memory-Datenbank bestätigen den ersten Import, einen identischen zweiten Import ohne Duplikate, optionale Einstellungen-Übernahme und einen Kollisionsabbruch vor allen Schreibzugriffen.
+- Tagebucheinträge mit gleichem Datum/Titel, aber unterschiedlichem Inhalt werden nicht fälschlich als Duplikat behandelt. Mehrdeutige Pflanzenidentitäten werden blockiert.
+- Alle Browser-Daten und API-Antworten waren synthetisch und gemockt. Es wurde keine produktive Datenbank verwendet.
+
+### Migrationsstand
+
+- Für Backup und Restore ist keine zusätzliche Datenbankmigration erforderlich.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 30 Testdateien, 159 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 22 Seiten
+- Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler
