@@ -11,7 +11,7 @@ import {
 } from "../db/schema";
 import type { AuthContext } from "./auth";
 import type { getDb } from "./db";
-import { readBedLayout } from "./bed-layout";
+import { BED_GRID_COLUMNS, readBedLayout } from "./bed-layout";
 import {
   createBackupPreview,
   createHarvestKey,
@@ -20,6 +20,7 @@ import {
   createReminderKey,
   createSeedKey,
   getBackupPlantKey,
+  normalizeGardenBackup,
   type BackupCounts,
   type BackupPreview,
   type GardenBackup,
@@ -50,9 +51,9 @@ function assertRestorable(preview: BackupPreview) {
   }
 }
 
-export async function readSnapshot(db: GardenDb, auth: AuthContext, gridRows: number) {
+export async function readSnapshot(db: GardenDb, auth: AuthContext, gridRows: number, gridColumns = BED_GRID_COLUMNS) {
   try {
-    return await readBackupSnapshot(db, auth.garden, gridRows);
+    return await readBackupSnapshot(db, auth.garden, gridRows, gridColumns);
   } catch (error) {
     throw new BackupRequestError(error instanceof Error ? error.message : "Der vorhandene Garten konnte nicht gelesen werden.", 409);
   }
@@ -64,15 +65,16 @@ export async function restoreBackup(
   backup: GardenBackup,
   applySettings: boolean,
 ) {
+  backup = normalizeGardenBackup(backup);
   const targetGrid = applySettings ? getGardenGrid(backup.garden) : auth.garden;
-  const snapshot = await readSnapshot(db, auth, targetGrid.gridRows);
-  const preview = createBackupPreview(backup, snapshot.existing, targetGrid.gridRows);
+  const snapshot = await readSnapshot(db, auth, targetGrid.gridRows, targetGrid.gridColumns);
+  const preview = createBackupPreview(backup, snapshot.existing, targetGrid.gridRows, targetGrid.gridColumns);
   assertRestorable(preview);
 
   if (applySettings) {
     for (const item of [...snapshot.bedRows, ...snapshot.pathRows]) {
       const layout = readBedLayout(item);
-      if (layout && getGardenLayoutRowsError(layout, targetGrid.gridRows)) {
+      if (layout && getGardenLayoutRowsError(layout, targetGrid.gridRows, targetGrid.gridColumns)) {
         throw new BackupRequestError("Die Backup-Einstellungen passen nicht zu allen vorhandenen Beeten und Wegen.", 409);
       }
     }
@@ -254,7 +256,9 @@ export async function restoreBackup(
   skipped.photos = backup.photos.length;
   if (applySettings) {
     await db.update(gardens).set({
-      gridCellSizeCm: backup.garden.gridCellSizeCm,
+      gridCellSizeCm: targetGrid.gridCellSizeCm,
+      gridColumns: targetGrid.gridColumns,
+      gridRows: targetGrid.gridRows,
       gardenWidthM: backup.garden.gardenWidthM ?? null,
       gardenLengthM: backup.garden.gardenLengthM ?? null,
       locationLabel: backup.garden.locationLabel,

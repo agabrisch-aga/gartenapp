@@ -1,7 +1,8 @@
 import { z } from "zod";
 import {
   BED_GRID_COLUMNS,
-  BED_GRID_MAX_ROWS,
+  MAX_GRID_COLUMNS,
+  MAX_GRID_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
   PATH_MAX_HEIGHT,
@@ -24,9 +25,9 @@ export const photoPlanElementSchema = z.object({
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#059669"),
   surface: z.enum(["erde", "kies", "rasen", "pflaster"]).default("erde"),
-  layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1),
-  layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1),
-  layoutWidth: z.number().int().min(1).max(BED_GRID_COLUMNS),
+  layoutX: z.number().int().min(0).max(MAX_GRID_COLUMNS - 1),
+  layoutY: z.number().int().min(0).max(MAX_GRID_ROWS - 1),
+  layoutWidth: z.number().int().min(1).max(MAX_GRID_COLUMNS),
   layoutHeight: z.number().int().min(1).max(BED_MAX_HEIGHT),
   confidence: confidenceSchema.default("mittel"),
   note: z.string().trim().max(500).optional().nullable(),
@@ -48,10 +49,10 @@ export const photoPlanElementSchema = z.object({
       path: ["layoutHeight"],
     });
   }
-  if (element.layoutX + element.layoutWidth > BED_GRID_COLUMNS) {
+  if (element.layoutX + element.layoutWidth > MAX_GRID_COLUMNS) {
     context.addIssue({ code: "custom", message: "Das Element ragt rechts über das Raster hinaus.", path: ["layoutWidth"] });
   }
-  if (element.layoutY + element.layoutHeight > BED_GRID_MAX_ROWS) {
+  if (element.layoutY + element.layoutHeight > MAX_GRID_ROWS) {
     context.addIssue({ code: "custom", message: "Das Element ragt unten über das Raster hinaus.", path: ["layoutHeight"] });
   }
   if (element.elementType === "path" && element.plants.length > 0) {
@@ -95,18 +96,34 @@ export function photoElementToLayout(element: PhotoPlanElement): BedLayout {
   };
 }
 
+export function getPhotoPlanGridError(
+  plan: PhotoPlan,
+  gridRows: number,
+  gridColumns: number,
+  selectedIds?: ReadonlySet<string>,
+) {
+  const columnElement = plan.elements.find((item) => (
+    (!selectedIds || selectedIds.has(item.id))
+    && item.layoutX + item.layoutWidth > gridColumns
+  ));
+  if (columnElement) {
+    return `Das Element „${columnElement.name}“ ragt rechts über das Raster mit ${gridColumns} Spalten hinaus.`;
+  }
+  const rowElement = plan.elements.find((item) => (
+    (!selectedIds || selectedIds.has(item.id))
+    && item.layoutY + item.layoutHeight > gridRows
+  ));
+  return rowElement
+    ? `Das Element „${rowElement.name}“ ragt unten über das Raster mit ${gridRows} Zeilen hinaus.`
+    : null;
+}
+
 export function getPhotoPlanRowsError(
   plan: PhotoPlan,
   gridRows: number,
   selectedIds?: ReadonlySet<string>,
 ) {
-  const element = plan.elements.find((item) => (
-    (!selectedIds || selectedIds.has(item.id))
-    && item.layoutY + item.layoutHeight > gridRows
-  ));
-  return element
-    ? `Das Element „${element.name}“ ragt unten über das Raster mit ${gridRows} Zeilen hinaus.`
-    : null;
+  return getPhotoPlanGridError(plan, gridRows, BED_GRID_COLUMNS, selectedIds);
 }
 
 export function findPhotoPlanCollisions(plan: PhotoPlan, selectedIds?: ReadonlySet<string>) {

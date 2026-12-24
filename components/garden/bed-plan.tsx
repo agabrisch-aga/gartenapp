@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Expand, Move, RotateCw, Route } from "lucide-react";
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { BedSurface } from "@/components/garden/bed-surface";
 import { PathSurface } from "@/components/garden/path-surface";
 import {
@@ -38,6 +38,7 @@ type BedPlanProps = {
   layoutSavingId?: string | null;
   gridCellSizeCm?: number | null;
   gridRows?: number;
+  gridColumns?: number;
   showFullGrid?: boolean;
   layoutOverrides?: Record<string, BedLayout>;
   onLayoutChange?: (bedId: string, layout: BedLayout) => Promise<void>;
@@ -96,6 +97,7 @@ export function BedPlan({
   layoutSavingId = null,
   gridCellSizeCm,
   gridRows = BED_GRID_MAX_ROWS,
+  gridColumns = BED_GRID_COLUMNS,
   showFullGrid = false,
   layoutOverrides,
   onLayoutChange,
@@ -103,7 +105,7 @@ export function BedPlan({
   onCreateArea,
   onClearSelection,
 }: BedPlanProps) {
-  const baseEntries = getGardenPlanEntries(beds, paths, gridRows);
+  const baseEntries = getGardenPlanEntries(beds, paths, gridRows, gridColumns);
   const [drafts, setDrafts] = useState<Record<string, BedLayout>>({});
   const [collisionId, setCollisionId] = useState<string | null>(null);
   const [rotationBlockedId, setRotationBlockedId] = useState<string | null>(null);
@@ -158,7 +160,7 @@ export function BedPlan({
     const desktop = window.matchMedia("(min-width: 640px)").matches;
     const gap = desktop ? 8 : 4;
     const rowHeight = desktop ? 96 : 72;
-    const cellWidth = (bounds.width - gap * (BED_GRID_COLUMNS - 1)) / BED_GRID_COLUMNS;
+    const cellWidth = (bounds.width - gap * (gridColumns - 1)) / gridColumns;
     return { bounds, gap, rowHeight, cellWidth };
   }
 
@@ -167,7 +169,7 @@ export function BedPlan({
     if (!metrics) {
       return null;
     }
-    const x = Math.max(0, Math.min(BED_GRID_COLUMNS - 1, Math.floor((clientX - metrics.bounds.left) / (metrics.cellWidth + metrics.gap))));
+    const x = Math.max(0, Math.min(gridColumns - 1, Math.floor((clientX - metrics.bounds.left) / (metrics.cellWidth + metrics.gap))));
     const y = Math.max(0, Math.min(gridRows - 1, Math.floor((clientY - metrics.bounds.top) / (metrics.rowHeight + metrics.gap))));
     return { x, y };
   }
@@ -250,11 +252,13 @@ export function BedPlan({
     let rawMove: BedLayout | null = null;
     let nextGuides: AlignmentGuide[] = [];
     if (drag.mode === "move") {
-      rawMove = moveBedLayout(drag.origin, deltaX, deltaY, gridRows);
+      rawMove = moveBedLayout(drag.origin, deltaX, deltaY, gridRows, gridColumns);
       const snapped = snapLayoutToNeighbors(
         rawMove,
         entries.filter((entry) => entryKey(entry) !== drag.key).map((entry) => entry.layout),
         gridRows,
+        1,
+        gridColumns,
       );
       candidate = snapped.layout;
       nextGuides = snapped.guides;
@@ -270,9 +274,10 @@ export function BedPlan({
         drag.elementType === "path" ? PATH_MIN_WIDTH : BED_MIN_WIDTH,
         drag.elementType === "path" ? PATH_MAX_HEIGHT : BED_MAX_HEIGHT,
         gridRows,
+        gridColumns,
       );
     } else {
-      candidate = rotateBedLayout(drag.origin, rotationSteps, gridRows);
+      candidate = rotateBedLayout(drag.origin, rotationSteps, gridRows, gridColumns);
     }
     const rotationBlocked = drag.mode === "rotate"
       && rotationSteps % 2 !== 0
@@ -356,7 +361,7 @@ export function BedPlan({
       return;
     }
     const key = entryKey(entry);
-    const candidate = rotateBedLayout(entry.layout, 1, gridRows);
+    const candidate = rotateBedLayout(entry.layout, 1, gridRows, gridColumns);
     if (layoutsEqual(entry.layout, candidate)) {
       setCollisionId(null);
       setRotationBlockedId(key);
@@ -519,7 +524,7 @@ export function BedPlan({
   }
 
   return (
-    <div className={className}>
+    <div className={cn("min-w-0 max-w-full", className)}>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <p id="bed-plan-instructions" className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
           Ziehen = verschieben · Ecke = Größe · Drehgriff = 90° · Freie Fläche aufziehen = neu anlegen
@@ -542,17 +547,23 @@ export function BedPlan({
           </button>
         )}
       </div>
-      <div className="overflow-hidden rounded-[10px] border border-line bg-white/35 p-2 sm:p-3">
-        <div className="relative [--bed-plan-row-height:72px] sm:[--bed-plan-row-height:96px]">
+      <div className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden rounded-[10px] border border-line bg-white/35 p-2 sm:p-3">
+        <div
+          className="relative min-w-[var(--bed-plan-grid-min-width)] [--bed-plan-row-height:72px] sm:min-w-[var(--bed-plan-grid-min-width-desktop)] sm:[--bed-plan-row-height:96px]"
+          style={{
+            "--bed-plan-grid-min-width": `${gridColumns * 24 + (gridColumns - 1) * 4}px`,
+            "--bed-plan-grid-min-width-desktop": `${gridColumns * 32 + (gridColumns - 1) * 8}px`,
+          } as CSSProperties}
+        >
           <div
             className="pointer-events-none absolute inset-0 grid gap-1 sm:gap-2"
             style={{
-              gridTemplateColumns: `repeat(${BED_GRID_COLUMNS}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-row-height))`,
             }}
             aria-hidden="true"
           >
-            {Array.from({ length: rowCount * BED_GRID_COLUMNS }, (_, index) => (
+            {Array.from({ length: rowCount * gridColumns }, (_, index) => (
               <div key={index} className="rounded-[6px] border border-line/45 bg-paper/35" />
             ))}
           </div>
@@ -561,11 +572,11 @@ export function BedPlan({
             className={cn(
               "relative grid gap-1 sm:gap-2",
               onCreateArea && !interactionDisabled && "cursor-crosshair",
-              onCreateArea && !interactionDisabled && (creationMode ? "touch-none" : "touch-pan-y"),
             )}
             style={{
-              gridTemplateColumns: `repeat(${BED_GRID_COLUMNS}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-row-height))`,
+              touchAction: onCreateArea && !interactionDisabled ? (creationMode ? "none" : "pan-x pan-y") : undefined,
             }}
             role="group"
             aria-label="Beetraster"
@@ -615,7 +626,7 @@ export function BedPlan({
                       event.preventDefault();
                       const deltaX = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
                       const deltaY = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-                      const candidate = moveBedLayout(entry.layout, deltaX, deltaY, gridRows);
+                      const candidate = moveBedLayout(entry.layout, deltaX, deltaY, gridRows, gridColumns);
                       if (hasCollision(candidate, key)) {
                         setCollisionId(key);
                         return;
@@ -629,9 +640,10 @@ export function BedPlan({
                       : `Weg ${name}`}
                     className={cn(
                       "group relative block h-full w-full min-w-0 rounded-[8px] text-left",
-                      interactive && (selected ? "cursor-grab touch-none active:cursor-grabbing" : "cursor-grab touch-pan-y sm:touch-none"),
+                      interactive && (selected ? "cursor-grab active:cursor-grabbing" : "cursor-grab"),
                       layoutSavingId && "cursor-wait",
                     )}
+                    style={{ touchAction: interactive ? (selected ? "none" : "pan-x pan-y") : undefined }}
                     onPointerDown={(event) => startDrag(event, entry, "move")}
                     onPointerMove={updateDrag}
                     onPointerUp={(event) => void finishDrag(event, true)}
@@ -747,7 +759,7 @@ export function BedPlan({
           {guides.length > 0 && (
             <svg
               className="pointer-events-none absolute inset-0 z-30 h-full w-full text-terracotta"
-              viewBox={`0 0 ${BED_GRID_COLUMNS} ${rowCount}`}
+              viewBox={`0 0 ${gridColumns} ${rowCount}`}
               preserveAspectRatio="none"
               aria-hidden="true"
             >

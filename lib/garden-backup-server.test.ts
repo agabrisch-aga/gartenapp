@@ -72,6 +72,8 @@ describe("buildGardenBackup", () => {
     });
 
     expect(backup.garden.gridCellSizeCm).toBe(25);
+    expect(backup.garden.gridColumns).toBe(24);
+    expect(backup.garden.gridRows).toBe(48);
     expect(backup.garden.gardenWidthM).toBe(6);
     expect(backup.journalEntries[0].plant).toEqual({ bed: 0, plant: 0 });
     expect(backup.harvestEntries[0].plant).toEqual({ bed: 0, plant: 0 });

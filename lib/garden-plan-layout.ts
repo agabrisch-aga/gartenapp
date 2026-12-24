@@ -30,6 +30,7 @@ export function getGardenPlanEntries(
   beds: readonly BedWithPlants[],
   paths: readonly GardenPath[],
   maximumRows?: number,
+  maximumColumns?: number,
 ): GardenPlanEntry[] {
   const items: GardenPlanElement[] = [
     ...beds.map((bed) => ({
@@ -47,15 +48,16 @@ export function getGardenPlanEntries(
       defaultLayoutHeight: 1,
     })),
   ];
-  return getLayoutEntries(items, maximumRows);
+  return getLayoutEntries(items, maximumRows, maximumColumns);
 }
 
 export function getGardenPlanLists(
   beds: readonly BedWithPlants[],
   paths: readonly GardenPath[],
   maximumRows?: number,
+  maximumColumns?: number,
 ) {
-  const entries = getGardenPlanEntries(beds, paths, maximumRows);
+  const entries = getGardenPlanEntries(beds, paths, maximumRows, maximumColumns);
   return {
     entries,
     beds: entries.flatMap((entry) => entry.bed.elementType === "bed" ? [entry.bed.source] : []),

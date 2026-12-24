@@ -240,3 +240,41 @@ Beide Bilder zeigen einen synthetischen Garten nach den Interaktionsprüfungen. 
 - `npm run build` — 22 Seiten
 - Desktop-Playwright: bestanden, 0 externe Requests, 0 Seitenfehler
 - Touch-Playwright: bestanden, 0 externe Requests, 0 Seitenfehler; die Touch-Geste veränderte die Scrollposition deutlich
+
+## Festes 25-cm-Raster mit variablen Dimensionen
+
+Stand: 24. Dezember 2026
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Planeinstellungen mit 25 cm und 50 × 40 Feldern | [390 px](fixed-grid-settings-390.png) | – |
+| Gartenplan mit variablem Raster | [390 px](fixed-grid-plan-390.png) | [1440 px](fixed-grid-plan-1440.png) |
+
+Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. Die Screenshots wurden visuell geprüft; Einstellungen, Beete und der Hauptweg sind vollständig lesbar.
+
+### Interaktionsprüfungen
+
+- Die Gartenmaße wurden in der Oberfläche von 6 × 5 m auf 12,5 × 10 m geändert. Die PUT-Anfrage enthielt weiterhin fest 25 cm; nach dem Speichern hatte der Plan 50 Spalten, 40 Zeilen und genau 2.000 Rasterzellen.
+- Der breite Plan ließ sich horizontal scrollen. Bei 320, 390, 768 und 1440 px bestand kein horizontaler Überlauf des Dokuments. Der erste Testlauf hatte bei 320 px noch einen Überlauf gefunden; nach der Korrektur der CSS-Containment-Kette wurde der vollständige Test wiederholt und bestanden.
+- Direktes Ziehen mit der Maus, die Schnellanlage eines Beets ab Spalte 14 und die anschließenden API-Aufrufe wurden nachgewiesen.
+- Ein separater Chromium-Touch-Lauf mit echten Touch-Events bestätigte `pan-x pan-y`, horizontales Scrollen, Erst-Tap zur Auswahl, direktes Verschieben und das Aufziehen eines neuen Beets im aktivierten Modus.
+- Der Foto-Assistent zeigte mit gemockten Daten dieselben 50 Spalten und 40 Zeilen sowie die feste Feldgröße von 25 cm. Es gab keinen echten Mistral-Aufruf und keinen produktiven Foto-Import.
+- Desktop und Touch zusammen erzeugten 31 gemockte API-Aufrufe, 0 externe Requests und 0 ungefangene Browser-Seitenfehler.
+
+### Umrechnung, Backup und Migrationsstand
+
+- Unit-Tests decken 12,5 m → 50 Spalten, dynamische Zeilen, Rundung und effektive Maße, Faktor-2-Umrechnung, angrenzende und gedrehte Elemente, nicht positionierte Elemente, Dimensionsgrenzen sowie die rechte und untere Rasterkante ab.
+- Aktuelle Backups bleiben bei der Normalisierung unverändert. Legacy-Backups werden proportional umgerechnet; positionierte Alt-Layouts ohne bekannte bisherige Zellengröße werden abgelehnt, statt eine Größe zu schätzen.
+- `0011_fixed_grid_cell.sql` und der transaktionale Migrationsrunner wurden statisch gegen die vorhandenen Migrationen und den installierten PostgreSQL-Treiber geprüft. Ein echter PostgreSQL-Lauf war in der Sandbox nicht verfügbar.
+- Die Migration wurde auf keiner produktiven oder isolierten Datenbank ausgeführt. Produktions-Backup, Migration und Merge sind nicht Bestandteil dieser Prüfung und erfordern eine separate ausdrückliche Freigabe.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 33 Testdateien, 180 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 22 Seiten
+- Desktop-Playwright: bestanden, 18 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
+- Touch-Playwright: bestanden, 13 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler

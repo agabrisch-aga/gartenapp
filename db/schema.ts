@@ -38,7 +38,9 @@ export const gardens = pgTable("gardens", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  gridCellSizeCm: integer("grid_cell_size_cm"),
+  gridCellSizeCm: integer("grid_cell_size_cm").notNull().default(25),
+  gridColumns: integer("grid_columns").notNull().default(12),
+  gridRows: integer("grid_rows").notNull().default(100),
   gardenWidthM: doublePrecision("garden_width_m"),
   gardenLengthM: doublePrecision("garden_length_m"),
   locationLabel: text("location_label"),

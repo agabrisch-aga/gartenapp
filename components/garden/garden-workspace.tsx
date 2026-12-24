@@ -75,7 +75,7 @@ export function GardenWorkspace() {
     || (plants.loading && plants.data === null)
     || (photos.loading && photos.data === null);
   const error = beds.error ?? paths.error ?? plants.error ?? photos.error;
-  const planLists = getGardenPlanLists(beds.data ?? [], paths.data ?? [], authGarden?.gridRows);
+  const planLists = getGardenPlanLists(beds.data ?? [], paths.data ?? [], authGarden?.gridRows, authGarden?.gridColumns);
   const bedList = planLists.beds;
   const pathList = planLists.paths;
   const plantList = plants.data ?? [];
@@ -263,7 +263,7 @@ export function GardenWorkspace() {
       layout: entry.layout,
     }));
     try {
-      const suggestion = createArrangementSuggestion(entries, authGarden?.gridRows);
+      const suggestion = createArrangementSuggestion(entries, authGarden?.gridRows, authGarden?.gridColumns);
       if (!haveLayoutAssignmentsChanged(getLayoutAssignments(), suggestion)) {
         setLayoutError("Der Gartenplan ist bereits kompakt angeordnet.");
         setLayoutSuggestion(null);
@@ -435,6 +435,7 @@ export function GardenWorkspace() {
               onSelect={() => undefined}
               gridCellSizeCm={authGarden?.gridCellSizeCm}
               gridRows={authGarden?.gridRows}
+              gridColumns={authGarden?.gridColumns}
               showFullGrid={authGarden?.isDerived}
               interactionDisabled={historyBusy || Boolean(layoutSavingId)}
               layoutSavingId={layoutSavingId}
@@ -497,6 +498,7 @@ export function GardenWorkspace() {
                 layoutSavingId={layoutSavingId}
                 gridCellSizeCm={authGarden?.gridCellSizeCm}
                 gridRows={authGarden?.gridRows}
+                gridColumns={authGarden?.gridColumns}
                 showFullGrid={authGarden?.isDerived}
                 layoutOverrides={layoutSuggestion ? Object.fromEntries(layoutSuggestion.map((assignment) => [`${assignment.elementType}:${assignment.id}`, assignment.layout])) : undefined}
                 onLayoutChange={saveBedLayout}
@@ -672,6 +674,7 @@ export function GardenWorkspace() {
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
+          gridColumns={authGarden?.gridColumns}
           initialLayout={activeForm.initialLayout}
           onClose={closeForm}
           onSaved={handleFormSaved}
@@ -685,6 +688,7 @@ export function GardenWorkspace() {
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
+          gridColumns={authGarden?.gridColumns}
           initialLayout={activeForm.initialLayout}
           onClose={closeForm}
           onSaved={handleFormSaved}
@@ -697,6 +701,7 @@ export function GardenWorkspace() {
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
+          gridColumns={authGarden?.gridColumns}
           plant={editingPlant}
           initialBedId={activeForm.bedId}
           onClose={closeForm}

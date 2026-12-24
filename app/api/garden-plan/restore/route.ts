@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
           [...items, candidate],
           candidateLayout ? [{ elementType: body.elementType, id: body.element.id, layout: candidateLayout }] : [],
           auth.garden.gridRows,
+          auth.garden.gridColumns,
         );
       } catch (error) {
         throw new AuthError(409, error instanceof Error ? error.message : "Das Element konnte nicht platziert werden.");

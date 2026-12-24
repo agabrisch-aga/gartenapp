@@ -18,9 +18,9 @@ const duplicateRequestSchema = z.object({
   id: idSchema,
 });
 
-function getEntriesOrConflict(items: Awaited<ReturnType<typeof getGardenLayoutItems>>, gridRows: number) {
+function getEntriesOrConflict(items: Awaited<ReturnType<typeof getGardenLayoutItems>>, gridRows: number, gridColumns: number) {
   try {
-    return getLayoutEntries(items, gridRows);
+    return getLayoutEntries(items, gridRows, gridColumns);
   } catch (error) {
     throw new AuthError(409, error instanceof Error ? error.message : "Das Duplikat konnte nicht platziert werden.");
   }
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     const result = await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
       const items = await getGardenLayoutItems(auth.garden.id, tx);
-      const entries = getEntriesOrConflict(items, auth.garden.gridRows);
+      const entries = getEntriesOrConflict(items, auth.garden.gridRows, auth.garden.gridColumns);
       const sourceEntry = entries.find((entry) => entry.bed.id === body.id && entry.bed.elementType === body.elementType);
       if (!sourceEntry) {
         throw new AuthError(404, body.elementType === "bed" ? "Beet nicht gefunden." : "Weg nicht gefunden.");
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       let layout;
       let name;
       try {
-        layout = findNearestAvailableLayout(occupied, sourceEntry.layout, auth.garden.gridRows);
+        layout = findNearestAvailableLayout(occupied, sourceEntry.layout, auth.garden.gridRows, auth.garden.gridColumns);
         name = getDuplicateName(source.name, items.filter((item) => item.elementType === body.elementType).map((item) => item.name));
       } catch (error) {
         throw new AuthError(409, error instanceof Error ? error.message : "Das Duplikat konnte nicht platziert werden.");

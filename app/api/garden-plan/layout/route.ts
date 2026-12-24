@@ -19,7 +19,7 @@ export async function PUT(request: NextRequest) {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
       const items = await getGardenLayoutItems(auth.garden.id, tx);
       try {
-        resolveGardenLayoutAssignments(items, body.layouts, auth.garden.gridRows);
+        resolveGardenLayoutAssignments(items, body.layouts, auth.garden.gridRows, auth.garden.gridColumns);
       } catch (error) {
         throw new AuthError(409, error instanceof Error ? error.message : "Die Anordnung ist nicht gültig.");
       }

@@ -26,6 +26,8 @@ export async function PUT(request: NextRequest) {
         id: gardens.id,
         name: gardens.name,
         gridCellSizeCm: gardens.gridCellSizeCm,
+        gridColumns: gardens.gridColumns,
+        gridRows: gardens.gridRows,
         gardenWidthM: gardens.gardenWidthM,
         gardenLengthM: gardens.gardenLengthM,
         locationLabel: gardens.locationLabel,

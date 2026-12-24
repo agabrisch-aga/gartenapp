@@ -112,9 +112,11 @@ describe("bed layout", () => {
     expect(resizeBedLayout(layout(0, 95, 2, 2), 0, 20)).toEqual(layout(0, 95, 2, 5));
   });
 
-  it("behält die bisherigen Höhengrenzen für Wege beim Skalieren", () => {
+  it("begrenzt Wege auf die maximale Rasterhöhe beim Skalieren", () => {
     expect(resizeBedLayout(layout(0, 0, 2, 2), 0, 50, PATH_MIN_WIDTH, PATH_MAX_HEIGHT))
-      .toEqual(layout(0, 0, 2, 12));
+      .toEqual(layout(0, 0, 2, 52));
+    expect(resizeBedLayout(layout(0, 0, 2, 2), 0, 1000, PATH_MIN_WIDTH, PATH_MAX_HEIGHT, 800, 100))
+      .toEqual(layout(0, 0, 2, PATH_MAX_HEIGHT));
   });
 
   it("lehnt eine Drehung ab, deren belegte Fläche nicht ins Raster passt", () => {
@@ -123,6 +125,11 @@ describe("bed layout", () => {
     expect(rotateBedLayout(tall, 1)).toEqual(tall);
     expect(rotateBedLayout(tall, 2)).toEqual({ ...tall, rotation: 180 });
     expect(getLayoutFootprint(rotateBedLayout(layout(0, 0, 2, 3), 1))).toMatchObject({ layoutWidth: 3, layoutHeight: 2 });
+  });
+
+  it("berücksichtigt variable Spaltenzahlen bis zu 50 Feldern", () => {
+    expect(moveBedLayout(layout(0, 0, 4, 2), 100, 0, 40, 50)).toEqual(layout(46, 0, 4, 2));
+    expect(findAvailableBedLayout([layout(0, 0, 48, 2)], 2, 2, 40, 50)).toEqual(layout(48, 0, 2, 2));
   });
 
   it("berücksichtigt eine kleinere abgeleitete Gartenlänge", () => {
