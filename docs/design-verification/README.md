@@ -97,3 +97,38 @@ Die Bilder zeigen Viewport-Ausschnitte. Beim Scrollen können deshalb Karten an 
 - `npm run lint`
 - `npm run build` — 21 Seiten
 - Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler
+
+## Freie Beetgrößen
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Beetformular mit frei gewählten 2×3 Feldern | [390 px](bed-size-form-390.png) | [1440 px](bed-size-form-1440.png) |
+| Gartenplan mit 2×3-, 2×100-Beet und Weg | [390 px](flexible-beds-390.png) | [1440 px](flexible-beds-1440.png) |
+
+- [Abgelehnte Drehung eines 2×100-Beets bei 1440 px](bed-rotation-limit-1440.png)
+
+Die Bilder zeigen Viewport-Ausschnitte. Das mobile Formular und der sehr hohe Gartenplan sind vertikal scrollbar; die automatische Prüfung hat keinen horizontalen Überlauf gefunden.
+
+### Interaktionsprüfungen
+
+- Ein Beet mit 2×3 Feldern wurde über das Formular angelegt; die POST-Anfrage enthielt genau diese Werte. Die Eingabefelder erlauben Breite ab 1 und Höhe bis 100.
+- Ein Beet mit 2×100 Feldern wurde ebenfalls angelegt. Die Drehung auf 90° wurde im Formular und anschließend im Anordnen-Modus abgelehnt, weil die belegte Fläche dann breiter als zwölf Spalten wäre. Es erfolgte kein PUT-Request.
+- Ein Weg mit Höhe 13 wurde durch die native Feldvalidierung blockiert; Höhe 12 wurde akzeptiert. Die bisherigen Weg-Grenzen bleiben damit erhalten.
+- Der Plan mit sehr hohen Beeten wurde bei 320, 390, 768 und 1440 px ohne horizontalen Überlauf dargestellt. Extreme Seitenverhältnisse werden in der Dashboard-Vorschau begrenzt; die tatsächlichen Maße bleiben im Title-Text sichtbar.
+- Keine Nicht-Loopback Requests und keine ungefangenen Browser-Seitenfehler.
+
+### Daten und Migrationsstand
+
+- Alle Beete, Wege und API-Antworten waren synthetisch und vollständig gemockt. Es wurde keine produktive Datenbank verwendet.
+- `0009_flexible_bed_size.sql` wurde nicht auf eine Datenbank angewendet. Vor einem Deployment muss die Migration auf der Zieldatenbank erfolgreich sein, damit Formular und Datenbank dieselben Grenzen verwenden.
+- Unit-Tests decken 1×1, 2×3, 12×100, Höhen über 100, gedrehte Flächen, Kollisionen und die unveränderten Weg-Grenzen ab.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 26 Testdateien, 140 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 21 Seiten
+- Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler
