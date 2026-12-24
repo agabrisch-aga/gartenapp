@@ -1,0 +1,193 @@
+import { describe, expect, it } from "vitest";
+import {
+  beds,
+  gardenPaths,
+  harvestEntries,
+  journalEntries,
+  plants,
+  reminders,
+  seeds,
+} from "../db/schema";
+import type { AuthContext } from "./auth";
+import { gardenBackupSchema, type GardenBackup } from "./garden-backup";
+import { BackupRequestError, restoreBackup } from "./garden-backup-restore";
+import { getGardenGrid } from "./garden-grid";
+
+const timestamp = "2026-01-01T00:00:00.000Z";
+type Row = { id: string; [key: string]: unknown };
+type BedRow = Row & { plants: Row[] };
+type State = {
+  beds: BedRow[];
+  paths: Row[];
+  reminders: Row[];
+  journalEntries: Row[];
+  harvestEntries: Row[];
+  seeds: Row[];
+  gardenUpdates: Row[];
+};
+
+function emptyState(): State {
+  return { beds: [], paths: [], reminders: [], journalEntries: [], harvestEntries: [], seeds: [], gardenUpdates: [] };
+}
+
+function createFakeDb(initial: Partial<State> = {}) {
+  const state: State = { ...emptyState(), ...initial };
+  let counter = 0;
+  const tableName = (table: unknown) => {
+    if (table === beds) return "bed";
+    if (table === plants) return "plant";
+    if (table === gardenPaths) return "path";
+    if (table === reminders) return "reminder";
+    if (table === journalEntries) return "journal";
+    if (table === harvestEntries) return "harvest";
+    if (table === seeds) return "seed";
+    throw new Error("Unbekannte Tabelle");
+  };
+  const rowsFor = (table: unknown): Row[] => {
+    if (table === beds) return state.beds;
+    if (table === gardenPaths) return state.paths;
+    if (table === reminders) return state.reminders;
+    if (table === journalEntries) return state.journalEntries;
+    if (table === harvestEntries) return state.harvestEntries;
+    if (table === seeds) return state.seeds;
+    throw new Error("Unbekannte Tabelle");
+  };
+  const db = {
+    query: { beds: { findMany: async () => state.beds } },
+    select: () => ({
+      from: (table: unknown) => ({ where: async () => rowsFor(table) }),
+    }),
+    insert: (table: unknown) => ({
+      values: (values: Record<string, unknown>) => {
+        const name = tableName(table);
+        const row = { ...values, id: `${name}-${++counter}`, createdAt: timestamp, updatedAt: timestamp } as Row;
+        if (table === beds) {
+          state.beds.push({ ...row, plants: [] });
+        } else if (table === plants) {
+          const bed = state.beds.find((item) => item.id === values.bedId);
+          if (!bed) throw new Error("Beet für Pflanze fehlt");
+          bed.plants.push(row);
+        } else {
+          rowsFor(table).push(row);
+        }
+        const result = Promise.resolve([row]);
+        return Object.assign(result, { returning: async () => [row] });
+      },
+    }),
+    update: () => ({
+      set: (values: Record<string, unknown>) => ({
+        where: async () => {
+          state.gardenUpdates.push({ ...values, id: `update-${++counter}` });
+          return [];
+        },
+      }),
+    }),
+  };
+  return { db: db as unknown as Parameters<typeof restoreBackup>[0], state };
+}
+
+const auth: AuthContext = {
+  user: { id: "user-1", email: "test@example.invalid", displayName: "Test" },
+  garden: {
+    id: "garden-1",
+    name: "Aktueller Garten",
+    ...getGardenGrid({ gridCellSizeCm: null }),
+    locationLabel: null,
+    locationLat: null,
+    locationLon: null,
+  },
+  sessionTokenHash: "hash",
+};
+
+function validBackup(): GardenBackup {
+  return gardenBackupSchema.parse({
+    format: "gartenapp-backup",
+    version: 1,
+    exportedAt: "2026-12-24T12:00:00.000Z",
+    garden: {
+      name: "Backupgarten",
+      gridCellSizeCm: 25,
+      gardenWidthM: 6,
+      gardenLengthM: 12,
+      locationLabel: null,
+      locationLat: null,
+      locationLon: null,
+    },
+    beds: [{
+      name: "Backupbeet",
+      color: "#059669",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 2,
+      layoutHeight: 2,
+      rotation: 0,
+      plants: [{ name: "Tomate", emoji: "🍅", planted: "2026-04-01", waterNeeds: "hoch", status: "wachsend" }],
+    }],
+    paths: [{ name: "Backupweg", surface: "kies", layoutX: 3, layoutY: 0, layoutWidth: 1, layoutHeight: 2 }],
+    reminders: [{ title: "Gießen", date: "2026-06-01", type: "giessen", done: false, priority: "normal" }],
+    journalEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", title: "Wachstum", content: "Neuer Trieb", mood: null }],
+    harvestEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-07-01", quantity: 1.5, notes: null }],
+    seeds: [{ name: "Tomate", quantity: 5, expiry: null, location: null }],
+    photos: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", note: "Blatt", createdAt: timestamp }],
+  });
+}
+
+describe("restoreBackup", () => {
+  it("stellt fehlende Daten wieder her und bleibt bei Wiederholung idempotent", async () => {
+    const { db, state } = createFakeDb();
+    const backup = validBackup();
+
+    const first = await restoreBackup(db, auth, backup, false);
+    expect(first.inserted).toEqual({ beds: 1, paths: 1, plants: 1, reminders: 1, journalEntries: 1, harvestEntries: 1, seeds: 1, photos: 0 });
+    expect(first.skippedPhotos).toBe(1);
+    expect(first.settingsApplied).toBe(false);
+    expect(state.beds).toHaveLength(1);
+    expect(state.beds[0].plants).toHaveLength(1);
+    expect(state.paths).toHaveLength(1);
+    expect(state.journalEntries).toHaveLength(1);
+    expect(state.harvestEntries).toHaveLength(1);
+    expect(state.gardenUpdates).toHaveLength(0);
+
+    const second = await restoreBackup(db, auth, backup, false);
+    expect(second.inserted).toEqual({ beds: 0, paths: 0, plants: 0, reminders: 0, journalEntries: 0, harvestEntries: 0, seeds: 0, photos: 0 });
+    expect(second.skippedDuplicates).toEqual({ beds: 1, paths: 1, plants: 1, reminders: 1, journalEntries: 1, harvestEntries: 1, seeds: 1, photos: 1 });
+    expect(state.beds).toHaveLength(1);
+    expect(state.beds[0].plants).toHaveLength(1);
+    expect(state.paths).toHaveLength(1);
+    expect(state.journalEntries).toHaveLength(1);
+    expect(state.harvestEntries).toHaveLength(1);
+  });
+
+  it("übernimmt Einstellungen nur auf ausdrücklichen Wunsch", async () => {
+    const { db, state } = createFakeDb();
+    const result = await restoreBackup(db, auth, validBackup(), true);
+
+    expect(result.settingsApplied).toBe(true);
+    expect(state.gardenUpdates).toHaveLength(1);
+    expect(state.gardenUpdates[0]).toMatchObject({ gridCellSizeCm: 25, gardenWidthM: 6, gardenLengthM: 12 });
+  });
+
+  it("blockiert Kollisionen vor allen Schreibzugriffen", async () => {
+    const existing = emptyState();
+    existing.beds.push({
+      id: "existing-bed",
+      gardenId: "garden-1",
+      name: "Anderes Beet",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 2,
+      layoutHeight: 2,
+      rotation: 0,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      plants: [],
+    });
+    const { db, state } = createFakeDb(existing);
+
+    await expect(restoreBackup(db, auth, validBackup(), false)).rejects.toMatchObject<Partial<BackupRequestError>>({ status: 409 });
+    expect(state.beds).toHaveLength(1);
+    expect(state.paths).toHaveLength(0);
+    expect(state.reminders).toHaveLength(0);
+    expect(state.gardenUpdates).toHaveLength(0);
+  });
+});

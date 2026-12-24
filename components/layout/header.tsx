@@ -20,6 +20,7 @@ const pageLabels: Record<string, string> = {
   "/samen": "Saatgut",
   "/erinnerungen": "Erinnerungen",
   "/import": "Gartenplan importieren",
+  "/backup": "Backup & Export",
   "/menue": "Mehr",
   "/konto": "Konto",
 };

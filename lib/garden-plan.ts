@@ -18,7 +18,7 @@ function nameSchema(label: string) {
     .max(100, `${label} ist zu lang.`);
 }
 
-const gardenPlanPlantSchema = z
+export const gardenPlanPlantSchema = z
   .object({
     name: nameSchema("Pflanzenname"),
     emoji: z.string().trim().min(1, "Emoji ist erforderlich.").max(8, "Emoji ist zu lang.").default("🌱"),
@@ -49,14 +49,14 @@ const gardenPlanBedSchema = z.object({
   plants: z.array(gardenPlanPlantSchema).max(500, "Ein Beet darf höchstens 500 Pflanzen haben.").default([]),
 });
 
-const gardenPlanReminderSchema = z.object({
+export const gardenPlanReminderSchema = z.object({
   title: nameSchema("Titel"),
   date: dateSchema,
   type: z.enum(["giessen", "duengen", "ernte", "pflege", "samen"]),
   priority: z.enum(["niedrig", "normal", "hoch"]).default("normal"),
 });
 
-const gardenPlanSeedSchema = z.object({
+export const gardenPlanSeedSchema = z.object({
   name: nameSchema("Saatgutname"),
   quantity: z.coerce.number().int().min(0).max(100000).default(1),
   expiry: optionalDateSchema,
