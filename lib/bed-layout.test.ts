@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  PATH_MAX_HEIGHT,
+  PATH_MIN_WIDTH,
   findAvailableBedLayout,
   getBedLayoutEntries,
   getLayoutFootprint,
@@ -68,8 +70,8 @@ describe("bed layout", () => {
   it("begrenzt Verschieben und Größenändern auf das Raster", () => {
     expect(moveBedLayout(layout(0, 0), -3, -2)).toEqual(layout(0, 0));
     expect(moveBedLayout(layout(0, 0), 500, 500)).toEqual(layout(8, 98));
-    expect(resizeBedLayout(layout(0, 0), -10, -10)).toEqual(layout(0, 0, 3, 1));
-    expect(resizeBedLayout(layout(9, 0, 3, 2), 10, 20)).toEqual(layout(9, 0, 3, 12));
+    expect(resizeBedLayout(layout(0, 0), -10, -10)).toEqual(layout(0, 0, 1, 1));
+    expect(resizeBedLayout(layout(9, 0, 3, 2), 10, 200)).toEqual(layout(9, 0, 3, 100));
   });
 
   it("erkennt nur echte Überschneidungen, nicht angrenzende Beete", () => {
@@ -94,7 +96,7 @@ describe("bed layout", () => {
 
     expect(getLayoutFootprint(moveBedLayout(rotated, 500, 500))).toEqual(layout(10, 96, 2, 4));
     expect(getLayoutFootprint(resizeBedLayout(rotated, 1, 1))).toEqual(layout(1, 0, 3, 5));
-    expect(resizeBedLayout(rotated, -10, -10)).toMatchObject({ layoutWidth: 3, layoutHeight: 1, rotation: 90 });
+    expect(resizeBedLayout(rotated, -10, -10)).toMatchObject({ layoutWidth: 1, layoutHeight: 1, rotation: 90 });
   });
 
   it("prüft Kollisionen und freie Plätze mit der gedrehten Fläche", () => {
@@ -103,5 +105,23 @@ describe("bed layout", () => {
     expect(rectanglesOverlap(rotated, layout(0, 0, 1, 4))).toBe(false);
     expect(rectanglesOverlap(rotated, layout(2, 0, 1, 1))).toBe(true);
     expect(findAvailableBedLayout([rotated])).toEqual(layout(3, 0));
+  });
+
+  it("akzeptiert 2×3 und begrenzte Höhen bis 100 beim Skalieren", () => {
+    expect(resizeBedLayout(layout(0, 0, 4, 2), -2, 1)).toEqual(layout(0, 0, 2, 3));
+    expect(resizeBedLayout(layout(0, 95, 2, 2), 0, 20)).toEqual(layout(0, 95, 2, 5));
+  });
+
+  it("behält die bisherigen Höhengrenzen für Wege beim Skalieren", () => {
+    expect(resizeBedLayout(layout(0, 0, 2, 2), 0, 50, PATH_MIN_WIDTH, PATH_MAX_HEIGHT))
+      .toEqual(layout(0, 0, 2, 12));
+  });
+
+  it("lehnt eine Drehung ab, deren belegte Fläche nicht ins Raster passt", () => {
+    const tall = layout(0, 0, 2, 100);
+
+    expect(rotateBedLayout(tall, 1)).toEqual(tall);
+    expect(rotateBedLayout(tall, 2)).toEqual({ ...tall, rotation: 180 });
+    expect(getLayoutFootprint(rotateBedLayout(layout(0, 0, 2, 3), 1))).toMatchObject({ layoutWidth: 3, layoutHeight: 2 });
   });
 });

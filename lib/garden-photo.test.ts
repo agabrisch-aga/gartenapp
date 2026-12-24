@@ -53,9 +53,26 @@ describe("garden photo plan", () => {
     expect(findPhotoPlanCollisions(plan)).toEqual([]);
   });
 
+  it("akzeptiert freie Beetgrößen, aber weiterhin höchstens 12 Felder hohe Wege", () => {
+    const plan = validPlan();
+    plan.elements[0].layoutWidth = 2;
+    plan.elements[0].layoutHeight = 3;
+    expect(photoPlanSchema.safeParse(plan).success).toBe(true);
+
+    plan.elements[0].layoutHeight = 100;
+    expect(photoPlanSchema.safeParse(plan).success).toBe(true);
+
+    plan.elements[0].layoutHeight = 101;
+    expect(photoPlanSchema.safeParse(plan).success).toBe(false);
+
+    const tallPath = validPlan();
+    tallPath.elements[1].layoutHeight = 13;
+    expect(photoPlanSchema.safeParse(tallPath).success).toBe(false);
+  });
+
   it("lehnt ungültige Breiten, Pflanzen auf Wegen und doppelte IDs ab", () => {
     const narrow = validPlan();
-    narrow.elements[0].layoutWidth = 2;
+    narrow.elements[0].layoutWidth = 0;
     expect(photoPlanSchema.safeParse(narrow).success).toBe(false);
 
     const pathPlants = validPlan();
