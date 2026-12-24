@@ -132,3 +132,38 @@ Die Bilder zeigen Viewport-Ausschnitte. Das mobile Formular und der sehr hohe Ga
 - `npm run lint`
 - `npm run build` — 21 Seiten
 - Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler
+
+## Gartengrundfläche in Metern
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Garten-Einstellungen mit 5 × 7 m und Rundungsvorschau | [390 px](garden-meters-settings-390.png) | [1440 px](garden-meters-settings-1440.png) |
+| Vollständiger Gartenplan mit 12 × 17 Feldern | [390 px](garden-meters-390.png) | [1440 px](garden-meters-1440.png) |
+
+Die Plan-Screenshots sind Full-Page-Aufnahmen. Die automatische Prüfung hat bei 320, 390, 768 und 1440 px keinen horizontalen Überlauf gefunden.
+
+### Umrechnung und Interaktionsprüfungen
+
+- Die Feldgröße wird aus Gartenbreite ÷ 12 berechnet. Die Zeilenzahl wird aus der Gartenlänge gerundet; gewünschte und effektive Größe werden gemeinsam angezeigt.
+- 6 × 12 m ergeben 50-cm-Felder und 12 × 24 Felder. Der Browser hat 288 Rasterzellen gezählt.
+- 5 × 7 m ergeben rund 41,67-cm-Felder und 12 × 17 Felder mit effektiver Länge 7,08 m. Der Browser hat 204 Rasterzellen gezählt.
+- Im 17-zeiligen Raster betrug das maximale Y im Beetformular 16 und die maximale Höhe 17. Y 16 mit Höhe 2 wurde ohne PUT abgelehnt; Y 15 mit Höhe 2 wurde akzeptiert.
+- Eine Verkleinerung auf 6 × 2 m beziehungsweise 4 Zeilen wurde abgelehnt, weil das vorhandene Beet andernfalls außerhalb gelegen hätte. Die bisherigen Gartenmaße blieben erhalten.
+- Das Leeren der Meterfelder stellte wieder den gespeicherten manuellen Maßstab von 25 cm und das Standardraster mit 100 Zeilen her.
+- Die Prüfung deckte auch einen nativen HTML-Step-Fehler im Längenfeld auf; das Feld verwendet jetzt `step={0.01}` passend zu seinem Minimum.
+- Alle Garten- und Beetdaten sowie sämtliche API-Antworten waren synthetisch und gemockt. Es gab 0 externe Requests und 0 ungefangene Browser-Seitenfehler.
+
+### Daten und Migrationsstand
+
+- `0010_garden_dimensions.sql` wurde nicht auf eine Datenbank angewendet. Vor einem Deployment muss die Migration erfolgreich sein, weil die Authentifizierung die neuen Dimensionsfelder mitliest.
+- Unit-Tests decken manuellen Maßstab, 6 × 12 m, 5 × 7 m mit Rundung, ungültige Maße, variable Layout-Grenzen, Drehungen, automatische Platzierung und Foto-Import-Grenzen ab.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 27 Testdateien, 148 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 21 Seiten
+- Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler
