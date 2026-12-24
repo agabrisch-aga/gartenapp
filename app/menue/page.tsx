@@ -4,6 +4,7 @@ import {
   BookMarked,
   BookOpen,
   CloudSun,
+  DatabaseBackup,
   FileUp,
   Images,
   Mic,
@@ -16,6 +17,7 @@ import { PageHeader } from "@/components/ui/page-header";
 const links = [
   { href: "/konto", label: "Konto", description: "Profil, Abmeldung und API-Key", icon: UserRound },
   { href: "/import", label: "Plan-Import", description: "KI-Gartenplan übernehmen", icon: FileUp },
+  { href: "/backup", label: "Backup & Export", description: "Gartendaten sichern und wiederherstellen", icon: DatabaseBackup },
   { href: "/wetter", label: "Wetter", description: "Prognose und Gieß-Empfehlungen", icon: CloudSun },
   { href: "/analyse", label: "KI-Analyse", description: "Pflanzenbilder auswerten", icon: Sparkles },
   { href: "/photos", label: "Photo-Journal", description: "Fotos und Notizen", icon: Images },

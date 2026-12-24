@@ -53,6 +53,12 @@ Beete können Sonnenverhältnisse, Bodenfeuchte und optional eine Bodenart speic
 
 Unter **Beete & Pflanzen → Plan aus Foto** kann ein JPEG-, PNG- oder WebP-Bild bis 5 MB hochgeladen werden. Erst nach ausdrücklicher Einwilligung wird es zur Analyse an Mistral übertragen; es wird nicht dauerhaft gespeichert. Die Antwort muss einem strikten Schema entsprechen und wird bei ungültigen oder überlappenden Elementen verworfen. In der Vorschau lassen sich Elemente abwählen, Namen, Rasterwerte und Pflanzen korrigieren. Erst der separate Import legt ausgewählte Elemente transaktional an. Vorhandene Beet- und Wegnamen werden wiederverwendet, Pflanzen-Duplikate übersprungen und nichts gelöscht oder überschrieben. Die Analyse besitzt ein instanz-lokales Rate-Limit von fünf Anfragen pro 15 Minuten.
 
+## Backup & Export
+
+Unter **Mehr → Backup & Export** lässt sich ein versioniertes JSON-Backup (`gartenapp-backup`, Version 1) herunterladen. Es enthält Garten-Einstellungen, Beete und Layouts, Wege, Pflanzen, Erinnerungen, Tagebuch, Ernten, Saatgut und Foto-Metadaten. Base64-Bilddateien, Passwörter, Sitzungen und API-Keys werden nicht exportiert; die Datei kann trotzdem persönliche Garten-, Tagebuch- und Standortdaten enthalten.
+
+Die Wiederherstellung zeigt zuerst eine Vorschau mit neuen und bereits vorhandenen Einträgen. Der Restore läuft transaktional, verwendet vorhandene Beete und Wege anhand eindeutiger Namen wieder, ergänzt fehlende Daten und überspringt Duplikate. Mehrdeutige Namen oder Layout-Kollisionen blockieren den Import. Es wird nichts gelöscht und standardmäßig nichts überschrieben. Garten-Einstellungen werden nur nach ausdrücklicher separater Auswahl übernommen. Foto-Metadaten werden ausgewiesen, die fehlenden Bilddateien jedoch nicht wiederhergestellt. Backup-Dateien sind auf 5 MB begrenzt. Für diese Funktion ist keine zusätzliche Datenbankmigration erforderlich.
+
 ## Gartenkalender, Standort und Wetter
 
 Unter **Kalender** erscheinen empfohlene Aussaat-, Pflanz- und Erntezeiträume aus der Pflanzenbibliothek getrennt von den tatsächlich eingetragenen Pflanz- und Erntedaten. Die Kulturzeiten sind Richtwerte für Mitteleuropa und hängen im Pflanzenformular am gewählten Pflanzjahr. Eine Übernahme in die Erntefelder erfolgt nur nach einem ausdrücklichen Klick. Erinnerungen werden einzeln ausgewählt und transaktional angelegt; vorhandene Titel–Datum–Typ-Kombinationen und Duplikate innerhalb der Auswahl werden übersprungen.

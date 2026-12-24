@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { readBedLayout } from "./bed-layout";
+import {
+  createBackupPreview,
+  gardenBackupSchema,
+  getBackupPlantKey,
+  type ExistingBackupData,
+  type GardenBackup,
+} from "./garden-backup";
+
+function validBackup(): GardenBackup {
+  return gardenBackupSchema.parse({
+    format: "gartenapp-backup",
+    version: 1,
+    exportedAt: "2026-12-24T12:00:00.000Z",
+    garden: {
+      name: "Testgarten",
+      gridCellSizeCm: 25,
+      gardenWidthM: 6,
+      gardenLengthM: 12,
+      locationLabel: null,
+      locationLat: null,
+      locationLon: null,
+    },
+    beds: [{
+      name: "Tomatenbeet",
+      color: "#059669",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 2,
+      layoutHeight: 3,
+      rotation: 0,
+      sunExposure: "sonnig",
+      soilMoisture: "normal",
+      soilType: "lehmig",
+      plants: [{
+        name: "Tomate",
+        emoji: "🍅",
+        planted: "2026-04-01",
+        harvestStart: "2026-07-01",
+        harvestEnd: "2026-09-30",
+        waterNeeds: "hoch",
+        status: "wachsend",
+        sunNeed: "sonnig",
+        spacing: "50 cm",
+        companion: "Basilikum",
+      }],
+    }],
+    paths: [{
+      name: "Hauptweg",
+      surface: "kies",
+      layoutX: 3,
+      layoutY: 0,
+      layoutWidth: 1,
+      layoutHeight: 2,
+    }],
+    reminders: [{ title: "Gießen", date: "2026-06-01", type: "giessen", done: false, priority: "normal" }],
+    journalEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", title: "Wachstum", content: "Neuer Trieb", mood: "zufrieden" }],
+    harvestEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-07-01", quantity: 1.5, notes: "Erste Ernte" }],
+    seeds: [{ name: "Tomate", quantity: 5, expiry: null, location: "Kühlschrank" }],
+    photos: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", note: "Blattwerk", createdAt: "2026-06-02T10:00:00.000Z" }],
+  });
+}
+
+function emptyExisting(): ExistingBackupData {
+  return {
+    garden: {
+      gridCellSizeCm: null,
+      gardenWidthM: null,
+      gardenLengthM: null,
+      locationLabel: null,
+      locationLat: null,
+      locationLon: null,
+    },
+    beds: [],
+    paths: [],
+    reminders: [],
+    journalEntries: [],
+    harvestEntries: [],
+    seeds: [],
+    layouts: [],
+  };
+}
+
+function identicalExisting(backup: GardenBackup): ExistingBackupData {
+  return {
+    garden: {
+      gridCellSizeCm: backup.garden.gridCellSizeCm,
+      gardenWidthM: backup.garden.gardenWidthM ?? null,
+      gardenLengthM: backup.garden.gardenLengthM ?? null,
+      locationLabel: backup.garden.locationLabel,
+      locationLat: backup.garden.locationLat,
+      locationLon: backup.garden.locationLon,
+    },
+    beds: backup.beds.map((bed, bedIndex) => ({
+      id: `bed-${bedIndex}`,
+      name: bed.name,
+      plants: bed.plants.map((plant, plantIndex) => ({ id: `plant-${bedIndex}-${plantIndex}`, name: plant.name, planted: plant.planted })),
+    })),
+    paths: backup.paths.map((path, index) => ({ id: `path-${index}`, name: path.name })),
+    reminders: backup.reminders.map((item) => ({ title: item.title, date: item.date, type: item.type })),
+    journalEntries: backup.journalEntries.map((entry) => ({
+      date: entry.date,
+      title: entry.title,
+      content: entry.content,
+      plantKey: getBackupPlantKey(backup, entry.plant),
+    })),
+    harvestEntries: backup.harvestEntries.map((entry) => ({
+      date: entry.date,
+      quantity: entry.quantity,
+      notes: entry.notes,
+      plantKey: getBackupPlantKey(backup, entry.plant),
+    })),
+    seeds: backup.seeds.map((seed) => ({ name: seed.name, expiry: seed.expiry ?? null, location: seed.location ?? null })),
+    layouts: [...backup.beds, ...backup.paths].flatMap((item) => {
+      const layout = readBedLayout(item);
+      return layout ? [layout] : [];
+    }),
+  };
+}
+
+describe("garden backup schema", () => {
+  it("akzeptiert ein vollständiges Backup und entfernt Bilddaten", () => {
+    const backup = validBackup() as GardenBackup & { photos: Array<Record<string, unknown>> };
+    backup.photos[0].url = "data:image/png;base64,geheim";
+    const parsed = gardenBackupSchema.parse(backup);
+
+    expect(parsed.format).toBe("gartenapp-backup");
+    expect(parsed.photos[0]).not.toHaveProperty("url");
+    expect(JSON.stringify(parsed)).not.toContain("data:image");
+  });
+
+  it("lehnt doppelte Namen und ungültige Pflanzenreferenzen ab", () => {
+    const duplicate = validBackup();
+    duplicate.beds.push(duplicate.beds[0]);
+    expect(gardenBackupSchema.safeParse(duplicate).success).toBe(false);
+
+    const invalidRef = validBackup();
+    invalidRef.harvestEntries[0].plant = { bed: 9, plant: 9 };
+    expect(gardenBackupSchema.safeParse(invalidRef).success).toBe(false);
+  });
+});
+
+describe("backup preview", () => {
+  it("plant alle fehlenden Einträge in einen leeren Garten", () => {
+    const preview = createBackupPreview(validBackup(), emptyExisting(), 24);
+
+    expect(preview.insert).toEqual({ beds: 1, paths: 1, plants: 1, reminders: 1, journalEntries: 1, harvestEntries: 1, seeds: 1, photos: 0 });
+    expect(preview.duplicates.photos).toBe(1);
+    expect(preview.photosSkipped).toBe(1);
+    expect(preview.collisions).toEqual([]);
+    expect(preview.settingsChanged).toBe(true);
+  });
+
+  it("erkennt einen identischen Bestand als vollständig doppelt", () => {
+    const backup = validBackup();
+    const preview = createBackupPreview(backup, identicalExisting(backup), 24);
+
+    expect(preview.insert).toEqual({ beds: 0, paths: 0, plants: 0, reminders: 0, journalEntries: 0, harvestEntries: 0, seeds: 0, photos: 0 });
+    expect(preview.duplicates).toEqual({ beds: 1, paths: 1, plants: 1, reminders: 1, journalEntries: 1, harvestEntries: 1, seeds: 1, photos: 1 });
+    expect(preview.settingsChanged).toBe(false);
+    expect(preview.collisions).toEqual([]);
+  });
+
+  it("meldet Layout-Kollisionen und mehrdeutige Namen", () => {
+    const backup = validBackup();
+    const collision = emptyExisting();
+    collision.layouts = [readBedLayout(backup.beds[0])!];
+    expect(createBackupPreview(backup, collision, 24).collisions.length).toBeGreaterThan(0);
+
+    const ambiguous = emptyExisting();
+    ambiguous.beds = [
+      { id: "one", name: "Tomatenbeet", plants: [] },
+      { id: "two", name: "tomatenbeet", plants: [] },
+    ];
+    expect(createBackupPreview(backup, ambiguous, 24).ambiguousNames).toEqual(["Tomatenbeet"]);
+
+    const ambiguousPlants = identicalExisting(backup);
+    ambiguousPlants.beds[0].plants.push({ id: "duplicate", name: "Tomate", planted: "2026-04-01" });
+    expect(createBackupPreview(backup, ambiguousPlants, 24).ambiguousNames).toContain("Tomatenbeet / Tomate (2026-04-01)");
+  });
+
+  it("berücksichtigt die Ziel-Zeilengrenze", () => {
+    const preview = createBackupPreview(validBackup(), emptyExisting(), 2);
+    expect(preview.collisions.join(" ")).toContain("2 Zeilen");
+  });
+
+  it("unterscheidet Tagebucheinträge mit gleichem Titel aber unterschiedlichem Inhalt", () => {
+    const backup = validBackup();
+    const existing = identicalExisting(backup);
+    const different = validBackup();
+    different.journalEntries[0].content = "Ein anderer Beobachtungstext";
+
+    const preview = createBackupPreview(different, existing, 24);
+    expect(preview.insert.journalEntries).toBe(1);
+    expect(preview.duplicates.journalEntries).toBe(0);
+  });
+});

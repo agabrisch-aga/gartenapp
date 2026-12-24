@@ -1,0 +1,269 @@
+import { and, eq } from "drizzle-orm";
+import {
+  beds,
+  gardens,
+  gardenPaths,
+  harvestEntries,
+  journalEntries,
+  plants,
+  reminders,
+  seeds,
+} from "../db/schema";
+import type { AuthContext } from "./auth";
+import type { getDb } from "./db";
+import { readBedLayout } from "./bed-layout";
+import {
+  createBackupPreview,
+  createHarvestKey,
+  createJournalKey,
+  createPlantKey,
+  createReminderKey,
+  createSeedKey,
+  getBackupPlantKey,
+  type BackupCounts,
+  type BackupPreview,
+  type GardenBackup,
+} from "./garden-backup";
+import { readBackupSnapshot } from "./garden-backup-server";
+import { getGardenGrid } from "./garden-grid";
+import { getGardenLayoutRowsError } from "./validations";
+import { normalizeGardenPlanText } from "./garden-plan";
+
+type GardenDb = Pick<ReturnType<typeof getDb>, "query" | "select" | "insert" | "update">;
+
+export class BackupRequestError extends Error {
+  constructor(message: string, public status = 400) {
+    super(message);
+  }
+}
+
+function emptyCounts(): BackupCounts {
+  return { beds: 0, paths: 0, plants: 0, reminders: 0, journalEntries: 0, harvestEntries: 0, seeds: 0, photos: 0 };
+}
+
+function assertRestorable(preview: BackupPreview) {
+  if (preview.ambiguousNames.length > 0) {
+    throw new BackupRequestError(`Mehrdeutige vorhandene Namen: ${preview.ambiguousNames.join(", ")}`, 409);
+  }
+  if (preview.collisions.length > 0) {
+    throw new BackupRequestError(preview.collisions.slice(0, 5).join(" "), 409);
+  }
+}
+
+export async function readSnapshot(db: GardenDb, auth: AuthContext, gridRows: number) {
+  try {
+    return await readBackupSnapshot(db, auth.garden, gridRows);
+  } catch (error) {
+    throw new BackupRequestError(error instanceof Error ? error.message : "Der vorhandene Garten konnte nicht gelesen werden.", 409);
+  }
+}
+
+export async function restoreBackup(
+  db: GardenDb,
+  auth: AuthContext,
+  backup: GardenBackup,
+  applySettings: boolean,
+) {
+  const targetGrid = applySettings ? getGardenGrid(backup.garden) : auth.garden;
+  const snapshot = await readSnapshot(db, auth, targetGrid.gridRows);
+  const preview = createBackupPreview(backup, snapshot.existing, targetGrid.gridRows);
+  assertRestorable(preview);
+
+  if (applySettings) {
+    for (const item of [...snapshot.bedRows, ...snapshot.pathRows]) {
+      const layout = readBedLayout(item);
+      if (layout && getGardenLayoutRowsError(layout, targetGrid.gridRows)) {
+        throw new BackupRequestError("Die Backup-Einstellungen passen nicht zu allen vorhandenen Beeten und Wegen.", 409);
+      }
+    }
+  }
+
+  const inserted = emptyCounts();
+  const skipped = emptyCounts();
+  const gardenId = auth.garden.id;
+  const bedIdsByName = new Map(snapshot.bedRows.map((bed) => [normalizeGardenPlanText(bed.name), bed.id]));
+  const pathIdsByName = new Map(snapshot.pathRows.map((path) => [normalizeGardenPlanText(path.name), path.id]));
+  const bedIds = new Map<number, string>();
+  const plantIds = new Map<string, string>();
+  const plantIdsByKey = new Map<string, string>();
+  const plantKeysByBed = new Map<string, Set<string>>();
+  for (const bed of snapshot.bedRows) {
+    const keys = new Set<string>();
+    for (const plant of bed.plants) {
+      const key = createPlantKey(bed.name, plant.name, plant.planted);
+      keys.add(key);
+      plantIdsByKey.set(key, plant.id);
+    }
+    plantKeysByBed.set(bed.id, keys);
+  }
+
+  for (const [index, bed] of backup.beds.entries()) {
+    const normalized = normalizeGardenPlanText(bed.name);
+    const existingId = bedIdsByName.get(normalized);
+    if (existingId) {
+      bedIds.set(index, existingId);
+      skipped.beds += 1;
+      continue;
+    }
+    const [created] = await db.insert(beds).values({
+      gardenId,
+      name: bed.name,
+      color: bed.color,
+      layoutX: bed.layoutX,
+      layoutY: bed.layoutY,
+      layoutWidth: bed.layoutWidth,
+      layoutHeight: bed.layoutHeight,
+      rotation: bed.rotation,
+      sunExposure: bed.sunExposure,
+      soilMoisture: bed.soilMoisture,
+      soilType: bed.soilType,
+    }).returning({ id: beds.id });
+    if (!created) {
+      throw new Error("Beet konnte nicht wiederhergestellt werden.");
+    }
+    bedIds.set(index, created.id);
+    bedIdsByName.set(normalized, created.id);
+    plantKeysByBed.set(created.id, new Set());
+    inserted.beds += 1;
+  }
+
+  for (const path of backup.paths) {
+    const normalized = normalizeGardenPlanText(path.name);
+    if (pathIdsByName.has(normalized)) {
+      skipped.paths += 1;
+      continue;
+    }
+    await db.insert(gardenPaths).values({ ...path, gardenId });
+    pathIdsByName.set(normalized, "created");
+    inserted.paths += 1;
+  }
+
+  for (const [bedIndex, bed] of backup.beds.entries()) {
+    const bedId = bedIds.get(bedIndex);
+    if (!bedId) {
+      throw new Error("Eine Beetreferenz konnte nicht aufgelöst werden.");
+    }
+    const keys = plantKeysByBed.get(bedId) ?? new Set<string>();
+    plantKeysByBed.set(bedId, keys);
+    for (const [plantIndex, plant] of bed.plants.entries()) {
+      const key = createPlantKey(bed.name, plant.name, plant.planted);
+      const refKey = `${bedIndex}:${plantIndex}`;
+      if (keys.has(key)) {
+        skipped.plants += 1;
+        const existingPlantId = plantIdsByKey.get(key);
+        if (existingPlantId) {
+          plantIds.set(refKey, existingPlantId);
+        }
+        continue;
+      }
+      const [created] = await db.insert(plants).values({
+        gardenId,
+        bedId,
+        name: plant.name,
+        emoji: plant.emoji,
+        planted: plant.planted,
+        harvestStart: plant.harvestStart ?? null,
+        harvestEnd: plant.harvestEnd ?? null,
+        waterNeeds: plant.waterNeeds,
+        status: plant.status,
+        sunNeed: plant.sunNeed ?? null,
+        spacing: plant.spacing ?? null,
+        companion: plant.companion ?? null,
+      }).returning({ id: plants.id });
+      if (!created) {
+        throw new Error("Pflanze konnte nicht wiederhergestellt werden.");
+      }
+      plantIds.set(refKey, created.id);
+      plantIdsByKey.set(key, created.id);
+      keys.add(key);
+      inserted.plants += 1;
+    }
+  }
+
+  const reminderKeys = new Set(snapshot.reminderRows.map((item) => createReminderKey(item.title, item.date, item.type)));
+  for (const reminder of backup.reminders) {
+    const key = createReminderKey(reminder.title, reminder.date, reminder.type);
+    if (reminderKeys.has(key)) {
+      skipped.reminders += 1;
+      continue;
+    }
+    await db.insert(reminders).values({ ...reminder, gardenId });
+    reminderKeys.add(key);
+    inserted.reminders += 1;
+  }
+
+  const seedKeys = new Set(snapshot.seedRows.map((item) => createSeedKey(item.name, item.expiry, item.location)));
+  for (const seed of backup.seeds) {
+    const key = createSeedKey(seed.name, seed.expiry ?? null, seed.location ?? null);
+    if (seedKeys.has(key)) {
+      skipped.seeds += 1;
+      continue;
+    }
+    await db.insert(seeds).values({ ...seed, gardenId });
+    seedKeys.add(key);
+    inserted.seeds += 1;
+  }
+
+  const journalKeys = new Set(snapshot.existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content)));
+  for (const entry of backup.journalEntries) {
+    const plantKey = getBackupPlantKey(backup, entry.plant);
+    const key = createJournalKey(entry.date, entry.title, plantKey, entry.content);
+    if (journalKeys.has(key)) {
+      skipped.journalEntries += 1;
+      continue;
+    }
+    const plantId = entry.plant ? plantIds.get(`${entry.plant.bed}:${entry.plant.plant}`) : null;
+    if (entry.plant && !plantId) {
+      throw new Error("Eine Tagebuch-Pflanzenreferenz konnte nicht aufgelöst werden.");
+    }
+    await db.insert(journalEntries).values({
+      gardenId,
+      plantId,
+      date: entry.date,
+      title: entry.title,
+      content: entry.content,
+      mood: entry.mood,
+    });
+    journalKeys.add(key);
+    inserted.journalEntries += 1;
+  }
+
+  const harvestKeys = new Set(snapshot.existing.harvestEntries.map((item) => createHarvestKey(item.date, item.plantKey, item.quantity, item.notes)));
+  for (const entry of backup.harvestEntries) {
+    const plantKey = getBackupPlantKey(backup, entry.plant);
+    const key = createHarvestKey(entry.date, plantKey, entry.quantity, entry.notes ?? null);
+    if (harvestKeys.has(key)) {
+      skipped.harvestEntries += 1;
+      continue;
+    }
+    const plantId = plantIds.get(`${entry.plant.bed}:${entry.plant.plant}`);
+    if (!plantId) {
+      throw new Error("Eine Ernte-Pflanzenreferenz konnte nicht aufgelöst werden.");
+    }
+    await db.insert(harvestEntries).values({
+      gardenId,
+      plantId,
+      date: entry.date,
+      quantity: entry.quantity,
+      notes: entry.notes ?? null,
+    });
+    harvestKeys.add(key);
+    inserted.harvestEntries += 1;
+  }
+
+  skipped.photos = backup.photos.length;
+  if (applySettings) {
+    await db.update(gardens).set({
+      gridCellSizeCm: backup.garden.gridCellSizeCm,
+      gardenWidthM: backup.garden.gardenWidthM ?? null,
+      gardenLengthM: backup.garden.gardenLengthM ?? null,
+      locationLabel: backup.garden.locationLabel,
+      locationLat: backup.garden.locationLat,
+      locationLon: backup.garden.locationLon,
+      updatedAt: new Date().toISOString(),
+    }).where(and(eq(gardens.id, gardenId), eq(gardens.ownerId, auth.user.id)));
+  }
+
+  return { inserted, skippedDuplicates: skipped, skippedPhotos: backup.photos.length, settingsApplied: applySettings };
+}
+

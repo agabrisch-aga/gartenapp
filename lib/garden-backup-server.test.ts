@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import type { AuthContext } from "./auth";
+import { getGardenGrid } from "./garden-grid";
+import { buildGardenBackup } from "./garden-backup-server";
+import type { BedWithPlants, GardenPath, HarvestEntry, JournalEntry, Photo, Reminder, Seed } from "@/types";
+
+const timestamp = "2026-01-01T00:00:00.000Z";
+const garden: AuthContext["garden"] = {
+  id: "garden-1",
+  name: "Testgarten",
+  ...getGardenGrid({ gridCellSizeCm: 25, gardenWidthM: 6, gardenLengthM: 12 }),
+  locationLabel: null,
+  locationLat: null,
+  locationLon: null,
+};
+
+const plant = {
+  id: "plant-1",
+  gardenId: "garden-1",
+  name: "Tomate",
+  emoji: "🍅",
+  bedId: "bed-1",
+  planted: "2026-04-01",
+  harvestStart: null,
+  harvestEnd: null,
+  waterNeeds: "hoch",
+  status: "wachsend",
+  sunNeed: null,
+  spacing: null,
+  companion: null,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+} as BedWithPlants["plants"][number];
+
+const bed = {
+  id: "bed-1",
+  gardenId: "garden-1",
+  name: "Tomatenbeet",
+  color: "#059669",
+  layoutX: 0,
+  layoutY: 0,
+  layoutWidth: 2,
+  layoutHeight: 3,
+  rotation: 0,
+  sunExposure: null,
+  soilMoisture: null,
+  soilType: null,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  plants: [plant],
+} as BedWithPlants;
+
+describe("buildGardenBackup", () => {
+  it("erhält manuelle Maße und Referenzen und lässt Bilddaten weg", () => {
+    const path = { id: "path-1", gardenId: "garden-1", name: "Weg", surface: "kies", layoutX: 3, layoutY: 0, layoutWidth: 1, layoutHeight: 2, createdAt: timestamp, updatedAt: timestamp } as GardenPath;
+    const reminder = { id: "reminder-1", gardenId: "garden-1", title: "Gießen", date: "2026-06-01", type: "giessen", done: false, priority: "normal", createdAt: timestamp } as Reminder;
+    const journal = { id: "journal-1", gardenId: "garden-1", plantId: "plant-1", date: "2026-06-02", title: "Wachstum", content: "Neuer Trieb", mood: null, createdAt: timestamp, updatedAt: timestamp } as JournalEntry;
+    const harvest = { id: "harvest-1", gardenId: "garden-1", plantId: "plant-1", date: "2026-07-01", quantity: 1.5, notes: null, createdAt: timestamp, updatedAt: timestamp } as HarvestEntry;
+    const seed = { id: "seed-1", gardenId: "garden-1", name: "Tomate", quantity: 5, expiry: null, location: null, createdAt: timestamp, updatedAt: timestamp } as Seed;
+    const photo = { id: "photo-1", gardenId: "garden-1", plantId: "plant-1", url: "data:image/png;base64,geheim", date: "2026-06-02", note: "Blatt", createdAt: timestamp, updatedAt: timestamp } as Photo;
+
+    const backup = buildGardenBackup({
+      garden,
+      beds: [bed],
+      paths: [path],
+      reminders: [reminder],
+      journalEntries: [journal],
+      harvestEntries: [harvest],
+      seeds: [seed],
+      photos: [photo],
+      exportedAt: "2026-12-24T12:00:00.000Z",
+    });
+
+    expect(backup.garden.gridCellSizeCm).toBe(25);
+    expect(backup.garden.gardenWidthM).toBe(6);
+    expect(backup.journalEntries[0].plant).toEqual({ bed: 0, plant: 0 });
+    expect(backup.harvestEntries[0].plant).toEqual({ bed: 0, plant: 0 });
+    expect(backup.photos[0]).not.toHaveProperty("url");
+    expect(JSON.stringify(backup)).not.toContain("data:image");
+    expect(JSON.stringify(backup)).not.toContain("geheim");
+  });
+});
