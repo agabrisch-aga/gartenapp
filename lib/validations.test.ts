@@ -48,7 +48,7 @@ describe("bedInputSchema", () => {
   it("validiert die belegte Fläche gedrehter Beete", () => {
     expect(bedInputSchema.safeParse({
       name: "Beet",
-      layoutX: 10,
+      layoutX: 98,
       layoutY: 0,
       layoutWidth: 4,
       layoutHeight: 2,
@@ -56,7 +56,7 @@ describe("bedInputSchema", () => {
     }).success).toBe(true);
     expect(bedInputSchema.safeParse({
       name: "Beet",
-      layoutX: 11,
+      layoutX: 99,
       layoutY: 0,
       layoutWidth: 4,
       layoutHeight: 2,
@@ -65,7 +65,7 @@ describe("bedInputSchema", () => {
     expect(bedInputSchema.safeParse({
       name: "Beet",
       layoutX: 0,
-      layoutY: 98,
+      layoutY: 798,
       layoutWidth: 4,
       layoutHeight: 2,
       rotation: 90,
@@ -82,7 +82,7 @@ describe("bedInputSchema", () => {
     expect(bedInputSchema.safeParse({ name: "Beet", layoutX: 1 }).success).toBe(false);
     expect(bedInputSchema.safeParse({
       name: "Beet",
-      layoutX: 10,
+      layoutX: 98,
       layoutY: 0,
       layoutWidth: 4,
       layoutHeight: 2,
@@ -106,8 +106,8 @@ describe("bedInputSchema", () => {
 });
 
 describe("freie Beetgrößen", () => {
-  it("akzeptiert 2×3, 1×1 und 12×100", () => {
-    for (const [layoutWidth, layoutHeight] of [[2, 3], [1, 1], [12, 100]]) {
+  it("akzeptiert 2×3, 1×1 und 100×800", () => {
+    for (const [layoutWidth, layoutHeight] of [[2, 3], [1, 1], [100, 800]]) {
       expect(bedInputSchema.safeParse({
         name: "Flexibles Beet",
         layoutX: 0,
@@ -118,7 +118,7 @@ describe("freie Beetgrößen", () => {
     }
   });
 
-  it("lehnt Breiten unter 1 und Höhen über 100 ab", () => {
+  it("lehnt Breiten unter 1 sowie Größen über 100 × 800 ab", () => {
     expect(bedInputSchema.safeParse({
       name: "Zu schmal",
       layoutX: 0,
@@ -127,11 +127,18 @@ describe("freie Beetgrößen", () => {
       layoutHeight: 3,
     }).success).toBe(false);
     expect(bedInputSchema.safeParse({
+      name: "Zu breit",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 101,
+      layoutHeight: 2,
+    }).success).toBe(false);
+    expect(bedInputSchema.safeParse({
       name: "Zu hoch",
       layoutX: 0,
       layoutY: 0,
       layoutWidth: 2,
-      layoutHeight: 101,
+      layoutHeight: 801,
     }).success).toBe(false);
   });
 
@@ -141,14 +148,14 @@ describe("freie Beetgrößen", () => {
       layoutX: 0,
       layoutY: 0,
       layoutWidth: 2,
-      layoutHeight: 100,
+      layoutHeight: 800,
       rotation: 90,
     }).success).toBe(false);
     expect(bedInputSchema.safeParse({
       name: "Passende Drehung",
       layoutX: 0,
       layoutY: 0,
-      layoutWidth: 12,
+      layoutWidth: 100,
       layoutHeight: 2,
       rotation: 90,
     }).success).toBe(true);
@@ -193,14 +200,14 @@ describe("pathInputSchema und gardenSettingsSchema", () => {
     expect(pathInputSchema.safeParse({ name: "Weg", surface: "kies", layoutX: null }).success).toBe(false);
   });
 
-  it("behält die maximale Weghöhe von 12 Feldern", () => {
+  it("begrenzt die Weghöhe auf 800 Felder", () => {
     expect(pathInputSchema.safeParse({
       name: "Weg",
       surface: "kies",
       layoutX: 0,
       layoutY: 0,
       layoutWidth: 1,
-      layoutHeight: 12,
+      layoutHeight: 800,
     }).success).toBe(true);
     expect(pathInputSchema.safeParse({
       name: "Weg",
@@ -208,24 +215,26 @@ describe("pathInputSchema und gardenSettingsSchema", () => {
       layoutX: 0,
       layoutY: 0,
       layoutWidth: 1,
-      layoutHeight: 13,
+      layoutHeight: 801,
     }).success).toBe(false);
   });
 
-  it("validiert den optionalen Rastermaßstab", () => {
-    expect(gardenSettingsSchema.parse({ gridCellSizeCm: null })).toEqual({ gridCellSizeCm: null });
+  it("erzwingt den festen Rastermaßstab von 25 cm", () => {
+    expect(gardenSettingsSchema.parse({ gridCellSizeCm: null })).toEqual({ gridCellSizeCm: 25 });
+    expect(gardenSettingsSchema.parse({})).toEqual({ gridCellSizeCm: 25 });
     expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 25 }).success).toBe(true);
+    expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 50 }).success).toBe(false);
     expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 4 }).success).toBe(false);
     expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 201 }).success).toBe(false);
   });
 });
 
-describe("Gartenmaße und variable Rasterzeilen", () => {
-  it("akzeptiert Metermaße mit quadratischen Feldern und Rundung", () => {
+describe("Gartenmaße und variable Rasterdimensionen", () => {
+  it("akzeptiert Metermaße mit festen quadratischen Feldern und Rundung", () => {
     expect(gardenSettingsSchema.safeParse({
       gridCellSizeCm: 25,
-      gardenWidthM: 6,
-      gardenLengthM: 12,
+      gardenWidthM: 12.5,
+      gardenLengthM: 10,
     }).success).toBe(true);
     expect(gardenSettingsSchema.safeParse({
       gridCellSizeCm: null,
@@ -242,36 +251,42 @@ describe("Gartenmaße und variable Rasterzeilen", () => {
     }).success).toBe(false);
     expect(gardenSettingsSchema.safeParse({
       gridCellSizeCm: null,
-      gardenWidthM: 0.5,
+      gardenWidthM: 25.13,
       gardenLengthM: 7,
     }).success).toBe(false);
     expect(gardenSettingsSchema.safeParse({
       gridCellSizeCm: null,
       gardenWidthM: 6,
-      gardenLengthM: 1000,
+      gardenLengthM: 200.13,
     }).success).toBe(false);
   });
 
-  it("prüft vorhandene Layouts gegen die abgeleitete Zeilenzahl", () => {
+  it("prüft vorhandene Layouts gegen die abgeleitete Zeilen- und Spaltenzahl", () => {
     expect(getGardenLayoutRowsError({
-      layoutX: 0,
-      layoutY: 21,
+      layoutX: 48,
+      layoutY: 37,
       layoutWidth: 2,
       layoutHeight: 3,
-    }, 24)).toBeNull();
+    }, 40, 50)).toBeNull();
     expect(getGardenLayoutRowsError({
-      layoutX: 0,
-      layoutY: 22,
+      layoutX: 49,
+      layoutY: 0,
       layoutWidth: 2,
       layoutHeight: 3,
-    }, 24)).toContain("24 Zeilen");
+    }, 40, 50)).toContain("50 Spalten");
     expect(getGardenLayoutRowsError({
       layoutX: 0,
-      layoutY: 22,
+      layoutY: 38,
+      layoutWidth: 2,
+      layoutHeight: 3,
+    }, 40, 50)).toContain("40 Zeilen");
+    expect(getGardenLayoutRowsError({
+      layoutX: 0,
+      layoutY: 38,
       layoutWidth: 3,
       layoutHeight: 2,
       rotation: 90,
-    }, 24)).toContain("24 Zeilen");
+    }, 40, 50)).toContain("40 Zeilen");
   });
 });
 
@@ -283,7 +298,7 @@ describe("garden plan editor APIs", () => {
     expect(gardenLayoutsRequestSchema.safeParse({ layouts: [assignment] }).success).toBe(true);
     expect(gardenLayoutsRequestSchema.safeParse({ layouts: [assignment, assignment] }).success).toBe(false);
     expect(gardenLayoutsRequestSchema.safeParse({
-      layouts: [{ ...assignment, layout: { ...layout, layoutX: 11 } }],
+      layouts: [{ ...assignment, layout: { ...layout, layoutX: 99 } }],
     }).success).toBe(false);
   });
 

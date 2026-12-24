@@ -3,6 +3,7 @@ import { beds, gardenPaths } from "@/db/schema";
 import {
   BED_DEFAULT_HEIGHT,
   BED_DEFAULT_WIDTH,
+  BED_GRID_COLUMNS,
   BED_GRID_MAX_ROWS,
   getLayoutEntries,
   rectanglesOverlap,
@@ -41,9 +42,10 @@ export async function hasGardenLayoutConflict(
   candidate: BedLayout,
   exclude?: { elementType: GardenElementType; id: string },
   gridRows = BED_GRID_MAX_ROWS,
+  gridColumns = BED_GRID_COLUMNS,
 ) {
   const items = (await getGardenLayoutItems(gardenId)).filter((item) => (
     item.id !== exclude?.id || item.elementType !== exclude.elementType
   ));
-  return getLayoutEntries(items, gridRows).some((entry) => rectanglesOverlap(entry.layout, candidate));
+  return getLayoutEntries(items, gridRows, gridColumns).some((entry) => rectanglesOverlap(entry.layout, candidate));
 }

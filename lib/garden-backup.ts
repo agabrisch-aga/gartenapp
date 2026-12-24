@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  BED_GRID_COLUMNS,
   readBedLayout,
   rectanglesOverlap,
   type BedLayout,
@@ -12,11 +13,13 @@ import {
 } from "./garden-plan";
 import {
   bedInputSchema,
+  gardenBackupSettingsSchema,
   gardenLocationSchema,
-  gardenSettingsSchema,
   getGardenLayoutRowsError,
   pathInputSchema,
 } from "./validations";
+import { GRID_CELL_SIZE_CM } from "./garden-grid";
+import { convertLegacyGardenLayouts } from "./grid-conversion";
 
 const backupDateSchema = z
   .string()
@@ -27,7 +30,7 @@ const backupDateSchema = z
   }, "Datum muss ein reales Kalenderdatum sein.");
 
 const backupGardenSchema = z.intersection(
-  z.intersection(gardenSettingsSchema, gardenLocationSchema),
+  z.intersection(gardenBackupSettingsSchema, gardenLocationSchema),
   z.object({ name: z.string().trim().min(1).max(100) }),
 );
 
@@ -114,6 +117,25 @@ export const gardenBackupSchema = z.object({
 });
 
 export type GardenBackup = z.infer<typeof gardenBackupSchema>;
+
+export function normalizeGardenBackup(backup: GardenBackup): GardenBackup {
+  if (backup.garden.gridColumns !== undefined && backup.garden.gridRows !== undefined) {
+    return backup;
+  }
+  const converted = convertLegacyGardenLayouts(backup.beds, backup.paths, backup.garden);
+  return gardenBackupSchema.parse({
+    ...backup,
+    garden: {
+      ...backup.garden,
+      gridCellSizeCm: GRID_CELL_SIZE_CM,
+      gridColumns: converted.gridColumns,
+      gridRows: converted.gridRows,
+    },
+    beds: converted.beds,
+    paths: converted.paths,
+  });
+}
+
 export type BackupPlantRef = z.infer<typeof plantRefSchema>;
 
 export type BackupCounts = {
@@ -130,6 +152,8 @@ export type BackupCounts = {
 export type ExistingBackupData = {
   garden: {
     gridCellSizeCm: number | null;
+    gridColumns?: number;
+    gridRows?: number;
     gardenWidthM: number | null;
     gardenLengthM: number | null;
     locationLabel: string | null;
@@ -198,7 +222,9 @@ export function createBackupPreview(
   backup: GardenBackup,
   existing: ExistingBackupData,
   targetGridRows: number,
+  targetGridColumns = BED_GRID_COLUMNS,
 ): BackupPreview {
+  backup = normalizeGardenBackup(backup);
   const insert = emptyCounts();
   const duplicates = emptyCounts();
   const collisions = new Set<string>();
@@ -220,7 +246,7 @@ export function createBackupPreview(
     if (!layout) {
       return;
     }
-    const rowsError = getGardenLayoutRowsError(layout, targetGridRows);
+    const rowsError = getGardenLayoutRowsError(layout, targetGridRows, targetGridColumns);
     if (rowsError) {
       collisions.add(`${label}: ${rowsError}`);
       return;
@@ -343,6 +369,8 @@ export function createBackupPreview(
   duplicates.photos = backup.photos.length;
   const settingsChanged = JSON.stringify({
     gridCellSizeCm: existing.garden.gridCellSizeCm,
+    gridColumns: existing.garden.gridColumns ?? null,
+    gridRows: existing.garden.gridRows ?? null,
     gardenWidthM: existing.garden.gardenWidthM,
     gardenLengthM: existing.garden.gardenLengthM,
     locationLabel: existing.garden.locationLabel,
@@ -350,6 +378,8 @@ export function createBackupPreview(
     locationLon: existing.garden.locationLon,
   }) !== JSON.stringify({
     gridCellSizeCm: backup.garden.gridCellSizeCm,
+    gridColumns: backup.garden.gridColumns ?? null,
+    gridRows: backup.garden.gridRows ?? null,
     gardenWidthM: backup.garden.gardenWidthM ?? null,
     gardenLengthM: backup.garden.gardenLengthM ?? null,
     locationLabel: backup.garden.locationLabel,

@@ -32,11 +32,11 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const data = bedInputSchema.parse(await request.json());
-    const rowsError = getGardenLayoutRowsError(data, auth.garden.gridRows);
+    const rowsError = getGardenLayoutRowsError(data, auth.garden.gridRows, auth.garden.gridColumns);
     if (rowsError) {
       return NextResponse.json({ error: rowsError }, { status: 400 });
     }
-    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, undefined, auth.garden.gridRows)) {
+    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, undefined, auth.garden.gridRows, auth.garden.gridColumns)) {
       return layoutConflictResponse();
     }
     const [bed] = await getDb().insert(beds).values({ ...data, gardenId: auth.garden.id }).returning();
@@ -50,11 +50,11 @@ export async function PUT(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const { id, ...data } = bedUpdateSchema.parse(await request.json());
-    const rowsError = getGardenLayoutRowsError(data, auth.garden.gridRows);
+    const rowsError = getGardenLayoutRowsError(data, auth.garden.gridRows, auth.garden.gridColumns);
     if (rowsError) {
       return NextResponse.json({ error: rowsError }, { status: 400 });
     }
-    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, { elementType: "bed", id }, auth.garden.gridRows)) {
+    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, { elementType: "bed", id }, auth.garden.gridRows, auth.garden.gridColumns)) {
       return layoutConflictResponse();
     }
     const [bed] = await getDb()

@@ -4,6 +4,7 @@ import {
   createBackupPreview,
   gardenBackupSchema,
   getBackupPlantKey,
+  normalizeGardenBackup,
   type ExistingBackupData,
   type GardenBackup,
 } from "./garden-backup";
@@ -16,6 +17,8 @@ function validBackup(): GardenBackup {
     garden: {
       name: "Testgarten",
       gridCellSizeCm: 25,
+      gridColumns: 24,
+      gridRows: 48,
       gardenWidthM: 6,
       gardenLengthM: 12,
       locationLabel: null,
@@ -65,7 +68,9 @@ function validBackup(): GardenBackup {
 function emptyExisting(): ExistingBackupData {
   return {
     garden: {
-      gridCellSizeCm: null,
+      gridCellSizeCm: 25,
+      gridColumns: 12,
+      gridRows: 100,
       gardenWidthM: null,
       gardenLengthM: null,
       locationLabel: null,
@@ -86,6 +91,8 @@ function identicalExisting(backup: GardenBackup): ExistingBackupData {
   return {
     garden: {
       gridCellSizeCm: backup.garden.gridCellSizeCm,
+      gridColumns: backup.garden.gridColumns,
+      gridRows: backup.garden.gridRows,
       gardenWidthM: backup.garden.gardenWidthM ?? null,
       gardenLengthM: backup.garden.gardenLengthM ?? null,
       locationLabel: backup.garden.locationLabel,
@@ -141,9 +148,39 @@ describe("garden backup schema", () => {
   });
 });
 
+describe("backup grid normalization", () => {
+  it("lässt aktuelle Backups unverändert", () => {
+    const backup = validBackup();
+    expect(normalizeGardenBackup(backup)).toBe(backup);
+  });
+
+  it("rechnet legacy Layouts proportional in das 25-cm-Raster um", () => {
+    const legacy = validBackup();
+    delete legacy.garden.gridColumns;
+    delete legacy.garden.gridRows;
+
+    const normalized = normalizeGardenBackup(legacy);
+    expect(normalized.garden).toMatchObject({ gridCellSizeCm: 25, gridColumns: 24, gridRows: 48 });
+    expect(normalized.beds[0]).toMatchObject({ layoutX: 0, layoutY: 0, layoutWidth: 4, layoutHeight: 6 });
+    expect(normalized.paths[0]).toMatchObject({ layoutX: 6, layoutY: 0, layoutWidth: 2, layoutHeight: 4 });
+    expect(normalizeGardenBackup(normalized)).toBe(normalized);
+  });
+
+  it("lehnt positionierte legacy Layouts ohne bekannten alten Maßstab ab", () => {
+    const legacy = validBackup();
+    delete legacy.garden.gridColumns;
+    delete legacy.garden.gridRows;
+    legacy.garden.gridCellSizeCm = null;
+    legacy.garden.gardenWidthM = null;
+    legacy.garden.gardenLengthM = null;
+
+    expect(() => normalizeGardenBackup(legacy)).toThrow("bisherige Zellengröße");
+  });
+});
+
 describe("backup preview", () => {
   it("plant alle fehlenden Einträge in einen leeren Garten", () => {
-    const preview = createBackupPreview(validBackup(), emptyExisting(), 24);
+    const preview = createBackupPreview(validBackup(), emptyExisting(), 48, 24);
 
     expect(preview.insert).toEqual({ beds: 1, paths: 1, plants: 1, reminders: 1, journalEntries: 1, harvestEntries: 1, seeds: 1, photos: 0 });
     expect(preview.duplicates.photos).toBe(1);
@@ -154,7 +191,7 @@ describe("backup preview", () => {
 
   it("erkennt einen identischen Bestand als vollständig doppelt", () => {
     const backup = validBackup();
-    const preview = createBackupPreview(backup, identicalExisting(backup), 24);
+    const preview = createBackupPreview(backup, identicalExisting(backup), 48, 24);
 
     expect(preview.insert).toEqual({ beds: 0, paths: 0, plants: 0, reminders: 0, journalEntries: 0, harvestEntries: 0, seeds: 0, photos: 0 });
     expect(preview.duplicates).toEqual({ beds: 1, paths: 1, plants: 1, reminders: 1, journalEntries: 1, harvestEntries: 1, seeds: 1, photos: 1 });
@@ -166,22 +203,22 @@ describe("backup preview", () => {
     const backup = validBackup();
     const collision = emptyExisting();
     collision.layouts = [readBedLayout(backup.beds[0])!];
-    expect(createBackupPreview(backup, collision, 24).collisions.length).toBeGreaterThan(0);
+    expect(createBackupPreview(backup, collision, 48, 24).collisions.length).toBeGreaterThan(0);
 
     const ambiguous = emptyExisting();
     ambiguous.beds = [
       { id: "one", name: "Tomatenbeet", plants: [] },
       { id: "two", name: "tomatenbeet", plants: [] },
     ];
-    expect(createBackupPreview(backup, ambiguous, 24).ambiguousNames).toEqual(["Tomatenbeet"]);
+    expect(createBackupPreview(backup, ambiguous, 48, 24).ambiguousNames).toEqual(["Tomatenbeet"]);
 
     const ambiguousPlants = identicalExisting(backup);
     ambiguousPlants.beds[0].plants.push({ id: "duplicate", name: "Tomate", planted: "2026-04-01" });
-    expect(createBackupPreview(backup, ambiguousPlants, 24).ambiguousNames).toContain("Tomatenbeet / Tomate (2026-04-01)");
+    expect(createBackupPreview(backup, ambiguousPlants, 48, 24).ambiguousNames).toContain("Tomatenbeet / Tomate (2026-04-01)");
   });
 
   it("berücksichtigt die Ziel-Zeilengrenze", () => {
-    const preview = createBackupPreview(validBackup(), emptyExisting(), 2);
+    const preview = createBackupPreview(validBackup(), emptyExisting(), 2, 24);
     expect(preview.collisions.join(" ")).toContain("2 Zeilen");
   });
 
@@ -191,7 +228,7 @@ describe("backup preview", () => {
     const different = validBackup();
     different.journalEntries[0].content = "Ein anderer Beobachtungstext";
 
-    const preview = createBackupPreview(different, existing, 24);
+    const preview = createBackupPreview(different, existing, 48, 24);
     expect(preview.insert.journalEntries).toBe(1);
     expect(preview.duplicates.journalEntries).toBe(0);
   });

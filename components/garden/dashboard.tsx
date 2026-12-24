@@ -198,6 +198,7 @@ export function Dashboard() {
               preview
               gridCellSizeCm={garden?.gridCellSizeCm}
               gridRows={garden?.gridRows}
+              gridColumns={garden?.gridColumns}
               onSelect={(bedId) => {
                 router.push(`/beete?ansicht=plan&beet=${encodeURIComponent(bedId)}`);
               }}

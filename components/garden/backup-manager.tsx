@@ -25,6 +25,7 @@ type PreviewResponse = {
   exportedAt: string;
   gardenName: string;
   targetGridRows: number;
+  targetGridColumns: number;
 };
 
 type RestoreResult = {
@@ -155,7 +156,7 @@ export function BackupManager() {
           <div className="space-y-5">
             <div className="rounded-[10px] border border-line p-4">
               <h3 className="font-semibold text-forest">Vorschau für „{previewResponse.gardenName}“</h3>
-              <p className="mt-1 text-xs text-muted">Export: {new Date(previewResponse.exportedAt).toLocaleString("de-DE")} · Zielraster: {previewResponse.targetGridRows} Zeilen</p>
+              <p className="mt-1 text-xs text-muted">Export: {new Date(previewResponse.exportedAt).toLocaleString("de-DE")} · Zielraster: {previewResponse.targetGridColumns} × {previewResponse.targetGridRows} Felder</p>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[420px] text-sm">
                   <thead><tr className="border-b border-line text-left text-xs text-muted"><th className="py-2 font-medium">Bereich</th><th className="py-2 font-medium">Neu</th><th className="py-2 font-medium">Vorhanden / übersprungen</th></tr></thead>
@@ -183,7 +184,7 @@ export function BackupManager() {
 
             <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6">
               <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-forest" checked={applySettings} onChange={(event) => setApplySettings(event.target.checked)} disabled={!preview.settingsChanged || busy !== null} />
-              <span><strong>Garten-Einstellungen überschreiben</strong><br /><span className="text-muted">Nur bei ausdrücklicher Auswahl. Maßstab, Metermaße und Standort werden ersetzt; der Gartenname bleibt unverändert. Standard ist aus.</span></span>
+              <span><strong>Garten-Einstellungen überschreiben</strong><br /><span className="text-muted">Nur bei ausdrücklicher Auswahl. Rastergröße, Metermaße und Standort werden ersetzt; der Gartenname bleibt unverändert. Standard ist aus.</span></span>
             </label>
             {!preview.settingsChanged && <p className="-mt-3 text-xs text-muted">Die Garten-Einstellungen entsprechen bereits denen im Backup.</p>}
 

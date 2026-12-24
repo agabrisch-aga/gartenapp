@@ -2,37 +2,55 @@ import { describe, expect, it } from "vitest";
 import { getGardenGrid } from "./garden-grid";
 
 describe("garden grid", () => {
-  it("behält den manuellen Maßstab ohne Gartenmaße", () => {
-    expect(getGardenGrid({ gridCellSizeCm: 25 })).toMatchObject({
+  it("verwendet feste 25-cm-Felder und das gespeicherte Raster ohne Gartenmaße", () => {
+    expect(getGardenGrid({ gridCellSizeCm: null, gridColumns: 50, gridRows: 40 })).toMatchObject({
       gridCellSizeCm: 25,
       manualGridCellSizeCm: 25,
-      gridColumns: 12,
-      gridRows: 100,
+      gridColumns: 50,
+      gridRows: 40,
       isDerived: false,
+      effectiveGardenWidthM: null,
       effectiveGardenLengthM: null,
     });
   });
 
-  it("leitet quadratische Felder und Zeilen aus Metermaßen ab", () => {
-    expect(getGardenGrid({ gridCellSizeCm: 25, gardenWidthM: 6, gardenLengthM: 12 })).toMatchObject({
-      gridCellSizeCm: 50,
+  it("leitet variable Spalten und Zeilen aus Metermaßen ab", () => {
+    expect(getGardenGrid({ gridCellSizeCm: 25, gardenWidthM: 12.5, gardenLengthM: 10 })).toMatchObject({
+      gridCellSizeCm: 25,
       manualGridCellSizeCm: 25,
-      gardenWidthM: 6,
-      gardenLengthM: 12,
-      effectiveGardenWidthM: 6,
-      effectiveGardenLengthM: 12,
-      gridColumns: 12,
-      gridRows: 24,
+      gardenWidthM: 12.5,
+      gardenLengthM: 10,
+      effectiveGardenWidthM: 12.5,
+      effectiveGardenLengthM: 10,
+      gridColumns: 50,
+      gridRows: 40,
       isDerived: true,
     });
   });
 
-  it("rundet die Zeilenzahl und weist die effektive Länge aus", () => {
-    const grid = getGardenGrid({ gridCellSizeCm: null, gardenWidthM: 5, gardenLengthM: 7 });
+  it("rundet auf ganze Felder und weist die effektiven Maße aus", () => {
+    const grid = getGardenGrid({ gridCellSizeCm: null, gardenWidthM: 5.13, gardenLengthM: 7.13 });
 
-    expect(grid.gridCellSizeCm).toBeCloseTo(41.6667, 3);
-    expect(grid.gridRows).toBe(17);
-    expect(grid.effectiveGardenWidthM).toBe(5);
-    expect(grid.effectiveGardenLengthM).toBeCloseTo(7.0833, 3);
+    expect(grid.gridCellSizeCm).toBe(25);
+    expect(grid.gridColumns).toBe(21);
+    expect(grid.gridRows).toBe(29);
+    expect(grid.effectiveGardenWidthM).toBe(5.25);
+    expect(grid.effectiveGardenLengthM).toBe(7.25);
+  });
+
+  it("berücksichtigt gespeicherte Rastermaße und mindestens ein Feld", () => {
+    expect(getGardenGrid({
+      gridCellSizeCm: 25,
+      gardenWidthM: 12.5,
+      gardenLengthM: 10,
+      gridColumns: 50,
+      gridRows: 44,
+    })).toMatchObject({ gridColumns: 50, gridRows: 44, effectiveGardenLengthM: 11 });
+    expect(getGardenGrid({ gridCellSizeCm: 25, gardenWidthM: 0.01, gardenLengthM: 0.01 })).toMatchObject({
+      gridColumns: 1,
+      gridRows: 1,
+      effectiveGardenWidthM: 0.25,
+      effectiveGardenLengthM: 0.25,
+    });
   });
 });

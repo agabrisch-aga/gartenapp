@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findPhotoPlanCollisions,
-  getPhotoPlanRowsError,
+  getPhotoPlanGridError,
   photoPlanImportSchema,
   photoPlanSchema,
   type PhotoPlan,
@@ -54,20 +54,22 @@ describe("garden photo plan", () => {
     expect(findPhotoPlanCollisions(plan)).toEqual([]);
   });
 
-  it("akzeptiert freie Beetgrößen, aber weiterhin höchstens 12 Felder hohe Wege", () => {
+  it("akzeptiert freie Beet- und Weggrößen bis zu den Rastergrenzen", () => {
     const plan = validPlan();
     plan.elements[0].layoutWidth = 2;
     plan.elements[0].layoutHeight = 3;
     expect(photoPlanSchema.safeParse(plan).success).toBe(true);
 
-    plan.elements[0].layoutHeight = 100;
+    plan.elements[0].layoutHeight = 800;
     expect(photoPlanSchema.safeParse(plan).success).toBe(true);
 
-    plan.elements[0].layoutHeight = 101;
+    plan.elements[0].layoutHeight = 801;
     expect(photoPlanSchema.safeParse(plan).success).toBe(false);
 
     const tallPath = validPlan();
-    tallPath.elements[1].layoutHeight = 13;
+    tallPath.elements[1].layoutHeight = 800;
+    expect(photoPlanSchema.safeParse(tallPath).success).toBe(true);
+    tallPath.elements[1].layoutHeight = 801;
     expect(photoPlanSchema.safeParse(tallPath).success).toBe(false);
   });
 
@@ -85,13 +87,18 @@ describe("garden photo plan", () => {
     expect(photoPlanSchema.safeParse(duplicateIds).success).toBe(false);
   });
 
-  it("prüft Foto-Elemente gegen die abgeleitete Gartenlänge", () => {
+  it("prüft Foto-Elemente gegen die abgeleiteten Gartenmaße", () => {
     const plan = validPlan();
     plan.elements[0].layoutY = 23;
     plan.elements[0].layoutHeight = 2;
 
-    expect(getPhotoPlanRowsError(plan, 24)).toContain("24 Zeilen");
-    expect(getPhotoPlanRowsError(plan, 24, new Set(["path-1"]))).toBeNull();
+    expect(getPhotoPlanGridError(plan, 24, 12)).toContain("24 Zeilen");
+    expect(getPhotoPlanGridError(plan, 24, 12, new Set(["path-1"]))).toBeNull();
+
+    plan.elements[0].layoutY = 0;
+    plan.elements[0].layoutX = 10;
+    expect(getPhotoPlanGridError(plan, 24, 12)).toContain("12 Spalten");
+    expect(getPhotoPlanGridError(plan, 24, 50)).toBeNull();
   });
 
   it("erkennt Kollisionen nur in der ausgewählten Teilmenge", () => {
@@ -104,7 +111,7 @@ describe("garden photo plan", () => {
 
   it("lehnt Elemente außerhalb des Rasters ab", () => {
     const plan = validPlan();
-    plan.elements[0].layoutX = 10;
+    plan.elements[0].layoutX = 99;
     expect(photoPlanSchema.safeParse(plan).success).toBe(false);
   });
 });

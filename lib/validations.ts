@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   BED_GRID_COLUMNS,
   BED_GRID_MAX_ROWS,
+  MAX_GRID_COLUMNS,
+  MAX_GRID_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
   PATH_MAX_HEIGHT,
@@ -11,7 +13,7 @@ import {
   isBedLayout,
   type BedLayout,
 } from "./bed-layout";
-import { getGardenGrid } from "./garden-grid";
+import { GRID_CELL_SIZE_CM, getGardenGrid } from "./garden-grid";
 
 export const idSchema = z.string().uuid("Ungültige ID.");
 export const idRequestSchema = z.object({ id: idSchema });
@@ -33,9 +35,9 @@ const bedSchema = z.object(bedShape);
 
 function layoutShape(minimumWidth: number, maximumHeight: number) {
   return {
-    layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1).optional().nullable(),
-    layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1).optional().nullable(),
-    layoutWidth: z.number().int().min(minimumWidth).max(BED_GRID_COLUMNS).optional().nullable(),
+    layoutX: z.number().int().min(0).max(MAX_GRID_COLUMNS - 1).optional().nullable(),
+    layoutY: z.number().int().min(0).max(MAX_GRID_ROWS - 1).optional().nullable(),
+    layoutWidth: z.number().int().min(minimumWidth).max(MAX_GRID_COLUMNS).optional().nullable(),
     layoutHeight: z.number().int().min(1).max(maximumHeight).optional().nullable(),
   };
 }
@@ -73,14 +75,14 @@ function validateBedLayout(data: Partial<Record<keyof BedLayout, number | null>>
 
   const [x, y, width, height] = values as [number, number, number, number];
   const size = getLayoutSize({ layoutX: x, layoutY: y, layoutWidth: width, layoutHeight: height, rotation: data.rotation ?? 0 });
-  if (x + size.width > BED_GRID_COLUMNS) {
+  if (x + size.width > MAX_GRID_COLUMNS) {
     context.addIssue({
       code: "custom",
       message: "Das Element ragt rechts über das Raster hinaus.",
       path: ["layoutWidth"],
     });
   }
-  if (y + size.height > BED_GRID_MAX_ROWS) {
+  if (y + size.height > MAX_GRID_ROWS) {
     context.addIssue({
       code: "custom",
       message: "Das Element ragt unten über das Raster hinaus.",
@@ -116,9 +118,9 @@ export const pathUpdateSchema = z.object({
 
 function requiredLayoutShape(minimumWidth: number, maximumHeight: number) {
   return {
-    layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1),
-    layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1),
-    layoutWidth: z.number().int().min(minimumWidth).max(BED_GRID_COLUMNS),
+    layoutX: z.number().int().min(0).max(MAX_GRID_COLUMNS - 1),
+    layoutY: z.number().int().min(0).max(MAX_GRID_ROWS - 1),
+    layoutWidth: z.number().int().min(minimumWidth).max(MAX_GRID_COLUMNS),
     layoutHeight: z.number().int().min(1).max(maximumHeight),
   };
 }
@@ -159,20 +161,30 @@ export const gardenLayoutsRequestSchema = z.object({
 export function getGardenLayoutRowsError(
   data: Partial<Record<keyof BedLayout, number | null>>,
   gridRows = BED_GRID_MAX_ROWS,
+  gridColumns = BED_GRID_COLUMNS,
 ) {
   if (!isBedLayout(data)) {
     return null;
   }
   const footprint = getLayoutFootprint(data);
+  if (footprint.layoutX + footprint.layoutWidth > gridColumns) {
+    return `Das Element ragt rechts über das Raster mit ${gridColumns} Spalten hinaus.`;
+  }
   return footprint.layoutY + footprint.layoutHeight > gridRows
     ? `Das Element ragt unten über das Raster mit ${gridRows} Zeilen hinaus.`
     : null;
 }
 
-export const gardenSettingsSchema = z.object({
-  gridCellSizeCm: z.number().int().min(5, "Der Maßstab muss mindestens 5 cm betragen.").max(200, "Der Maßstab darf höchstens 200 cm betragen.").nullable(),
+const gardenDimensionShape = {
   gardenWidthM: z.number().finite().positive("Die Gartenbreite muss größer als 0 sein.").nullable().optional(),
   gardenLengthM: z.number().finite().positive("Die Gartenlänge muss größer als 0 sein.").nullable().optional(),
+};
+
+export const gardenSettingsSchema = z.object({
+  gridCellSizeCm: z.number().int().nullable().optional()
+    .refine((value) => value === null || value === undefined || value === GRID_CELL_SIZE_CM, `Der Maßstab ist jetzt fest auf ${GRID_CELL_SIZE_CM} cm eingestellt.`)
+    .transform(() => GRID_CELL_SIZE_CM),
+  ...gardenDimensionShape,
 }).superRefine((data, context) => {
   const gardenWidthM = data.gardenWidthM ?? null;
   const gardenLengthM = data.gardenLengthM ?? null;
@@ -187,20 +199,64 @@ export const gardenSettingsSchema = z.object({
   if (gardenWidthM === null || gardenLengthM === null) {
     return;
   }
-  const grid = getGardenGrid({ gridCellSizeCm: data.gridCellSizeCm, gardenWidthM, gardenLengthM });
-  if (grid.gridCellSizeCm === null || grid.gridCellSizeCm < 5 || grid.gridCellSizeCm > 200) {
+  const grid = getGardenGrid({ gridCellSizeCm: GRID_CELL_SIZE_CM, gardenWidthM, gardenLengthM });
+  if (grid.gridColumns < 1 || grid.gridColumns > MAX_GRID_COLUMNS) {
     context.addIssue({
       code: "custom",
-      message: "Aus der Gartenbreite muss eine Feldgröße zwischen 5 und 200 cm entstehen (0,6 bis 24 m).",
+      message: `Aus der Gartenbreite müssen zwischen 1 und ${MAX_GRID_COLUMNS} Rasterspalten entstehen.`,
       path: ["gardenWidthM"],
     });
   }
-  if (grid.gridRows < 1 || grid.gridRows > 100) {
+  if (grid.gridRows < 1 || grid.gridRows > MAX_GRID_ROWS) {
     context.addIssue({
       code: "custom",
-      message: "Aus Gartenbreite und -länge müssen zwischen 1 und 100 Rasterzeilen entstehen.",
+      message: `Aus der Gartenlänge müssen zwischen 1 und ${MAX_GRID_ROWS} Rasterzeilen entstehen.`,
       path: ["gardenLengthM"],
     });
+  }
+});
+
+export const gardenBackupSettingsSchema = z.object({
+  gridCellSizeCm: z.number().int().min(5).max(200).nullable(),
+  ...gardenDimensionShape,
+  gridColumns: z.number().int().min(1).max(MAX_GRID_COLUMNS).optional(),
+  gridRows: z.number().int().min(1).max(MAX_GRID_ROWS).optional(),
+}).superRefine((data, context) => {
+  const gardenWidthM = data.gardenWidthM ?? null;
+  const gardenLengthM = data.gardenLengthM ?? null;
+  if ((gardenWidthM === null) !== (gardenLengthM === null)) {
+    context.addIssue({
+      code: "custom",
+      message: "Gartenbreite und Gartenlänge müssen gemeinsam angegeben oder entfernt werden.",
+      path: [gardenWidthM === null ? "gardenWidthM" : "gardenLengthM"],
+    });
+    return;
+  }
+  const hasColumns = data.gridColumns !== undefined;
+  const hasRows = data.gridRows !== undefined;
+  if (hasColumns !== hasRows) {
+    context.addIssue({
+      code: "custom",
+      message: "Rasterspalten und -zeilen müssen gemeinsam angegeben werden.",
+      path: ["gridRows"],
+    });
+  }
+  if ((hasColumns || hasRows) && data.gridCellSizeCm !== GRID_CELL_SIZE_CM) {
+    context.addIssue({
+      code: "custom",
+      message: `Ein Backup mit gespeicherten Rastermaßen verwendet ${GRID_CELL_SIZE_CM} cm pro Feld.`,
+      path: ["gridCellSizeCm"],
+    });
+  }
+  if (gardenWidthM !== null && gardenLengthM !== null) {
+    const grid = getGardenGrid({ gridCellSizeCm: GRID_CELL_SIZE_CM, gardenWidthM, gardenLengthM });
+    if (grid.gridColumns > MAX_GRID_COLUMNS || grid.gridRows > MAX_GRID_ROWS) {
+      context.addIssue({
+        code: "custom",
+        message: "Die Gartenmaße überschreiten die maximalen Rasterdimensionen.",
+        path: ["gardenLengthM"],
+      });
+    }
   }
 });
 

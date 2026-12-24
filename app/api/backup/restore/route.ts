@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
-import { createBackupPreview, gardenBackupSchema } from "@/lib/garden-backup";
+import { createBackupPreview, gardenBackupSchema, normalizeGardenBackup, type GardenBackup } from "@/lib/garden-backup";
 import {
   BackupRequestError,
   readSnapshot,
@@ -39,16 +39,23 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const body = restoreRequestSchema.parse(await readRequestJson(request));
-    const targetGrid = body.applySettings ? getGardenGrid(body.backup.garden) : auth.garden;
+    let backup: GardenBackup;
+    try {
+      backup = normalizeGardenBackup(body.backup);
+    } catch (error) {
+      throw new BackupRequestError(error instanceof Error ? error.message : "Das Backup-Raster konnte nicht umgerechnet werden.");
+    }
+    const targetGrid = body.applySettings ? getGardenGrid(backup.garden) : auth.garden;
 
     if (body.action === "preview") {
-      const snapshot = await readSnapshot(getDb(), auth, targetGrid.gridRows);
-      const preview = createBackupPreview(body.backup, snapshot.existing, targetGrid.gridRows);
+      const snapshot = await readSnapshot(getDb(), auth, targetGrid.gridRows, targetGrid.gridColumns);
+      const preview = createBackupPreview(backup, snapshot.existing, targetGrid.gridRows, targetGrid.gridColumns);
       return NextResponse.json({
         preview,
-        exportedAt: body.backup.exportedAt,
-        gardenName: body.backup.garden.name,
+        exportedAt: backup.exportedAt,
+        gardenName: backup.garden.name,
         targetGridRows: targetGrid.gridRows,
+        targetGridColumns: targetGrid.gridColumns,
       });
     }
 
@@ -57,7 +64,7 @@ export async function POST(request: NextRequest) {
     }
     const result = await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
-      return restoreBackup(tx, auth, body.backup, body.applySettings);
+      return restoreBackup(tx, auth, backup, body.applySettings);
     });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {

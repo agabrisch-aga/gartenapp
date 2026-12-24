@@ -6,7 +6,7 @@ import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { BED_GRID_MAX_ROWS, findAvailableBedLayout, PATH_MAX_HEIGHT, PATH_MIN_WIDTH } from "@/lib/bed-layout";
+import { BED_GRID_COLUMNS, BED_GRID_MAX_ROWS, findAvailableBedLayout, PATH_MAX_HEIGHT, PATH_MIN_WIDTH } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import {
   getGardenPlanEntries,
@@ -30,6 +30,7 @@ export function PathForm({
   paths,
   gridCellSizeCm,
   gridRows = BED_GRID_MAX_ROWS,
+  gridColumns = BED_GRID_COLUMNS,
   initialLayout,
   onClose,
   onSaved,
@@ -39,11 +40,12 @@ export function PathForm({
   paths: GardenPath[];
   gridCellSizeCm?: number | null;
   gridRows?: number;
+  gridColumns?: number;
   initialLayout?: BedLayout;
   onClose: () => void;
   onSaved: (result: GardenFormSaveResult) => Promise<void>;
 }) {
-  const layoutEntries = getGardenPlanEntries(beds, paths, gridRows);
+  const layoutEntries = getGardenPlanEntries(beds, paths, gridRows, gridColumns);
   const currentEntry = path
     ? layoutEntries.find((entry) => entry.bed.elementType === "path" && entry.bed.source.id === path.id)
     : undefined;
@@ -54,6 +56,7 @@ export function PathForm({
     2,
     1,
     gridRows,
+    gridColumns,
   );
   const initial: PathFormValue = {
     name: path?.name ?? "",
@@ -94,7 +97,7 @@ export function PathForm({
       setError(parsed.error.issues.find((issue) => String(issue.path[0]).startsWith("layout"))?.message ?? null);
       return;
     }
-    const rowsError = getGardenLayoutRowsError(parsed.data, gridRows);
+    const rowsError = getGardenLayoutRowsError(parsed.data, gridRows, gridColumns);
     if (rowsError) {
       setError(rowsError);
       return;
@@ -150,7 +153,7 @@ export function PathForm({
               <option value="pflaster">Pflaster</option>
             </Select>
           </Field>
-          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} minimumWidth={PATH_MIN_WIDTH} maximumHeight={PATH_MAX_HEIGHT} gridRows={gridRows} gridCellSizeCm={gridCellSizeCm} />
+          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} minimumWidth={PATH_MIN_WIDTH} maximumHeight={PATH_MAX_HEIGHT} gridRows={gridRows} gridColumns={gridColumns} gridCellSizeCm={gridCellSizeCm} />
         </fieldset>
         {error && <p role="alert" className="rounded-[10px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{error}</p>}
         <div className="flex flex-wrap gap-3 border-t border-line pt-5">

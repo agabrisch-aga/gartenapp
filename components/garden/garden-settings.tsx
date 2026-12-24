@@ -5,13 +5,13 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import { apiRequest } from "@/lib/client-api";
-import { formatCentimeters, formatMeters, getGardenGrid } from "@/lib/garden-grid";
+import { DEFAULT_GRID_COLUMNS, DEFAULT_GRID_ROWS, MAX_GRID_COLUMNS, MAX_GRID_ROWS } from "@/lib/bed-layout";
+import { GRID_CELL_SIZE_CM, formatCentimeters, formatMeters, getGardenGrid } from "@/lib/garden-grid";
 
 export function GardenSettings({ onSaved }: { onSaved?: () => void }) {
   const { garden, refresh } = useAuth();
   const [width, setWidth] = useState(garden?.gardenWidthM?.toString() ?? "");
   const [length, setLength] = useState(garden?.gardenLengthM?.toString() ?? "");
-  const [manualScale, setManualScale] = useState(garden?.manualGridCellSizeCm?.toString() ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -21,17 +21,16 @@ export function GardenSettings({ onSaved }: { onSaved?: () => void }) {
   const preview = hasDimensions && Number.isFinite(numericWidth) && Number.isFinite(numericLength)
     && numericWidth > 0 && numericLength > 0
     ? getGardenGrid({
-      gridCellSizeCm: manualScale ? Number(manualScale) : null,
+      gridCellSizeCm: GRID_CELL_SIZE_CM,
       gardenWidthM: numericWidth,
       gardenLengthM: numericLength,
     })
     : null;
   const previewValid = preview
-    && preview.gridCellSizeCm !== null
-    && preview.gridCellSizeCm >= 5
-    && preview.gridCellSizeCm <= 200
+    && preview.gridColumns >= 1
+    && preview.gridColumns <= MAX_GRID_COLUMNS
     && preview.gridRows >= 1
-    && preview.gridRows <= 100;
+    && preview.gridRows <= MAX_GRID_ROWS;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +39,7 @@ export function GardenSettings({ onSaved }: { onSaved?: () => void }) {
     setSaved(false);
     try {
       await apiRequest("/api/garden", "PUT", {
-        gridCellSizeCm: manualScale ? Number(manualScale) : null,
+        gridCellSizeCm: GRID_CELL_SIZE_CM,
         gardenWidthM: width ? Number(width) : null,
         gardenLengthM: length ? Number(length) : null,
       });
@@ -57,30 +56,30 @@ export function GardenSettings({ onSaved }: { onSaved?: () => void }) {
   return (
     <details className="rounded-[10px] border border-line bg-white p-4">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-forest">Plan-Einstellungen und Gartengröße</summary>
-      <form onSubmit={handleSubmit} className="mt-4 grid items-end gap-3 sm:grid-cols-3">
+      <form onSubmit={handleSubmit} className="mt-4 grid items-end gap-3 sm:grid-cols-2">
         <Field label="Gartenbreite in Metern (optional)">
-          <Input type="number" min={0.6} max={24} step={0.1} value={width} onChange={(event) => setWidth(event.target.value)} placeholder="z. B. 6" disabled={saving} />
+          <Input type="number" min={0.25} max={25} step={0.01} value={width} onChange={(event) => setWidth(event.target.value)} placeholder="z. B. 12,5" disabled={saving} />
         </Field>
         <Field label="Gartenlänge in Metern (optional)">
-          <Input type="number" min={0.01} step={0.01} value={length} onChange={(event) => setLength(event.target.value)} placeholder="z. B. 12" disabled={saving} />
+          <Input type="number" min={0.25} max={200} step={0.01} value={length} onChange={(event) => setLength(event.target.value)} placeholder="z. B. 12" disabled={saving} />
         </Field>
-        <Field label="Manueller Maßstab in cm (optional)">
-          <Input type="number" min={5} max={200} step={1} value={manualScale} onChange={(event) => setManualScale(event.target.value)} placeholder="z. B. 25" disabled={saving || hasDimensions} />
-        </Field>
-        <Button type="submit" variant="secondary" className="sm:col-span-3 sm:justify-self-start" disabled={saving}>{saving ? "Speichere …" : "Garten-Einstellungen speichern"}</Button>
+        <Button type="submit" variant="secondary" className="sm:col-span-2 sm:justify-self-start" disabled={saving || Boolean(preview && !previewValid)}>{saving ? "Speichere …" : "Garten-Einstellungen speichern"}</Button>
       </form>
       <p className="mt-3 text-xs leading-5 text-muted">
-        Mit Breite und Länge wird die Feldgröße aus der Breite ÷ 12 berechnet. Die Zeilenzahl wird gerundet; die effektive Länge siehst du in der Vorschau. Ohne Gartenmaße gilt der manuelle Maßstab. Dieser wird nicht automatisch geschätzt.
+        Jedes Kästchen ist fest {formatCentimeters(GRID_CELL_SIZE_CM)} × {formatCentimeters(GRID_CELL_SIZE_CM)} groß. Die Spaltenzahl ergibt sich aus der gerundeten Gartenbreite ÷ 0,25 m, die Zeilenzahl aus der gerundeten Gartenlänge ÷ 0,25 m. Bei 12,5 m Breite entstehen so 50 Spalten. Nicht ganzzahlige Maße werden auf ganze Kästchen gerundet; die effektiven Maße stehen in der Vorschau.
       </p>
-      {hasDimensions && <p className="mt-2 text-xs leading-5 text-muted">Der manuelle Maßstab ist während der Meter-Berechnung deaktiviert, bleibt aber für einen späteren Wechsel erhalten.</p>}
-      {preview && previewValid && preview.gridCellSizeCm !== null && (
+      <p className="mt-2 text-xs leading-5 text-muted">
+        Ohne Gartenmaße bleibt das gespeicherte Raster mit {garden?.gridColumns ?? DEFAULT_GRID_COLUMNS} Spalten und {garden?.gridRows ?? DEFAULT_GRID_ROWS} Zeilen bei ebenfalls {formatCentimeters(GRID_CELL_SIZE_CM)} pro Kästchen erhalten.
+      </p>
+      {preview && previewValid && (
         <div className="mt-3 rounded-[8px] bg-sage-light p-3 text-sm text-forest" role="status">
-          <p>Vorschau: 12 × {preview.gridRows} Felder · 1 Feld = {formatCentimeters(preview.gridCellSizeCm)}</p>
+          <p>Vorschau: {preview.gridColumns} × {preview.gridRows} Felder · 1 Feld = {formatCentimeters(preview.gridCellSizeCm)} × {formatCentimeters(preview.gridCellSizeCm)}</p>
           <p className="mt-1 text-xs">
             Gewünscht: {formatMeters(numericWidth)} × {formatMeters(numericLength)} · effektiv: {formatMeters(preview.effectiveGardenWidthM ?? 0)} × {formatMeters(preview.effectiveGardenLengthM ?? 0)}
           </p>
         </div>
       )}
+      {preview && !previewValid && <p role="alert" className="mt-3 text-sm text-terracotta">Die Maße ergeben höchstens {MAX_GRID_COLUMNS} Spalten und {MAX_GRID_ROWS} Zeilen.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-terracotta">{error}</p>}
       {saved && !error && <p role="status" className="mt-3 text-sm text-forest">Garten-Einstellungen gespeichert.</p>}
     </details>

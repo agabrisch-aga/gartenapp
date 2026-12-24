@@ -7,7 +7,7 @@ import { today } from "@/lib/dates";
 import { requireGarden } from "@/lib/garden-access";
 import {
   findPhotoPlanCollisions,
-  getPhotoPlanRowsError,
+  getPhotoPlanGridError,
   photoElementToLayout,
   photoPlanImportSchema,
   type PhotoPlan,
@@ -31,6 +31,7 @@ async function importSelectedPlan(
   db: GardenDb,
   gardenId: string,
   gridRows: number,
+  gridColumns: number,
   plan: PhotoPlan,
   selected: Set<string>,
 ) {
@@ -42,7 +43,7 @@ async function importSelectedPlan(
   const occupied = getLayoutEntries([
     ...bedRows.map((bed) => ({ ...bed, defaultLayoutWidth: 4, defaultLayoutHeight: 2 })),
     ...pathRows.map((path) => ({ ...path, defaultLayoutWidth: 2, defaultLayoutHeight: 1 })),
-  ], gridRows).map((entry) => entry.layout);
+  ], gridRows, gridColumns).map((entry) => entry.layout);
   const bedIds = new Map<string, string>();
   const bedIdsByName = new Map(bedRows.map((bed) => [normalizeName(bed.name), bed.id]));
   const ambiguousBedNames = new Set(bedRows
@@ -161,7 +162,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Ungültige Foto-Plan-Auswahl." }, { status: 400 });
     }
     const selected = new Set(parsed.data.selected);
-    const rowsError = getPhotoPlanRowsError(parsed.data.plan, auth.garden.gridRows, selected);
+    const rowsError = getPhotoPlanGridError(parsed.data.plan, auth.garden.gridRows, auth.garden.gridColumns, selected);
     if (rowsError) {
       return NextResponse.json({ error: rowsError }, { status: 400 });
     }
@@ -171,7 +172,7 @@ export async function POST(request: NextRequest) {
 
     const result = await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
-      return importSelectedPlan(tx, auth.garden.id, auth.garden.gridRows, parsed.data.plan, selected);
+      return importSelectedPlan(tx, auth.garden.id, auth.garden.gridRows, auth.garden.gridColumns, parsed.data.plan, selected);
     });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {

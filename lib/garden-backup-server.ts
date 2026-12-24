@@ -15,7 +15,7 @@ import {
   type ExistingBackupData,
   type GardenBackup,
 } from "./garden-backup";
-import { getLayoutEntries } from "./bed-layout";
+import { BED_GRID_COLUMNS, getLayoutEntries } from "./bed-layout";
 import type {
   BedWithPlants,
   GardenPath,
@@ -74,6 +74,8 @@ export function buildGardenBackup(input: {
     garden: {
       name: input.garden.name,
       gridCellSizeCm: input.garden.manualGridCellSizeCm,
+      gridColumns: input.garden.gridColumns,
+      gridRows: input.garden.gridRows,
       gardenWidthM: input.garden.gardenWidthM,
       gardenLengthM: input.garden.gardenLengthM,
       locationLabel: input.garden.locationLabel,
@@ -147,7 +149,7 @@ export function buildGardenBackup(input: {
   });
 }
 
-export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gridRows: number) {
+export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gridRows: number, gridColumns = BED_GRID_COLUMNS) {
   const gardenId = garden.id;
   const [bedRows, pathRows, reminderRows, journalRows, harvestRows, seedRows] = await Promise.all([
     db.query.beds.findMany({ where: eq(beds.gardenId, gardenId), with: { plants: true } }),
@@ -176,6 +178,8 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
   const existing: ExistingBackupData = {
     garden: {
       gridCellSizeCm: garden.manualGridCellSizeCm,
+      gridColumns: garden.gridColumns,
+      gridRows: garden.gridRows,
       gardenWidthM: garden.gardenWidthM,
       gardenLengthM: garden.gardenLengthM,
       locationLabel: garden.locationLabel,
@@ -205,7 +209,7 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
     layouts: getLayoutEntries([
       ...bedRows.map((bed) => ({ ...bed, defaultLayoutWidth: 4, defaultLayoutHeight: 2 })),
       ...pathRows.map((path) => ({ ...path, defaultLayoutWidth: 2, defaultLayoutHeight: 1 })),
-    ], gridRows).map((entry) => entry.layout),
+    ], gridRows, gridColumns).map((entry) => entry.layout),
   };
 
   return { existing, bedRows, pathRows, reminderRows, journalRows, harvestRows, seedRows };

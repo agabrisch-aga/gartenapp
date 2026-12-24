@@ -6,7 +6,7 @@ import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH, BED_GRID_MAX_ROWS, findAvailableBedLayout, getBedRotation } from "@/lib/bed-layout";
+import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH, BED_GRID_COLUMNS, BED_GRID_MAX_ROWS, findAvailableBedLayout, getBedRotation } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import {
   getGardenPlanEntries,
@@ -34,6 +34,7 @@ export function BedForm({
   paths = [],
   gridCellSizeCm,
   gridRows = BED_GRID_MAX_ROWS,
+  gridColumns = BED_GRID_COLUMNS,
   initialLayout,
   onClose,
   onSaved,
@@ -43,11 +44,12 @@ export function BedForm({
   paths?: GardenPath[];
   gridCellSizeCm?: number | null;
   gridRows?: number;
+  gridColumns?: number;
   initialLayout?: BedLayout;
   onClose: () => void;
   onSaved: (result: GardenFormSaveResult) => Promise<void>;
 }) {
-  const layoutEntries = getGardenPlanEntries(beds, paths, gridRows);
+  const layoutEntries = getGardenPlanEntries(beds, paths, gridRows, gridColumns);
   const currentEntry = bed
     ? layoutEntries.find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === bed.id)
     : undefined;
@@ -58,6 +60,7 @@ export function BedForm({
     BED_DEFAULT_WIDTH,
     BED_DEFAULT_HEIGHT,
     gridRows,
+    gridColumns,
   );
   const initial: BedFormValue = {
     name: bed?.name ?? "",
@@ -109,7 +112,7 @@ export function BedForm({
       })?.message ?? null);
       return;
     }
-    const rowsError = getGardenLayoutRowsError(parsed.data, gridRows);
+    const rowsError = getGardenLayoutRowsError(parsed.data, gridRows, gridColumns);
     if (rowsError) {
       setError(rowsError);
       return;
@@ -199,6 +202,7 @@ export function BedForm({
             onChange={updateForm}
             errors={fieldErrors}
             gridRows={gridRows}
+            gridColumns={gridColumns}
             gridCellSizeCm={gridCellSizeCm}
             rotation={form.rotation}
             onRotationChange={(value) => updateForm("rotation", value)}

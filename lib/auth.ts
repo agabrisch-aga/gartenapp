@@ -71,6 +71,8 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       gardenId: gardens.id,
       gardenName: gardens.name,
       gridCellSizeCm: gardens.gridCellSizeCm,
+      gridColumns: gardens.gridColumns,
+      gridRows: gardens.gridRows,
       gardenWidthM: gardens.gardenWidthM,
       gardenLengthM: gardens.gardenLengthM,
       locationLabel: gardens.locationLabel,

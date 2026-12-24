@@ -107,6 +107,8 @@ function validBackup(): GardenBackup {
     garden: {
       name: "Backupgarten",
       gridCellSizeCm: 25,
+      gridColumns: 24,
+      gridRows: 48,
       gardenWidthM: 6,
       gardenLengthM: 12,
       locationLabel: null,
@@ -164,7 +166,7 @@ describe("restoreBackup", () => {
 
     expect(result.settingsApplied).toBe(true);
     expect(state.gardenUpdates).toHaveLength(1);
-    expect(state.gardenUpdates[0]).toMatchObject({ gridCellSizeCm: 25, gardenWidthM: 6, gardenLengthM: 12 });
+    expect(state.gardenUpdates[0]).toMatchObject({ gridCellSizeCm: 25, gridColumns: 24, gridRows: 48, gardenWidthM: 6, gardenLengthM: 12 });
   });
 
   it("blockiert Kollisionen vor allen Schreibzugriffen", async () => {

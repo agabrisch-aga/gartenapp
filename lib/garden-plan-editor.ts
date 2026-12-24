@@ -55,12 +55,13 @@ function findFootprintPosition(
   width: number,
   height: number,
   maximumRows: number,
+  maximumColumns: number,
 ) {
-  if (width > BED_GRID_COLUMNS || height > maximumRows) {
+  if (width > maximumColumns || height > maximumRows) {
     throw new Error("Das Element passt nicht in das Gartenraster.");
   }
   for (let y = 0; y <= maximumRows - height; y += 1) {
-    for (let x = 0; x <= BED_GRID_COLUMNS - width; x += 1) {
+    for (let x = 0; x <= maximumColumns - width; x += 1) {
       const candidate = { layoutX: x, layoutY: y, layoutWidth: width, layoutHeight: height };
       if (!occupied.some((layout) => rectanglesOverlap(layout, candidate))) {
         return { x, y };
@@ -73,11 +74,12 @@ function findFootprintPosition(
 export function createArrangementSuggestion(
   entries: readonly EditorLayoutEntry[],
   maximumRows = BED_GRID_MAX_ROWS,
+  maximumColumns = BED_GRID_COLUMNS,
 ): GardenLayoutAssignment[] {
   const occupied: BedLayout[] = [];
   return [...entries].sort(compareEntries).map((entry) => {
     const footprint = getLayoutFootprint(entry.layout);
-    const position = findFootprintPosition(occupied, footprint.layoutWidth, footprint.layoutHeight, maximumRows);
+    const position = findFootprintPosition(occupied, footprint.layoutWidth, footprint.layoutHeight, maximumRows, maximumColumns);
     const layout = { ...entry.layout, layoutX: position.x, layoutY: position.y };
     occupied.push(layout);
     return { elementType: entry.elementType, id: entry.id, layout };
@@ -88,11 +90,12 @@ export function findNearestAvailableLayout(
   occupied: readonly BedLayout[],
   source: BedLayout,
   maximumRows = BED_GRID_MAX_ROWS,
+  maximumColumns = BED_GRID_COLUMNS,
 ): BedLayout {
   const footprint = getLayoutFootprint(source);
   let best: { layout: BedLayout; distance: number; y: number; x: number } | null = null;
   for (let y = 0; y <= maximumRows - footprint.layoutHeight; y += 1) {
-    for (let x = 0; x <= BED_GRID_COLUMNS - footprint.layoutWidth; x += 1) {
+    for (let x = 0; x <= maximumColumns - footprint.layoutWidth; x += 1) {
       const layout = { ...source, layoutX: x, layoutY: y };
       if (occupied.some((other) => rectanglesOverlap(other, layout))) {
         continue;
@@ -192,10 +195,11 @@ export function snapLayoutToNeighbors(
   others: readonly BedLayout[],
   maximumRows = BED_GRID_MAX_ROWS,
   threshold = 1,
+  maximumColumns = BED_GRID_COLUMNS,
 ): { layout: BedLayout; guides: AlignmentGuide[] } {
   const bestX = getBestAlignment(getAxisAlignments(candidate, others, "x", threshold));
   const bestY = getBestAlignment(getAxisAlignments(candidate, others, "y", threshold));
-  const layout = moveBedLayout(candidate, bestX?.delta ?? 0, bestY?.delta ?? 0, maximumRows);
+  const layout = moveBedLayout(candidate, bestX?.delta ?? 0, bestY?.delta ?? 0, maximumRows, maximumColumns);
   const guides = [
     bestX ? createGuide("x", bestX, layout) : null,
     bestY ? createGuide("y", bestY, layout) : null,
@@ -211,6 +215,7 @@ export function resolveGardenLayoutAssignments<T extends GardenLayoutItem>(
   items: readonly T[],
   assignments: readonly GardenLayoutAssignment[],
   maximumRows = BED_GRID_MAX_ROWS,
+  maximumColumns = BED_GRID_COLUMNS,
 ): T[] {
   const resolved = items.map((item) => ({ ...item }));
   for (const assignment of assignments) {
@@ -219,12 +224,12 @@ export function resolveGardenLayoutAssignments<T extends GardenLayoutItem>(
       throw new Error("Ein zu aktualisierendes Element wurde nicht gefunden.");
     }
     const footprint = getLayoutFootprint(assignment.layout);
-    if (footprint.layoutX + footprint.layoutWidth > BED_GRID_COLUMNS || footprint.layoutY + footprint.layoutHeight > maximumRows) {
+    if (footprint.layoutX + footprint.layoutWidth > maximumColumns || footprint.layoutY + footprint.layoutHeight > maximumRows) {
       throw new Error("Ein Element ragt über das aktuelle Gartenraster hinaus.");
     }
     Object.assign(item, assignment.layout);
   }
-  const entries = getLayoutEntries(resolved, maximumRows);
+  const entries = getLayoutEntries(resolved, maximumRows, maximumColumns);
   for (let index = 0; index < entries.length; index += 1) {
     for (const other of entries.slice(index + 1)) {
       if (rectanglesOverlap(entries[index].layout, other.layout)) {

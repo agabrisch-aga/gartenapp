@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
 import {
+  BED_GRID_COLUMNS,
   BED_GRID_MAX_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
@@ -22,7 +23,7 @@ import {
 import { apiRequest } from "@/lib/client-api";
 import {
   findPhotoPlanCollisions,
-  getPhotoPlanRowsError,
+  getPhotoPlanGridError,
   photoElementToLayout,
   photoPlanSchema,
   type PhotoPlan,
@@ -113,6 +114,7 @@ export function PhotoPlanAssistant() {
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const gridRows = garden?.gridRows ?? BED_GRID_MAX_ROWS;
+  const gridColumns = garden?.gridColumns ?? BED_GRID_COLUMNS;
 
   useEffect(() => () => {
     if (previewRef.current) {
@@ -159,7 +161,7 @@ export function PhotoPlanAssistant() {
         throw new Error(data?.error ?? "Die Foto-Analyse ist fehlgeschlagen.");
       }
       const nextPlan = photoPlanSchema.parse(data?.plan);
-      const rowsError = getPhotoPlanRowsError(nextPlan, gridRows);
+      const rowsError = getPhotoPlanGridError(nextPlan, gridRows, gridColumns);
       if (rowsError) {
         throw new Error(rowsError);
       }
@@ -210,12 +212,13 @@ export function PhotoPlanAssistant() {
     if (!plan) return;
     const layout = findAvailableBedLayout(
       [
-        ...getGardenPlanEntries(beds.data ?? [], paths.data ?? [], gridRows).map((entry) => entry.layout),
+        ...getGardenPlanEntries(beds.data ?? [], paths.data ?? [], gridRows, gridColumns).map((entry) => entry.layout),
         ...plan.elements.map(photoElementToLayout),
       ],
       elementType === "bed" ? 4 : 2,
       elementType === "bed" ? 2 : 1,
       gridRows,
+      gridColumns,
     );
     const id = crypto.randomUUID();
     const element: PhotoPlanElement = {
@@ -256,7 +259,7 @@ export function PhotoPlanAssistant() {
 
   async function importPlan() {
     if (!plan || selected.size === 0) return;
-    const rowsError = getPhotoPlanRowsError(plan, gridRows, selected);
+    const rowsError = getPhotoPlanGridError(plan, gridRows, gridColumns, selected);
     if (rowsError) {
       setError(rowsError);
       return;
@@ -275,7 +278,7 @@ export function PhotoPlanAssistant() {
   }
 
   const collisions = plan ? findPhotoPlanCollisions(plan, selected) : [];
-  const planRowsError = plan ? getPhotoPlanRowsError(plan, gridRows, selected) : null;
+  const planRowsError = plan ? getPhotoPlanGridError(plan, gridRows, gridColumns, selected) : null;
   const editor = plan?.elements.find((element) => element.id === editorId) ?? null;
   const duplicateName = (element: PhotoPlanElement) => element.elementType === "bed"
     ? (beds.data ?? []).some((bed) => normalizeName(bed.name) === normalizeName(element.name))
@@ -310,9 +313,9 @@ export function PhotoPlanAssistant() {
               <span>Ich bestätige, dass dieses Bild zur Analyse an Mistral übertragen wird. Eine externe Verarbeitung findet erst nach dem Absenden statt.</span>
             </label>
             <div className="rounded-[10px] bg-paper-deep p-3 text-xs leading-5 text-muted">
-              {garden?.gridCellSizeCm
-                ? `Dein bestätigter Maßstab: 1 Rasterfeld = ${formatGridLength(1, garden.gridCellSizeCm)}. Das Raster hat ${gridRows} Zeilen.`
-                : `Es ist kein Maßstab hinterlegt. Die KI schätzt dann nur relative Größen. Das Raster hat ${gridRows} Zeilen.`}{" "}
+              {garden
+                ? `Feste Feldgröße: 1 Rasterfeld = ${formatGridLength(1, garden.gridCellSizeCm)}. Das Raster hat ${gridColumns} Spalten und ${gridRows} Zeilen.`
+                : "Das Gartenraster wird geladen."}{" "}
               <Link href="/beete?ansicht=plan" className="font-semibold text-forest underline underline-offset-4">Im Gartenplan ändern</Link>
             </div>
             {!apiKey.configured && (
@@ -353,6 +356,7 @@ export function PhotoPlanAssistant() {
                 onSelectPath={setEditorId}
                 gridCellSizeCm={garden?.gridCellSizeCm}
                 gridRows={gridRows}
+                gridColumns={gridColumns}
                 showFullGrid={garden?.isDerived}
               />
             </div>
@@ -413,6 +417,7 @@ export function PhotoPlanAssistant() {
                 minimumWidth={editor.elementType === "bed" ? BED_MIN_WIDTH : PATH_MIN_WIDTH}
                 maximumHeight={editor.elementType === "bed" ? BED_MAX_HEIGHT : PATH_MAX_HEIGHT}
                 gridRows={gridRows}
+                gridColumns={gridColumns}
                 gridCellSizeCm={garden?.gridCellSizeCm}
               />
               <Field label="Notiz (optional)">

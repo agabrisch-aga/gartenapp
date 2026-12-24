@@ -17,6 +17,7 @@ export function LayoutFields({
   minimumWidth = BED_MIN_WIDTH,
   maximumHeight = BED_MAX_HEIGHT,
   gridRows = BED_GRID_MAX_ROWS,
+  gridColumns = BED_GRID_COLUMNS,
   gridCellSizeCm,
   rotation = "0",
   onRotationChange,
@@ -27,6 +28,7 @@ export function LayoutFields({
   minimumWidth?: number;
   maximumHeight?: number;
   gridRows?: number;
+  gridColumns?: number;
   gridCellSizeCm?: number | null;
   rotation?: string;
   onRotationChange?: (value: string) => void;
@@ -44,18 +46,18 @@ export function LayoutFields({
     <fieldset className="rounded-[10px] border border-line bg-white p-4">
       <legend className="px-1 text-sm font-semibold text-forest">Position und Größe</legend>
       <p className="mb-4 text-xs leading-5 text-muted">
-        Das Raster hat 12 Spalten und {gridRows} Zeilen. Die Werte entsprechen Rasterfeldern und sind auch ohne Ziehen bedienbar.
+        Das Raster hat {gridColumns} Spalten und {gridRows} Zeilen. Die Werte entsprechen Rasterfeldern und sind auch ohne Ziehen bedienbar.
         {gridCellSizeCm ? ` Ein Feld entspricht ${formatGridLength(1, gridCellSizeCm)}.` : ""}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Field label="Spalte X">
-          <Input type="number" min={0} max={BED_GRID_COLUMNS - 1} step={1} required value={value.layoutX} onChange={(event) => onChange("layoutX", event.target.value)} aria-invalid={Boolean(errors.layoutX)} />
+          <Input type="number" min={0} max={gridColumns - 1} step={1} required value={value.layoutX} onChange={(event) => onChange("layoutX", event.target.value)} aria-invalid={Boolean(errors.layoutX)} />
         </Field>
         <Field label="Zeile Y">
           <Input type="number" min={0} max={gridRows - 1} step={1} required value={value.layoutY} onChange={(event) => onChange("layoutY", event.target.value)} aria-invalid={Boolean(errors.layoutY)} />
         </Field>
         <Field label="Breite">
-          <Input type="number" min={minimumWidth} max={BED_GRID_COLUMNS} step={1} required value={value.layoutWidth} onChange={(event) => onChange("layoutWidth", event.target.value)} aria-invalid={Boolean(errors.layoutWidth)} />
+          <Input type="number" min={minimumWidth} max={gridColumns} step={1} required value={value.layoutWidth} onChange={(event) => onChange("layoutWidth", event.target.value)} aria-invalid={Boolean(errors.layoutWidth)} />
         </Field>
         <Field label="Höhe">
           <Input type="number" min={1} max={Math.min(maximumHeight, gridRows)} step={1} required value={value.layoutHeight} onChange={(event) => onChange("layoutHeight", event.target.value)} aria-invalid={Boolean(errors.layoutHeight)} />
