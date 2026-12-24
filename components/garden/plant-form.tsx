@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import { CategorySelect } from "@/components/garden/category-select";
 import { useState, type FormEvent } from "react";
 import { SiteRecommendations } from "@/components/garden/site-recommendations";
 import { Button } from "@/components/ui/button";
@@ -16,10 +17,14 @@ import { getPlantEmoji, PLANT_EMOJI_OPTIONS, suggestPlantEmoji } from "@/lib/pla
 import { findPlantLibraryEntry, type LibraryPlant } from "@/lib/plant-library";
 import { cn } from "@/lib/utils";
 import { plantInputSchema } from "@/lib/validations";
-import type { BedWithPlants, GardenPath, PlantWithBed } from "@/types";
+import { useResource } from "@/lib/use-resource";
+import type { BedWithPlants, GardenPath, PlantWithBed, Seed } from "@/types";
 
 type PlantFormValue = {
   name: string;
+  seedId: string;
+  category: string;
+  variety: string;
   emoji: string;
   bedId: string;
   planted: string;
@@ -44,6 +49,7 @@ export function PlantForm({
   gridColumns = BED_GRID_COLUMNS,
   plant,
   initialBedId,
+  categories = [],
   onClose,
   onSaved,
 }: {
@@ -54,11 +60,15 @@ export function PlantForm({
   gridColumns?: number;
   plant?: PlantWithBed | null;
   initialBedId?: string | null;
+  categories?: readonly string[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const initial: PlantFormValue = {
     name: plant?.name ?? "",
+    seedId: plant?.seedId ?? "",
+    category: plant?.category ?? "",
+    variety: plant?.variety ?? "",
     emoji: plant ? getPlantEmoji(plant) : "🌱",
     bedId: plant?.bedId ?? initialBedId ?? "",
     planted: plant?.planted ?? today(),
@@ -71,6 +81,7 @@ export function PlantForm({
     companion: plant?.companion ?? "",
   };
   const [form, setForm] = useState<PlantFormValue>(initial);
+  const { data: seeds } = useResource<Seed[]>("/api/seeds");
   const [emojiTouched, setEmojiTouched] = useState(Boolean(plant && plant.emoji !== "🌱"));
   const [detailsOpen, setDetailsOpen] = useState(Boolean(plant));
   const [saving, setSaving] = useState(false);
@@ -94,6 +105,18 @@ export function PlantForm({
       setEmojiTouched(true);
     }
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function selectSeed(seedId: string) {
+    const seed = seeds?.find((item) => item.id === seedId);
+    setForm((current) => ({
+      ...current,
+      seedId,
+      name: seed ? seed.name : current.name,
+      category: seed ? seed.category ?? "" : current.category,
+      variety: seed ? seed.variety ?? "" : current.variety,
+      emoji: !emojiTouched && seed ? suggestPlantEmoji(seed.name) : current.emoji,
+    }));
   }
 
   function updateName(value: string) {
@@ -144,6 +167,9 @@ export function PlantForm({
     event.preventDefault();
     const parsed = plantInputSchema.safeParse({
       ...form,
+      seedId: form.seedId || null,
+      category: form.category || null,
+      variety: form.variety || null,
       harvestStart: form.harvestStart || null,
       harvestEnd: form.harvestEnd || null,
       sunNeed: form.sunNeed || null,
@@ -202,6 +228,27 @@ export function PlantForm({
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <fieldset disabled={saving || deleting} className="space-y-5">
+            <div>
+              <Field label="Saatgut übernehmen (optional)">
+                <Select aria-label="Saatgut übernehmen (optional)" value={form.seedId} onChange={(event) => selectSeed(event.target.value)} aria-invalid={Boolean(fieldErrors.seedId)}>
+                  <option value="">Kein Saatgut verknüpft</option>
+                  {(seeds ?? []).map((seed) => (
+                    <option key={seed.id} value={seed.id}>{[seed.category, seed.name, seed.variety].filter(Boolean).join(" · ")}</option>
+                  ))}
+                </Select>
+              </Field>
+              <p className="mt-1 text-xs text-muted">Name, Kategorie und Sorte werden aus dem Saatgut übernommen.</p>
+              <FieldError id="plant-seed-error" message={fieldErrors.seedId} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CategorySelect value={form.category} categories={[...categories, ...(seeds ?? []).flatMap((seed) => seed.category ? [seed.category] : [])]} onChange={(category) => updateForm("category", category)} />
+              <div>
+                <Field label="Sorte (optional)">
+                  <Input value={form.variety} onChange={(event) => updateForm("variety", event.target.value)} maxLength={100} placeholder="z. B. Primabella" aria-invalid={Boolean(fieldErrors.variety)} />
+                </Field>
+                <FieldError id="plant-variety-error" message={fieldErrors.variety} />
+              </div>
+            </div>
             <div>
               <Field label="Name">
                 <Input data-autofocus value={form.name} onChange={(event) => updateName(event.target.value)} placeholder="z. B. Tomate Primabella" required maxLength={100} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "plant-name-error" : undefined} />

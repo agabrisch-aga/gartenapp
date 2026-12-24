@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { beds, plants } from "@/db/schema";
+import { beds, plants, seeds } from "@/db/schema";
 import { assertSameOrigin, requireAuth } from "@/lib/auth";
 import { AuthError } from "@/lib/auth-error";
 import { getDb } from "@/lib/db";
@@ -20,6 +20,20 @@ export async function assertGardenBed(gardenId: string, bedId: string) {
     .limit(1);
   if (!bed) {
     throw new AuthError(400, "Das ausgewählte Beet wurde nicht gefunden.");
+  }
+}
+
+export async function assertGardenSeed(gardenId: string, seedId: string | null) {
+  if (!seedId) {
+    return;
+  }
+  const [seed] = await getDb()
+    .select({ id: seeds.id })
+    .from(seeds)
+    .where(and(eq(seeds.id, seedId), eq(seeds.gardenId, gardenId)))
+    .limit(1);
+  if (!seed) {
+    throw new AuthError(400, "Das ausgewählte Saatgut wurde nicht gefunden.");
   }
 }
 

@@ -13,6 +13,7 @@ import {
   plantInputSchema,
   reminderInputSchema,
   reminderUpdateSchema,
+  seedInputSchema,
 } from "./validations";
 
 const bedId = "123e4567-e89b-42d3-a456-426614174000";
@@ -379,6 +380,31 @@ describe("plantInputSchema", () => {
     expect(
       plantInputSchema.safeParse({ name: "Tomate", bedId, planted: "01.04.2026" }).success,
     ).toBe(false);
+  });
+
+  it("übernimmt optionale Kategorie, Sorte und Saatgut-Referenz", () => {
+    expect(plantInputSchema.parse({
+      name: "Tomate",
+      bedId,
+      planted: "2026-04-01",
+      category: " Tomate ",
+      variety: " Primabella ",
+      seedId: id,
+    })).toMatchObject({ category: "Tomate", variety: "Primabella", seedId: id });
+    expect(plantInputSchema.safeParse({ name: "Tomate", bedId, planted: "2026-04-01", category: "   " }).success).toBe(false);
+    expect(plantInputSchema.safeParse({ name: "Tomate", bedId, planted: "2026-04-01", seedId: "keine-uuid" }).success).toBe(false);
+  });
+});
+
+describe("seedInputSchema", () => {
+  it("akzeptiert Kategorie und Sorte und lehnt leere Kategorien ab", () => {
+    expect(seedInputSchema.parse({ name: "Tomate", category: " Tomate ", variety: " Primabella " })).toMatchObject({
+      category: "Tomate",
+      variety: "Primabella",
+      quantity: 1,
+    });
+    expect(seedInputSchema.safeParse({ name: "Tomate", category: " " }).success).toBe(false);
+    expect(seedInputSchema.safeParse({ name: "Tomate", variety: "x".repeat(101) }).success).toBe(false);
   });
 });
 

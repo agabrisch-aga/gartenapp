@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
+import { CategorySelect } from "@/components/garden/category-select";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -15,13 +16,15 @@ import type { Seed } from "@/types";
 
 type SeedForm = {
   name: string;
+  category: string;
+  variety: string;
   quantity: string;
   expiry: string;
   location: string;
 };
 
 function createEmptyForm(): SeedForm {
-  return { name: "", quantity: "1", expiry: "", location: "" };
+  return { name: "", category: "", variety: "", quantity: "1", expiry: "", location: "" };
 }
 
 const statusLabels = {
@@ -52,6 +55,8 @@ export function SeedsManager() {
     event.preventDefault();
     const parsed = seedInputSchema.safeParse({
       ...form,
+      category: form.category || null,
+      variety: form.variety || null,
       quantity: Number(form.quantity),
       expiry: form.expiry || null,
       location: form.location || null,
@@ -84,6 +89,8 @@ export function SeedsManager() {
     setEditingId(seed.id);
     setForm({
       name: seed.name,
+      category: seed.category ?? "",
+      variety: seed.variety ?? "",
       quantity: String(seed.quantity),
       expiry: seed.expiry ?? "",
       location: seed.location ?? "",
@@ -92,7 +99,7 @@ export function SeedsManager() {
   }
 
   async function remove(seed: Seed) {
-    if (!window.confirm(`Saatgut "${seed.name}" löschen?`)) {
+    if (!window.confirm(`Saatgut "${seed.name}" löschen? Verknüpfte Pflanzen bleiben ohne Saatgut-Verknüpfung erhalten.`)) {
       return;
     }
 
@@ -126,12 +133,26 @@ export function SeedsManager() {
     <div className="space-y-5">
       <Panel>
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Name">
               <Input
                 value={form.name}
                 onChange={(event) => updateForm("name", event.target.value)}
                 placeholder="z. B. Tomate Primabella"
+              />
+            </Field>
+            <CategorySelect
+              value={form.category}
+              categories={(seeds ?? []).flatMap((seed) => seed.category ? [seed.category] : [])}
+              onChange={(value) => updateForm("category", value)}
+              disabled={saving}
+            />
+            <Field label="Sorte (optional)">
+              <Input
+                value={form.variety}
+                maxLength={100}
+                onChange={(event) => updateForm("variety", event.target.value)}
+                placeholder="z. B. Primabella"
               />
             </Field>
             <Field label="Menge">
@@ -211,6 +232,8 @@ export function SeedsManager() {
                 <StatusBadge tone={status === "expired" ? "ripe" : status === "ok" ? "growing" : "neutral"}>
                   {statusLabels[status]}
                 </StatusBadge>
+                {seed.category && <span className="rounded-full bg-sage-light px-2 py-1 text-forest">{seed.category}</span>}
+                {seed.variety && <span>Sorte: {seed.variety}</span>}
                 {seed.expiry && <span>{formatDate(seed.expiry)}</span>}
                 {seed.location && <span>· {seed.location}</span>}
               </div>

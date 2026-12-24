@@ -123,13 +123,13 @@ function validBackup(): GardenBackup {
       layoutWidth: 2,
       layoutHeight: 2,
       rotation: 0,
-      plants: [{ name: "Tomate", emoji: "🍅", planted: "2026-04-01", waterNeeds: "hoch", status: "wachsend" }],
+      plants: [{ name: "Tomate", emoji: "🍅", planted: "2026-04-01", waterNeeds: "hoch", status: "wachsend", category: "Tomate", variety: "Primabella", seed: 0 }],
     }],
     paths: [{ name: "Backupweg", surface: "kies", layoutX: 3, layoutY: 0, layoutWidth: 1, layoutHeight: 2 }],
     reminders: [{ title: "Gießen", date: "2026-06-01", type: "giessen", done: false, priority: "normal" }],
     journalEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", title: "Wachstum", content: "Neuer Trieb", mood: null }],
     harvestEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-07-01", quantity: 1.5, notes: null }],
-    seeds: [{ name: "Tomate", quantity: 5, expiry: null, location: null }],
+    seeds: [{ name: "Tomate", category: "Tomate", variety: "Primabella", quantity: 5, expiry: null, location: null }],
     photos: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", note: "Blatt", createdAt: timestamp }],
   });
 }
@@ -145,6 +145,8 @@ describe("restoreBackup", () => {
     expect(first.settingsApplied).toBe(false);
     expect(state.beds).toHaveLength(1);
     expect(state.beds[0].plants).toHaveLength(1);
+    expect(state.beds[0].plants[0]).toMatchObject({ category: "Tomate", variety: "Primabella", seedId: state.seeds[0].id });
+    expect(state.seeds[0]).toMatchObject({ category: "Tomate", variety: "Primabella" });
     expect(state.paths).toHaveLength(1);
     expect(state.journalEntries).toHaveLength(1);
     expect(state.harvestEntries).toHaveLength(1);

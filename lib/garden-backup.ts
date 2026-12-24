@@ -34,9 +34,13 @@ const backupGardenSchema = z.intersection(
   z.object({ name: z.string().trim().min(1).max(100) }),
 );
 
+const backupPlantSchema = gardenPlanPlantSchema.extend({
+  seed: z.number().int().nonnegative().optional().nullable(),
+});
+
 const backupBedSchema = z.intersection(
   bedInputSchema,
-  z.object({ plants: z.array(gardenPlanPlantSchema).max(500).default([]) }),
+  z.object({ plants: z.array(backupPlantSchema).max(500).default([]) }),
 );
 
 const backupReminderSchema = gardenPlanReminderSchema.extend({
@@ -114,6 +118,17 @@ export const gardenBackupSchema = z.object({
   backup.journalEntries.forEach((entry, index) => checkRef(entry.plant, ["journalEntries", index, "plant"]));
   backup.harvestEntries.forEach((entry, index) => checkRef(entry.plant, ["harvestEntries", index, "plant"]));
   backup.photos.forEach((entry, index) => checkRef(entry.plant, ["photos", index, "plant"]));
+  backup.beds.forEach((bed, bedIndex) => {
+    bed.plants.forEach((plant, plantIndex) => {
+      if (plant.seed !== null && plant.seed !== undefined && !backup.seeds[plant.seed]) {
+        context.addIssue({
+          code: "custom",
+          message: "Die Saatgut-Referenz ist ungültig.",
+          path: ["beds", bedIndex, "plants", plantIndex, "seed"],
+        });
+      }
+    });
+  });
 });
 
 export type GardenBackup = z.infer<typeof gardenBackupSchema>;
@@ -163,13 +178,13 @@ export type ExistingBackupData = {
   beds: Array<{
     id: string;
     name: string;
-    plants: Array<{ id: string; name: string; planted: string }>;
+    plants: Array<{ id: string; name: string; planted: string; category?: string | null; variety?: string | null }>;
   }>;
   paths: Array<{ id: string; name: string }>;
   reminders: Array<{ title: string; date: string; type: string }>;
   journalEntries: Array<{ date: string; title: string; content: string; plantKey: string | null }>;
   harvestEntries: Array<{ date: string; quantity: number; notes: string | null; plantKey: string | null }>;
-  seeds: Array<{ name: string; expiry: string | null; location: string | null }>;
+  seeds: Array<{ name: string; expiry: string | null; location: string | null; category?: string | null; variety?: string | null }>;
   layouts: BedLayout[];
 };
 
@@ -186,16 +201,16 @@ function emptyCounts(): BackupCounts {
   return { beds: 0, paths: 0, plants: 0, reminders: 0, journalEntries: 0, harvestEntries: 0, seeds: 0, photos: 0 };
 }
 
-export function createPlantKey(bedName: string, plantName: string, planted: string) {
-  return JSON.stringify([normalizeGardenPlanText(bedName), normalizeGardenPlanText(plantName), planted]);
+export function createPlantKey(bedName: string, plantName: string, planted: string, category: string | null = null, variety: string | null = null) {
+  return JSON.stringify([normalizeGardenPlanText(bedName), normalizeGardenPlanText(plantName), planted, normalizeGardenPlanText(category), normalizeGardenPlanText(variety)]);
 }
 
 export function createReminderKey(title: string, date: string, type: string) {
   return JSON.stringify([normalizeGardenPlanText(title), date, type]);
 }
 
-export function createSeedKey(name: string, expiry: string | null, location: string | null) {
-  return JSON.stringify([normalizeGardenPlanText(name), expiry ?? "", normalizeGardenPlanText(location)]);
+export function createSeedKey(name: string, expiry: string | null, location: string | null, category: string | null = null, variety: string | null = null) {
+  return JSON.stringify([normalizeGardenPlanText(name), expiry ?? "", normalizeGardenPlanText(location), normalizeGardenPlanText(category), normalizeGardenPlanText(variety)]);
 }
 
 export function createJournalKey(date: string, title: string, plantKey: string | null, content: string) {
@@ -215,7 +230,7 @@ export function getBackupPlantKey(backup: GardenBackup, ref: BackupPlantRef | nu
   if (!bed || !plant) {
     throw new Error("Ungültige Pflanzenreferenz im Backup.");
   }
-  return createPlantKey(bed.name, plant.name, plant.planted);
+  return createPlantKey(bed.name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
 }
 
 export function createBackupPreview(
@@ -266,21 +281,21 @@ export function createBackupPreview(
     }
     if (matches.length > 0) {
       duplicates.beds += 1;
-      const existingPlants = new Set(matches[0].plants.map((plant) => createPlantKey(matches[0].name, plant.name, plant.planted)));
+      const existingPlants = new Set(matches[0].plants.map((plant) => createPlantKey(matches[0].name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null)));
       const plantOccurrences = new Map<string, number>();
       for (const plant of matches[0].plants) {
-        const key = createPlantKey(matches[0].name, plant.name, plant.planted);
+        const key = createPlantKey(matches[0].name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
         plantOccurrences.set(key, (plantOccurrences.get(key) ?? 0) + 1);
       }
       for (const plant of bed.plants) {
-        const key = createPlantKey(bed.name, plant.name, plant.planted);
+        const key = createPlantKey(bed.name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
         if ((plantOccurrences.get(key) ?? 0) > 1) {
           ambiguousNames.add(`${bed.name} / ${plant.name} (${plant.planted})`);
         }
       }
       const filePlants = new Set<string>();
       for (const plant of bed.plants) {
-        const key = createPlantKey(bed.name, plant.name, plant.planted);
+        const key = createPlantKey(bed.name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
         if (existingPlants.has(key) || filePlants.has(key)) {
           duplicates.plants += 1;
         } else {
@@ -293,7 +308,7 @@ export function createBackupPreview(
       checkLayout(bed, `Beet „${bed.name}“`);
       const filePlants = new Set<string>();
       for (const plant of bed.plants) {
-        const key = createPlantKey(bed.name, plant.name, plant.planted);
+        const key = createPlantKey(bed.name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
         if (filePlants.has(key)) {
           duplicates.plants += 1;
         } else {
@@ -329,10 +344,10 @@ export function createBackupPreview(
     }
   }
 
-  const existingSeeds = new Set(existing.seeds.map((item) => createSeedKey(item.name, item.expiry, item.location)));
+  const existingSeeds = new Set(existing.seeds.map((item) => createSeedKey(item.name, item.expiry, item.location, item.category ?? null, item.variety ?? null)));
   const fileSeeds = new Set<string>();
   for (const seed of backup.seeds) {
-    const key = createSeedKey(seed.name, seed.expiry ?? null, seed.location ?? null);
+    const key = createSeedKey(seed.name, seed.expiry ?? null, seed.location ?? null, seed.category ?? null, seed.variety ?? null);
     if (existingSeeds.has(key) || fileSeeds.has(key)) {
       duplicates.seeds += 1;
     } else {

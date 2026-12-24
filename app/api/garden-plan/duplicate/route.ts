@@ -90,6 +90,9 @@ export async function POST(request: NextRequest) {
           sunNeed: plant.sunNeed,
           spacing: plant.spacing,
           companion: plant.companion,
+          category: plant.category,
+          variety: plant.variety,
+          seedId: plant.seedId,
         }).returning();
         copiedPlants.push(copied);
       }

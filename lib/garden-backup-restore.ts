@@ -92,7 +92,7 @@ export async function restoreBackup(
   for (const bed of snapshot.bedRows) {
     const keys = new Set<string>();
     for (const plant of bed.plants) {
-      const key = createPlantKey(bed.name, plant.name, plant.planted);
+      const key = createPlantKey(bed.name, plant.name, plant.planted, plant.category, plant.variety);
       keys.add(key);
       plantIdsByKey.set(key, plant.id);
     }
@@ -140,6 +140,28 @@ export async function restoreBackup(
     inserted.paths += 1;
   }
 
+  const seedIdsByKey = new Map(snapshot.seedRows.map((item) => [
+    createSeedKey(item.name, item.expiry, item.location, item.category, item.variety),
+    item.id,
+  ]));
+  const seedIds = new Map<number, string>();
+  for (const [index, seed] of backup.seeds.entries()) {
+    const key = createSeedKey(seed.name, seed.expiry ?? null, seed.location ?? null, seed.category ?? null, seed.variety ?? null);
+    const existingId = seedIdsByKey.get(key);
+    if (existingId) {
+      seedIds.set(index, existingId);
+      skipped.seeds += 1;
+      continue;
+    }
+    const [created] = await db.insert(seeds).values({ ...seed, gardenId }).returning({ id: seeds.id });
+    if (!created) {
+      throw new Error("Saatgut konnte nicht wiederhergestellt werden.");
+    }
+    seedIds.set(index, created.id);
+    seedIdsByKey.set(key, created.id);
+    inserted.seeds += 1;
+  }
+
   for (const [bedIndex, bed] of backup.beds.entries()) {
     const bedId = bedIds.get(bedIndex);
     if (!bedId) {
@@ -148,7 +170,7 @@ export async function restoreBackup(
     const keys = plantKeysByBed.get(bedId) ?? new Set<string>();
     plantKeysByBed.set(bedId, keys);
     for (const [plantIndex, plant] of bed.plants.entries()) {
-      const key = createPlantKey(bed.name, plant.name, plant.planted);
+      const key = createPlantKey(bed.name, plant.name, plant.planted, plant.category, plant.variety);
       const refKey = `${bedIndex}:${plantIndex}`;
       if (keys.has(key)) {
         skipped.plants += 1;
@@ -157,6 +179,10 @@ export async function restoreBackup(
           plantIds.set(refKey, existingPlantId);
         }
         continue;
+      }
+      const seedId = plant.seed === null || plant.seed === undefined ? null : seedIds.get(plant.seed);
+      if (plant.seed !== null && plant.seed !== undefined && !seedId) {
+        throw new Error("Eine Saatgut-Referenz konnte nicht aufgelöst werden.");
       }
       const [created] = await db.insert(plants).values({
         gardenId,
@@ -171,6 +197,9 @@ export async function restoreBackup(
         sunNeed: plant.sunNeed ?? null,
         spacing: plant.spacing ?? null,
         companion: plant.companion ?? null,
+        category: plant.category ?? null,
+        variety: plant.variety ?? null,
+        seedId,
       }).returning({ id: plants.id });
       if (!created) {
         throw new Error("Pflanze konnte nicht wiederhergestellt werden.");
@@ -192,18 +221,6 @@ export async function restoreBackup(
     await db.insert(reminders).values({ ...reminder, gardenId });
     reminderKeys.add(key);
     inserted.reminders += 1;
-  }
-
-  const seedKeys = new Set(snapshot.seedRows.map((item) => createSeedKey(item.name, item.expiry, item.location)));
-  for (const seed of backup.seeds) {
-    const key = createSeedKey(seed.name, seed.expiry ?? null, seed.location ?? null);
-    if (seedKeys.has(key)) {
-      skipped.seeds += 1;
-      continue;
-    }
-    await db.insert(seeds).values({ ...seed, gardenId });
-    seedKeys.add(key);
-    inserted.seeds += 1;
   }
 
   const journalKeys = new Set(snapshot.existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content)));

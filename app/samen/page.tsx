@@ -7,7 +7,7 @@ export default function SamenPage() {
       <PageHeader
         eyebrow="Vorrat & Planung"
         title="Saatgut-Verwaltung"
-        description="Verwalte Saatgutbestände, Mengen, Lagerort und Verfallsdaten."
+        description="Verwalte Saatgut mit Kategorie, Sorte, Mengen, Lagerort und Verfallsdaten."
       />
       <SeedsManager />
     </div>

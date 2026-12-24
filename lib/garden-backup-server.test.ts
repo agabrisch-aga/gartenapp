@@ -28,6 +28,9 @@ const plant = {
   sunNeed: null,
   spacing: null,
   companion: null,
+  category: "Tomate",
+  variety: "Primabella",
+  seedId: "seed-1",
   createdAt: timestamp,
   updatedAt: timestamp,
 } as BedWithPlants["plants"][number];
@@ -56,10 +59,10 @@ describe("buildGardenBackup", () => {
     const reminder = { id: "reminder-1", gardenId: "garden-1", title: "Gießen", date: "2026-06-01", type: "giessen", done: false, priority: "normal", createdAt: timestamp } as Reminder;
     const journal = { id: "journal-1", gardenId: "garden-1", plantId: "plant-1", date: "2026-06-02", title: "Wachstum", content: "Neuer Trieb", mood: null, createdAt: timestamp, updatedAt: timestamp } as JournalEntry;
     const harvest = { id: "harvest-1", gardenId: "garden-1", plantId: "plant-1", date: "2026-07-01", quantity: 1.5, notes: null, createdAt: timestamp, updatedAt: timestamp } as HarvestEntry;
-    const seed = { id: "seed-1", gardenId: "garden-1", name: "Tomate", quantity: 5, expiry: null, location: null, createdAt: timestamp, updatedAt: timestamp } as Seed;
+    const seed = { id: "seed-1", gardenId: "garden-1", name: "Tomate", category: "Tomate", variety: "Primabella", quantity: 5, expiry: null, location: null, createdAt: timestamp, updatedAt: timestamp } as Seed;
     const photo = { id: "photo-1", gardenId: "garden-1", plantId: "plant-1", url: "data:image/png;base64,geheim", date: "2026-06-02", note: "Blatt", createdAt: timestamp, updatedAt: timestamp } as Photo;
 
-    const backup = buildGardenBackup({
+    const input = {
       garden,
       beds: [bed],
       paths: [path],
@@ -69,7 +72,8 @@ describe("buildGardenBackup", () => {
       seeds: [seed],
       photos: [photo],
       exportedAt: "2026-12-24T12:00:00.000Z",
-    });
+    };
+    const backup = buildGardenBackup(input);
 
     expect(backup.garden.gridCellSizeCm).toBe(25);
     expect(backup.garden.gridColumns).toBe(24);
@@ -77,6 +81,9 @@ describe("buildGardenBackup", () => {
     expect(backup.garden.gardenWidthM).toBe(6);
     expect(backup.journalEntries[0].plant).toEqual({ bed: 0, plant: 0 });
     expect(backup.harvestEntries[0].plant).toEqual({ bed: 0, plant: 0 });
+    expect(backup.beds[0].plants[0]).toMatchObject({ category: "Tomate", variety: "Primabella", seed: 0 });
+    expect(backup.seeds[0]).toMatchObject({ category: "Tomate", variety: "Primabella" });
+    expect(() => buildGardenBackup({ ...input, seeds: [] })).toThrow("Eine Saatgut-Referenz konnte nicht exportiert werden.");
     expect(backup.photos[0]).not.toHaveProperty("url");
     expect(JSON.stringify(backup)).not.toContain("data:image");
     expect(JSON.stringify(backup)).not.toContain("geheim");

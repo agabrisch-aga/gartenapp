@@ -55,7 +55,7 @@ async function readExistingGardenData(db: GardenDb, gardenId: string): Promise<E
     .from(reminders)
     .where(eq(reminders.gardenId, gardenId));
   const seedRows = await db
-    .select({ name: seeds.name, expiry: seeds.expiry, location: seeds.location })
+    .select({ name: seeds.name, expiry: seeds.expiry, location: seeds.location, category: seeds.category, variety: seeds.variety })
     .from(seeds)
     .where(eq(seeds.gardenId, gardenId));
 
@@ -63,7 +63,7 @@ async function readExistingGardenData(db: GardenDb, gardenId: string): Promise<E
     beds: bedRows.map((bed) => ({
       id: bed.id,
       name: bed.name,
-      plants: bed.plants.map((plant) => ({ name: plant.name, planted: plant.planted })),
+      plants: bed.plants.map((plant) => ({ name: plant.name, planted: plant.planted, category: plant.category, variety: plant.variety })),
     })),
     reminders: reminderRows,
     seeds: seedRows,
@@ -149,6 +149,8 @@ export async function POST(request: NextRequest) {
             sunNeed: plant.sunNeed ?? null,
             spacing: plant.spacing ?? null,
             companion: plant.companion ?? null,
+            category: plant.category ?? null,
+            variety: plant.variety ?? null,
           });
           inserted.plants += 1;
           continue;
@@ -178,6 +180,8 @@ export async function POST(request: NextRequest) {
         await tx.insert(seeds).values({
           gardenId: auth.garden.id,
           name: seed.name,
+          category: seed.category ?? null,
+          variety: seed.variety ?? null,
           quantity: seed.quantity,
           expiry: seed.expiry ?? null,
           location: seed.location ?? null,

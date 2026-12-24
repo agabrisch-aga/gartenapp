@@ -613,6 +613,8 @@ export function GardenWorkspace() {
                   <button type="button" onClick={() => updateQuery({ pflanze: null }, true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-muted hover:text-forest" aria-label="Pflanzendetails schließen"><X className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
                 <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                  {selectedPlant.category && <div><dt className="text-muted">Kategorie</dt><dd className="mt-1 font-medium">{selectedPlant.category}</dd></div>}
+                  {selectedPlant.variety && <div><dt className="text-muted">Sorte</dt><dd className="mt-1 font-medium">{selectedPlant.variety}</dd></div>}
                   <div><dt className="text-muted">Gepflanzt</dt><dd className="mt-1 font-medium">{formatDate(selectedPlant.planted)}</dd></div>
                   <div><dt className="text-muted">Status</dt><dd className="mt-1 font-medium">{selectedPlant.status}</dd></div>
                   <div><dt className="text-muted">Wasser</dt><dd className="mt-1 font-medium">{selectedPlant.waterNeeds}</dd></div>
@@ -652,6 +654,7 @@ export function GardenWorkspace() {
                     <div className="px-4 pt-4">
                       <h2 className="break-words font-serif text-[22px] font-semibold leading-7 text-forest">{plant.name}</h2>
                       <p className="mt-1 text-sm text-muted">{plant.bed.name}</p>
+                      {(plant.category || plant.variety) && <p className="mt-1 text-sm text-muted">{[plant.category, plant.variety ? `Sorte: ${plant.variety}` : null].filter(Boolean).join(" · ")}</p>}
                       <p className="mt-2 text-sm text-muted">{plant.sunNeed ? `Sonne: ${plant.sunNeed}` : `Wasser: ${plant.waterNeeds}`}</p>
                     </div>
                   </Link>
@@ -704,6 +707,7 @@ export function GardenWorkspace() {
           gridColumns={authGarden?.gridColumns}
           plant={editingPlant}
           initialBedId={activeForm.bedId}
+          categories={plantList.flatMap((plant) => plant.category ? [plant.category] : [])}
           onClose={closeForm}
           onSaved={handlePlantSaved}
         />

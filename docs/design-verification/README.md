@@ -278,3 +278,41 @@ Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. D
 - `npm run build` — 22 Seiten
 - Desktop-Playwright: bestanden, 18 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
 - Touch-Playwright: bestanden, 13 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
+
+## Saatgut mit Kategorie, Sorte und Pflanzenverknüpfung
+
+Stand: 24. Dezember 2026
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Saatgut mit Kategorie und Sorte | [390 px](seed-category-390.png) | [1440 px](seed-category-1440.png) |
+| Pflanzenformular mit übernommener Saatgut-Verknüpfung | [390 px](plant-seed-category-390.png) | [1440 px](plant-seed-category-1440.png) |
+
+Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. Die Screenshots wurden visuell geprüft; Felder, Karten und Dialoge sind ohne Überlappung oder horizontalen Seitenüberlauf lesbar.
+
+### Interaktionsprüfungen
+
+- Über den untersten Dropdown-Eintrag **„＋ Kategorie hinzufügen“** wurde `Tomate` per Enter-Taste angelegt. Anschließend wurden Saatgut `Tomate` mit Sorte `Primabella` gespeichert und die POST-Daten geprüft.
+- Eine erneute Kategorieeingabe `tomATE` wurde auf den vorhandenen Wert `Tomate` vereinheitlicht, ohne eine zweite Option zu erzeugen.
+- Im Pflanzenformular übernahm die Saatgut-Auswahl Name, Kategorie, Sorte und Emoji. Das Löschen der Auswahl ließ die bereits übernommenen Werte erhalten; ein erneutes Auswählen stellte die Verknüpfung wieder her. Der Pflanzen-POST enthielt die erwartete Saatgut-ID, Kategorie und Sorte.
+- Eine synthetische Bestandspflanze ohne Kategorie, Sorte und Saatgut ließ sich unverändert im Bearbeitungsdialog öffnen. Nach dem gemockten Löschen des Saatguts blieb die Pflanze mit Kategorie und Sorte erhalten und zeigte keine Saatgut-Verknüpfung mehr.
+- Bei 320, 390, 768 und 1440 px bestand kein horizontaler Dokumentüberlauf. Der Lauf erzeugte 26 gemockte API-Aufrufe, 0 externe Requests und 0 Seitenfehler.
+- Das Löschen und `ON DELETE SET NULL` wurde nur im Browser-Mock nachgestellt. Es gab keinen echten PostgreSQL-/Neon-Lauf und keine produktive Migration.
+
+### Datenmodell, Backup und Import
+
+- Unit-Tests decken optionale Kategorie-/Sortenwerte, leere Kategorien, ungültige Saatgut-IDs, unterschiedliche Sorten bei sonst gleichen Duplikaten sowie ungültige Backup-Referenzen ab.
+- Der Backup-Export enthält Kategorie, Sorte und einen Saatgut-Index je Pflanze. Fehlt das referenzierte Saatgut, bricht der Export ab. Der Restore fügt oder verwendet Saatgut vor den Pflanzen, löst die Datenbank-IDs auf und bleibt bei wiederholter Ausführung idempotent.
+- Der allgemeine Gartenplan-Import erhält Kategorie und Sorte, erzeugt aber keine Saatgut-Verknüpfungen. Diese bleiben dem backup-spezifischen Format vorbehalten.
+- `0012_seed_variety_category.sql` wurde statisch geprüft, aber auf keiner produktiven oder isolierten Datenbank ausgeführt. Produktions-Backup, Migration und Merge erfordern eine separate ausdrückliche Freigabe.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 33 Testdateien, 184 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 22 Seiten
+- `git diff --check`
+- Desktop-/Responsive-Playwright: bestanden, 26 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
