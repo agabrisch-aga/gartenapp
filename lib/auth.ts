@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { gardens, sessions, users } from "@/db/schema";
 import { AuthError } from "@/lib/auth-error";
 import { getDb } from "@/lib/db";
+import { getGardenGrid, type GardenGrid } from "@/lib/garden-grid";
 import { hashSessionToken } from "./auth-utils";
 
 export { assertSameOrigin, hashSessionToken } from "./auth-utils";
@@ -18,10 +19,9 @@ export type AuthContext = {
     email: string;
     displayName: string;
   };
-  garden: {
+  garden: GardenGrid & {
     id: string;
     name: string;
-    gridCellSizeCm: number | null;
     locationLabel: string | null;
     locationLat: number | null;
     locationLon: number | null;
@@ -71,6 +71,8 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       gardenId: gardens.id,
       gardenName: gardens.name,
       gridCellSizeCm: gardens.gridCellSizeCm,
+      gardenWidthM: gardens.gardenWidthM,
+      gardenLengthM: gardens.gardenLengthM,
       locationLabel: gardens.locationLabel,
       locationLat: gardens.locationLat,
       locationLon: gardens.locationLon,
@@ -95,7 +97,7 @@ export async function getAuthContext(): Promise<AuthContext | null> {
     garden: {
       id: result.gardenId,
       name: result.gardenName,
-      gridCellSizeCm: result.gridCellSizeCm,
+      ...getGardenGrid(result),
       locationLabel: result.locationLabel,
       locationLat: result.locationLat,
       locationLon: result.locationLon,

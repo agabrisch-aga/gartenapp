@@ -124,4 +124,12 @@ describe("bed layout", () => {
     expect(rotateBedLayout(tall, 2)).toEqual({ ...tall, rotation: 180 });
     expect(getLayoutFootprint(rotateBedLayout(layout(0, 0, 2, 3), 1))).toMatchObject({ layoutWidth: 3, layoutHeight: 2 });
   });
+
+  it("berücksichtigt eine kleinere abgeleitete Gartenlänge", () => {
+    expect(moveBedLayout(layout(0, 20, 2, 3), 0, 10, 24)).toEqual(layout(0, 21, 2, 3));
+    expect(resizeBedLayout(layout(0, 20, 2, 2), 0, 10, 1, 100, 24)).toEqual(layout(0, 20, 2, 4));
+    const wide = layout(0, 0, 12, 2);
+    expect(rotateBedLayout(wide, 1, 6)).toEqual(wide);
+    expect(() => findAvailableBedLayout([layout(0, 0, 12, 24)], 4, 2, 24)).toThrow("Kein freier Platz");
+  });
 });

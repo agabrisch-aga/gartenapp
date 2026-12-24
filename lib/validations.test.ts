@@ -5,6 +5,7 @@ import {
   calendarReminderImportSchema,
   gardenLocationSchema,
   gardenSettingsSchema,
+  getGardenLayoutRowsError,
   journalInputSchema,
   pathInputSchema,
   plantInputSchema,
@@ -214,6 +215,61 @@ describe("pathInputSchema und gardenSettingsSchema", () => {
     expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 25 }).success).toBe(true);
     expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 4 }).success).toBe(false);
     expect(gardenSettingsSchema.safeParse({ gridCellSizeCm: 201 }).success).toBe(false);
+  });
+});
+
+describe("Gartenmaße und variable Rasterzeilen", () => {
+  it("akzeptiert Metermaße mit quadratischen Feldern und Rundung", () => {
+    expect(gardenSettingsSchema.safeParse({
+      gridCellSizeCm: 25,
+      gardenWidthM: 6,
+      gardenLengthM: 12,
+    }).success).toBe(true);
+    expect(gardenSettingsSchema.safeParse({
+      gridCellSizeCm: null,
+      gardenWidthM: 5,
+      gardenLengthM: 7,
+    }).success).toBe(true);
+  });
+
+  it("lehnt unvollständige oder nicht darstellbare Gartenmaße ab", () => {
+    expect(gardenSettingsSchema.safeParse({
+      gridCellSizeCm: null,
+      gardenWidthM: 6,
+      gardenLengthM: null,
+    }).success).toBe(false);
+    expect(gardenSettingsSchema.safeParse({
+      gridCellSizeCm: null,
+      gardenWidthM: 0.5,
+      gardenLengthM: 7,
+    }).success).toBe(false);
+    expect(gardenSettingsSchema.safeParse({
+      gridCellSizeCm: null,
+      gardenWidthM: 6,
+      gardenLengthM: 1000,
+    }).success).toBe(false);
+  });
+
+  it("prüft vorhandene Layouts gegen die abgeleitete Zeilenzahl", () => {
+    expect(getGardenLayoutRowsError({
+      layoutX: 0,
+      layoutY: 21,
+      layoutWidth: 2,
+      layoutHeight: 3,
+    }, 24)).toBeNull();
+    expect(getGardenLayoutRowsError({
+      layoutX: 0,
+      layoutY: 22,
+      layoutWidth: 2,
+      layoutHeight: 3,
+    }, 24)).toContain("24 Zeilen");
+    expect(getGardenLayoutRowsError({
+      layoutX: 0,
+      layoutY: 22,
+      layoutWidth: 3,
+      layoutHeight: 2,
+      rotation: 90,
+    }, 24)).toContain("24 Zeilen");
   });
 });
 

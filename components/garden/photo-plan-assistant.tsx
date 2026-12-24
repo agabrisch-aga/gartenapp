@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
 import {
+  BED_GRID_MAX_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
   findAvailableBedLayout,
@@ -21,6 +22,7 @@ import {
 import { apiRequest } from "@/lib/client-api";
 import {
   findPhotoPlanCollisions,
+  getPhotoPlanRowsError,
   photoElementToLayout,
   photoPlanSchema,
   type PhotoPlan,
@@ -28,6 +30,7 @@ import {
   type PhotoPlanPlant,
 } from "@/lib/garden-photo";
 import {
+  formatGridLength,
   getGardenPlanEntries,
   layoutToFormValue,
   type LayoutFormValue,
@@ -109,6 +112,7 @@ export function PhotoPlanAssistant() {
   const [analyzing, setAnalyzing] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const gridRows = garden?.gridRows ?? BED_GRID_MAX_ROWS;
 
   useEffect(() => () => {
     if (previewRef.current) {
@@ -155,6 +159,10 @@ export function PhotoPlanAssistant() {
         throw new Error(data?.error ?? "Die Foto-Analyse ist fehlgeschlagen.");
       }
       const nextPlan = photoPlanSchema.parse(data?.plan);
+      const rowsError = getPhotoPlanRowsError(nextPlan, gridRows);
+      if (rowsError) {
+        throw new Error(rowsError);
+      }
       setPlan(nextPlan);
       setSelected(new Set(nextPlan.elements.map((element) => element.id)));
       setEditorId(nextPlan.elements[0]?.id ?? null);
@@ -202,11 +210,12 @@ export function PhotoPlanAssistant() {
     if (!plan) return;
     const layout = findAvailableBedLayout(
       [
-        ...getGardenPlanEntries(beds.data ?? [], paths.data ?? []).map((entry) => entry.layout),
+        ...getGardenPlanEntries(beds.data ?? [], paths.data ?? [], gridRows).map((entry) => entry.layout),
         ...plan.elements.map(photoElementToLayout),
       ],
       elementType === "bed" ? 4 : 2,
       elementType === "bed" ? 2 : 1,
+      gridRows,
     );
     const id = crypto.randomUUID();
     const element: PhotoPlanElement = {
@@ -247,6 +256,11 @@ export function PhotoPlanAssistant() {
 
   async function importPlan() {
     if (!plan || selected.size === 0) return;
+    const rowsError = getPhotoPlanRowsError(plan, gridRows, selected);
+    if (rowsError) {
+      setError(rowsError);
+      return;
+    }
     setImporting(true);
     setError(null);
     try {
@@ -261,6 +275,7 @@ export function PhotoPlanAssistant() {
   }
 
   const collisions = plan ? findPhotoPlanCollisions(plan, selected) : [];
+  const planRowsError = plan ? getPhotoPlanRowsError(plan, gridRows, selected) : null;
   const editor = plan?.elements.find((element) => element.id === editorId) ?? null;
   const duplicateName = (element: PhotoPlanElement) => element.elementType === "bed"
     ? (beds.data ?? []).some((bed) => normalizeName(bed.name) === normalizeName(element.name))
@@ -296,8 +311,8 @@ export function PhotoPlanAssistant() {
             </label>
             <div className="rounded-[10px] bg-paper-deep p-3 text-xs leading-5 text-muted">
               {garden?.gridCellSizeCm
-                ? `Dein bestätigter Maßstab: 1 Rasterfeld = ${garden.gridCellSizeCm} cm.`
-                : "Es ist kein Maßstab hinterlegt. Die KI schätzt dann nur relative Größen."}{" "}
+                ? `Dein bestätigter Maßstab: 1 Rasterfeld = ${formatGridLength(1, garden.gridCellSizeCm)}. Das Raster hat ${gridRows} Zeilen.`
+                : `Es ist kein Maßstab hinterlegt. Die KI schätzt dann nur relative Größen. Das Raster hat ${gridRows} Zeilen.`}{" "}
               <Link href="/beete?ansicht=plan" className="font-semibold text-forest underline underline-offset-4">Im Gartenplan ändern</Link>
             </div>
             {!apiKey.configured && (
@@ -337,6 +352,8 @@ export function PhotoPlanAssistant() {
                 onSelect={setEditorId}
                 onSelectPath={setEditorId}
                 gridCellSizeCm={garden?.gridCellSizeCm}
+                gridRows={gridRows}
+                showFullGrid={garden?.isDerived}
               />
             </div>
           </Panel>
@@ -395,6 +412,7 @@ export function PhotoPlanAssistant() {
                 onChange={(field, value) => updateLayout(editor.id, field, value)}
                 minimumWidth={editor.elementType === "bed" ? BED_MIN_WIDTH : PATH_MIN_WIDTH}
                 maximumHeight={editor.elementType === "bed" ? BED_MAX_HEIGHT : PATH_MAX_HEIGHT}
+                gridRows={gridRows}
                 gridCellSizeCm={garden?.gridCellSizeCm}
               />
               <Field label="Notiz (optional)">
@@ -430,9 +448,10 @@ export function PhotoPlanAssistant() {
               }).join(", ")}
             </div>
           )}
+          {planRowsError && <p role="alert" className="rounded-[10px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{planRowsError}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-white p-4">
             <p className="text-sm text-muted">{selected.size} von {plan.elements.length} Elementen ausgewählt. Es wird nichts gelöscht oder überschrieben.</p>
-            <Button onClick={() => void importPlan()} disabled={importing || selected.size === 0 || collisions.length > 0}>
+            <Button onClick={() => void importPlan()} disabled={importing || selected.size === 0 || collisions.length > 0 || Boolean(planRowsError)}>
               {importing ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {importing ? "Import läuft …" : "Ausgewählte Elemente importieren"}
             </Button>

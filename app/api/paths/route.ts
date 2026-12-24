@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { requireGarden } from "@/lib/garden-access";
 import { hasGardenLayoutConflict } from "@/lib/garden-layout-server";
 import { errorResponse } from "@/lib/http";
-import { idRequestSchema, pathInputSchema, pathUpdateSchema } from "@/lib/validations";
+import { getGardenLayoutRowsError, idRequestSchema, pathInputSchema, pathUpdateSchema } from "@/lib/validations";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,11 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const data = pathInputSchema.parse(await request.json());
-    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data)) {
+    const rowsError = getGardenLayoutRowsError(data, auth.garden.gridRows);
+    if (rowsError) {
+      return NextResponse.json({ error: rowsError }, { status: 400 });
+    }
+    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, undefined, auth.garden.gridRows)) {
       return layoutConflictResponse();
     }
     const [path] = await getDb().insert(gardenPaths).values({ ...data, gardenId: auth.garden.id }).returning();
@@ -45,7 +49,11 @@ export async function PUT(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const { id, ...data } = pathUpdateSchema.parse(await request.json());
-    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, { elementType: "path", id })) {
+    const rowsError = getGardenLayoutRowsError(data, auth.garden.gridRows);
+    if (rowsError) {
+      return NextResponse.json({ error: rowsError }, { status: 400 });
+    }
+    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, { elementType: "path", id }, auth.garden.gridRows)) {
       return layoutConflictResponse();
     }
     const [path] = await getDb()

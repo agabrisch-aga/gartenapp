@@ -56,7 +56,7 @@ export function GardenWorkspace() {
     || (plants.loading && plants.data === null)
     || (photos.loading && photos.data === null);
   const error = beds.error ?? paths.error ?? plants.error ?? photos.error;
-  const planLists = getGardenPlanLists(beds.data ?? [], paths.data ?? []);
+  const planLists = getGardenPlanLists(beds.data ?? [], paths.data ?? [], authGarden?.gridRows);
   const bedList = planLists.beds;
   const pathList = planLists.paths;
   const plantList = plants.data ?? [];
@@ -265,6 +265,8 @@ export function GardenWorkspace() {
                 arranging={arranging}
                 layoutSavingId={layoutSavingId}
                 gridCellSizeCm={authGarden?.gridCellSizeCm}
+                gridRows={authGarden?.gridRows}
+                showFullGrid={authGarden?.isDerived}
                 onLayoutChange={saveBedLayout}
                 onPathLayoutChange={savePathLayout}
               />
@@ -431,6 +433,7 @@ export function GardenWorkspace() {
           beds={bedList}
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
+          gridRows={authGarden?.gridRows}
           onClose={closeForm}
           onSaved={reloadAll}
         />
@@ -442,6 +445,7 @@ export function GardenWorkspace() {
           beds={bedList}
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
+          gridRows={authGarden?.gridRows}
           onClose={closeForm}
           onSaved={reloadAll}
         />
@@ -452,6 +456,7 @@ export function GardenWorkspace() {
           beds={bedList}
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
+          gridRows={authGarden?.gridRows}
           plant={editingPlant}
           initialBedId={activeForm.bedId}
           onClose={closeForm}

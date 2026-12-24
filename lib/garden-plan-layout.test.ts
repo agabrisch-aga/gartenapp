@@ -59,6 +59,7 @@ describe("garden plan layout", () => {
 
   it("formatiert Maßstabsangaben und rundet Layout-Formularwerte", () => {
     expect(formatGridLength(4, 25)).toBe("100 cm");
+    expect(formatGridLength(1, 41.6667)).toBe("41,67 cm");
     expect(formatGridLength(1, null)).toBe("1 Feld");
     expect(formatGridLength(2, null)).toBe("2 Felder");
     const value = layoutToFormValue(layout(2, 3, 4, 1));

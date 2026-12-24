@@ -95,6 +95,20 @@ export function photoElementToLayout(element: PhotoPlanElement): BedLayout {
   };
 }
 
+export function getPhotoPlanRowsError(
+  plan: PhotoPlan,
+  gridRows: number,
+  selectedIds?: ReadonlySet<string>,
+) {
+  const element = plan.elements.find((item) => (
+    (!selectedIds || selectedIds.has(item.id))
+    && item.layoutY + item.layoutHeight > gridRows
+  ));
+  return element
+    ? `Das Element „${element.name}“ ragt unten über das Raster mit ${gridRows} Zeilen hinaus.`
+    : null;
+}
+
 export function findPhotoPlanCollisions(plan: PhotoPlan, selectedIds?: ReadonlySet<string>) {
   const elements = plan.elements.filter((element) => !selectedIds || selectedIds.has(element.id));
   const collisions: Array<{ aId: string; bId: string }> = [];

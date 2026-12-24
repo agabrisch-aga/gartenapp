@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BedPlan } from "@/components/garden/bed-plan";
+import { useAuth } from "@/components/providers/auth-provider";
 import { SeasonIllustration } from "@/components/garden/illustrations";
 import { PlantPhoto } from "@/components/garden/plant-photo";
 import { SeasonCard } from "@/components/garden/season-card";
@@ -82,6 +83,7 @@ function DueReminderList({
 
 export function Dashboard() {
   const router = useRouter();
+  const { garden } = useAuth();
   const beds = useResource<BedWithPlants[]>("/api/beds");
   const plants = useResource<PlantWithBed[]>("/api/plants");
   const reminders = useResource<Reminder[]>("/api/reminders");
@@ -194,6 +196,8 @@ export function Dashboard() {
             <BedPlan
               beds={bedList}
               preview
+              gridCellSizeCm={garden?.gridCellSizeCm}
+              gridRows={garden?.gridRows}
               onSelect={(bedId) => {
                 router.push(`/beete?ansicht=plan&beet=${encodeURIComponent(bedId)}`);
               }}

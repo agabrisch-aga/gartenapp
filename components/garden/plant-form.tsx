@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import { apiRequest } from "@/lib/client-api";
+import { BED_GRID_MAX_ROWS } from "@/lib/bed-layout";
 import { today } from "@/lib/dates";
 import { formatMonthRange, getMonthRangeDates } from "@/lib/garden-calendar";
 import { compareBeds } from "@/lib/garden-view";
@@ -39,6 +40,7 @@ export function PlantForm({
   beds,
   paths = [],
   gridCellSizeCm,
+  gridRows = BED_GRID_MAX_ROWS,
   plant,
   initialBedId,
   onClose,
@@ -47,6 +49,7 @@ export function PlantForm({
   beds: BedWithPlants[];
   paths?: GardenPath[];
   gridCellSizeCm?: number | null;
+  gridRows?: number;
   plant?: PlantWithBed | null;
   initialBedId?: string | null;
   onClose: () => void;
@@ -75,7 +78,7 @@ export function PlantForm({
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const sortedBeds = [...beds].sort(compareBeds);
   const selectedBed = beds.find((bed) => bed.id === form.bedId) ?? null;
-  const selectedBedEntry = getGardenPlanEntries(beds, paths)
+  const selectedBedEntry = getGardenPlanEntries(beds, paths, gridRows)
     .find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === form.bedId);
   const libraryPlant = findPlantLibraryEntry(form.name);
   const cultivationGuide = libraryPlant?.cultivation;

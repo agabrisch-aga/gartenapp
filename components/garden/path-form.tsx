@@ -6,7 +6,7 @@ import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { findAvailableBedLayout, PATH_MAX_HEIGHT, PATH_MIN_WIDTH } from "@/lib/bed-layout";
+import { BED_GRID_MAX_ROWS, findAvailableBedLayout, PATH_MAX_HEIGHT, PATH_MIN_WIDTH } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import {
   getGardenPlanEntries,
@@ -14,7 +14,7 @@ import {
   layoutToFormValue,
   type LayoutFormValue,
 } from "@/lib/garden-plan-layout";
-import { pathInputSchema } from "@/lib/validations";
+import { getGardenLayoutRowsError, pathInputSchema } from "@/lib/validations";
 import type { BedWithPlants, GardenPath } from "@/types";
 
 type PathFormValue = LayoutFormValue & {
@@ -27,6 +27,7 @@ export function PathForm({
   beds,
   paths,
   gridCellSizeCm,
+  gridRows = BED_GRID_MAX_ROWS,
   onClose,
   onSaved,
 }: {
@@ -34,10 +35,11 @@ export function PathForm({
   beds: BedWithPlants[];
   paths: GardenPath[];
   gridCellSizeCm?: number | null;
+  gridRows?: number;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const layoutEntries = getGardenPlanEntries(beds, paths);
+  const layoutEntries = getGardenPlanEntries(beds, paths, gridRows);
   const currentEntry = path
     ? layoutEntries.find((entry) => entry.bed.elementType === "path" && entry.bed.source.id === path.id)
     : undefined;
@@ -47,6 +49,7 @@ export function PathForm({
       .map((entry) => entry.layout),
     2,
     1,
+    gridRows,
   );
   const initial: PathFormValue = {
     name: path?.name ?? "",
@@ -85,6 +88,11 @@ export function PathForm({
       }
       setFieldErrors(errors);
       setError(parsed.error.issues.find((issue) => String(issue.path[0]).startsWith("layout"))?.message ?? null);
+      return;
+    }
+    const rowsError = getGardenLayoutRowsError(parsed.data, gridRows);
+    if (rowsError) {
+      setError(rowsError);
       return;
     }
 
@@ -135,7 +143,7 @@ export function PathForm({
               <option value="pflaster">Pflaster</option>
             </Select>
           </Field>
-          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} minimumWidth={PATH_MIN_WIDTH} maximumHeight={PATH_MAX_HEIGHT} gridCellSizeCm={gridCellSizeCm} />
+          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} minimumWidth={PATH_MIN_WIDTH} maximumHeight={PATH_MAX_HEIGHT} gridRows={gridRows} gridCellSizeCm={gridCellSizeCm} />
         </fieldset>
         {error && <p role="alert" className="rounded-[10px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{error}</p>}
         <div className="flex flex-wrap gap-3 border-t border-line pt-5">

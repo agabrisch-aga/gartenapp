@@ -6,6 +6,7 @@ import { BedSurface } from "@/components/garden/bed-surface";
 import { PathSurface } from "@/components/garden/path-surface";
 import {
   BED_GRID_COLUMNS,
+  BED_GRID_MAX_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
   PATH_MAX_HEIGHT,
@@ -18,7 +19,7 @@ import {
   rotateBedLayout,
   type BedLayout,
 } from "@/lib/bed-layout";
-import { getGardenPlanEntries, type GardenPlanEntry } from "@/lib/garden-plan-layout";
+import { formatGridLength, getGardenPlanEntries, type GardenPlanEntry } from "@/lib/garden-plan-layout";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants, GardenPath } from "@/types";
 
@@ -35,6 +36,8 @@ type BedPlanProps = {
   arranging?: boolean;
   layoutSavingId?: string | null;
   gridCellSizeCm?: number | null;
+  gridRows?: number;
+  showFullGrid?: boolean;
   onLayoutChange?: (bedId: string, layout: BedLayout) => Promise<void>;
   onPathLayoutChange?: (pathId: string, layout: BedLayout) => Promise<void>;
 };
@@ -77,10 +80,12 @@ export function BedPlan({
   arranging = false,
   layoutSavingId = null,
   gridCellSizeCm,
+  gridRows = BED_GRID_MAX_ROWS,
+  showFullGrid = false,
   onLayoutChange,
   onPathLayoutChange,
 }: BedPlanProps) {
-  const baseEntries = getGardenPlanEntries(beds, paths);
+  const baseEntries = getGardenPlanEntries(beds, paths, gridRows);
   const [drafts, setDrafts] = useState<Record<string, BedLayout>>({});
   const [collisionId, setCollisionId] = useState<string | null>(null);
   const [rotationBlockedId, setRotationBlockedId] = useState<string | null>(null);
@@ -102,7 +107,7 @@ export function BedPlan({
   const bedEntries = entries.filter((entry) => entry.bed.elementType === "bed");
   const bedNumbers = new Map(bedEntries.map((entry, index) => [entry.bed.source.id, index + 1] as const));
   const visibleEntries = preview ? bedEntries.slice(0, 3) : entries;
-  const rowCount = Math.max(2, ...entries.map((entry) => {
+  const rowCount = Math.max(showFullGrid ? gridRows : 2, ...entries.map((entry) => {
     const footprint = getLayoutFootprint(entry.layout);
     return footprint.layoutY + footprint.layoutHeight;
   }));
@@ -175,7 +180,7 @@ export function BedPlan({
     const angleDelta = ((angle - drag.startAngle) * 180 / Math.PI + 540) % 360 - 180;
     const rotationSteps = Math.round(angleDelta / 90);
     const candidate = drag.mode === "move"
-      ? moveBedLayout(drag.origin, deltaX, deltaY)
+      ? moveBedLayout(drag.origin, deltaX, deltaY, gridRows)
       : drag.mode === "resize"
         ? resizeBedLayout(
           drag.origin,
@@ -183,8 +188,9 @@ export function BedPlan({
           deltaY,
           drag.elementType === "path" ? PATH_MIN_WIDTH : BED_MIN_WIDTH,
           drag.elementType === "path" ? PATH_MAX_HEIGHT : BED_MAX_HEIGHT,
+          gridRows,
         )
-        : rotateBedLayout(drag.origin, rotationSteps);
+        : rotateBedLayout(drag.origin, rotationSteps, gridRows);
     const rotationBlocked = drag.mode === "rotate"
       && rotationSteps % 2 !== 0
       && layoutsEqual(drag.origin, candidate);
@@ -251,7 +257,7 @@ export function BedPlan({
       return;
     }
     const key = entryKey(entry);
-    const candidate = rotateBedLayout(entry.layout, 1);
+    const candidate = rotateBedLayout(entry.layout, 1, gridRows);
     if (layoutsEqual(entry.layout, candidate)) {
       setCollisionId(null);
       setRotationBlockedId(key);
@@ -335,7 +341,7 @@ export function BedPlan({
       <p id="bed-plan-instructions" className="mb-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
         {arranging
           ? "Fläche ziehen = verschieben · Ecke ziehen = skalieren · Drehgriff = 90°-Schritte"
-          : `Schematische Ansicht${gridCellSizeCm ? ` · 1 Feld = ${gridCellSizeCm} cm` : ""}`}
+          : `Schematische Ansicht${gridCellSizeCm ? ` · 1 Feld = ${formatGridLength(1, gridCellSizeCm)}` : ""}`}
       </p>
       <div className="overflow-hidden rounded-[10px] border border-line bg-white/35 p-2 sm:p-3">
         <div className="relative">
