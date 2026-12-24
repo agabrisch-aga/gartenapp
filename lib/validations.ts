@@ -114,6 +114,48 @@ export const pathUpdateSchema = z.object({
   ...layoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT),
 }).partial().extend({ id: idSchema }).superRefine(validateBedLayout);
 
+function requiredLayoutShape(minimumWidth: number, maximumHeight: number) {
+  return {
+    layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1),
+    layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1),
+    layoutWidth: z.number().int().min(minimumWidth).max(BED_GRID_COLUMNS),
+    layoutHeight: z.number().int().min(1).max(maximumHeight),
+  };
+}
+
+export const gardenLayoutAssignmentSchema = z.discriminatedUnion("elementType", [
+  z.object({
+    elementType: z.literal("bed"),
+    id: idSchema,
+    layout: z.object({
+      ...requiredLayoutShape(BED_MIN_WIDTH, BED_MAX_HEIGHT),
+      rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+    }).superRefine(validateBedLayout),
+  }),
+  z.object({
+    elementType: z.literal("path"),
+    id: idSchema,
+    layout: z.object(requiredLayoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT)).superRefine(validateBedLayout),
+  }),
+]);
+
+export const gardenLayoutsRequestSchema = z.object({
+  layouts: z.array(gardenLayoutAssignmentSchema).min(1).max(1200),
+}).superRefine((data, context) => {
+  const keys = new Set<string>();
+  for (const [index, assignment] of data.layouts.entries()) {
+    const key = `${assignment.elementType}:${assignment.id}`;
+    if (keys.has(key)) {
+      context.addIssue({
+        code: "custom",
+        message: "Jedes Element darf nur einmal aktualisiert werden.",
+        path: ["layouts", index, "id"],
+      });
+    }
+    keys.add(key);
+  }
+});
+
 export function getGardenLayoutRowsError(
   data: Partial<Record<keyof BedLayout, number | null>>,
   gridRows = BED_GRID_MAX_ROWS,
@@ -198,6 +240,51 @@ export const plantInputSchema = plantSchema.extend({
   waterNeeds: plantShape.waterNeeds.default("mittel"),
   status: plantShape.status.default("gepflanzt"),
 });
+
+export const gardenElementRestoreSchema = z.union([
+  z.object({
+    elementType: z.literal("bed"),
+    element: z.intersection(bedInputSchema, z.object({ id: idSchema })),
+    plants: z.array(z.intersection(plantInputSchema, z.object({ id: idSchema }))).max(500),
+  }).superRefine((data, context) => {
+    for (const [index, plant] of data.plants.entries()) {
+      if (plant.bedId !== data.element.id) {
+        context.addIssue({
+          code: "custom",
+          message: "Eine Pflanze verweist auf ein ungültiges Beet.",
+          path: ["plants", index, "bedId"],
+        });
+      }
+    }
+  }),
+  z.object({
+    elementType: z.literal("path"),
+    element: z.intersection(pathInputSchema, z.object({ id: idSchema })),
+  }),
+]).superRefine((data, context) => {
+  if (!isBedLayout(data.element)) {
+    context.addIssue({
+      code: "custom",
+      message: "Für die Wiederherstellung werden Position und Größe vollständig benötigt.",
+      path: ["element", "layoutX"],
+    });
+  }
+  if (data.elementType === "bed") {
+    const plantIds = new Set<string>();
+    for (const [index, plant] of data.plants.entries()) {
+      if (plantIds.has(plant.id)) {
+        context.addIssue({
+          code: "custom",
+          message: "Jede Pflanze darf nur einmal wiederhergestellt werden.",
+          path: ["plants", index, "id"],
+        });
+      }
+      plantIds.add(plant.id);
+    }
+  }
+});
+
+export type GardenElementRestore = z.infer<typeof gardenElementRestoreSchema>;
 
 export const plantUpdateSchema = plantSchema.partial().extend({ id: idSchema });
 

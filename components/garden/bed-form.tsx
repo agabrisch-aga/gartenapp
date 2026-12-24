@@ -16,6 +16,8 @@ import {
 } from "@/lib/garden-plan-layout";
 import { bedInputSchema, getGardenLayoutRowsError } from "@/lib/validations";
 import type { BedWithPlants, GardenPath } from "@/types";
+import type { GardenFormSaveResult } from "@/lib/garden-plan-history";
+import type { BedLayout } from "@/lib/bed-layout";
 
 type BedFormValue = LayoutFormValue & {
   name: string;
@@ -32,6 +34,7 @@ export function BedForm({
   paths = [],
   gridCellSizeCm,
   gridRows = BED_GRID_MAX_ROWS,
+  initialLayout,
   onClose,
   onSaved,
 }: {
@@ -40,14 +43,15 @@ export function BedForm({
   paths?: GardenPath[];
   gridCellSizeCm?: number | null;
   gridRows?: number;
+  initialLayout?: BedLayout;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (result: GardenFormSaveResult) => Promise<void>;
 }) {
   const layoutEntries = getGardenPlanEntries(beds, paths, gridRows);
   const currentEntry = bed
     ? layoutEntries.find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === bed.id)
     : undefined;
-  const initialLayout = currentEntry?.layout ?? findAvailableBedLayout(
+  const formInitialLayout = currentEntry?.layout ?? initialLayout ?? findAvailableBedLayout(
     layoutEntries
       .filter((entry) => !bed || entry.bed.source.id !== bed.id)
       .map((entry) => entry.layout),
@@ -58,11 +62,11 @@ export function BedForm({
   const initial: BedFormValue = {
     name: bed?.name ?? "",
     color: bed?.color ?? "#059669",
-    rotation: String(getBedRotation(initialLayout)),
+    rotation: String(getBedRotation(formInitialLayout)),
     sunExposure: bed?.sunExposure ?? "",
     soilMoisture: bed?.soilMoisture ?? "",
     soilType: bed?.soilType ?? "",
-    ...layoutToFormValue(initialLayout),
+    ...layoutToFormValue(formInitialLayout),
   };
   const [form, setForm] = useState<BedFormValue>(initial);
   const [saving, setSaving] = useState(false);
@@ -115,8 +119,11 @@ export function BedForm({
     setError(null);
     setFieldErrors({});
     try {
-      await apiRequest("/api/beds", bed ? "PUT" : "POST", bed ? { ...parsed.data, id: bed.id } : parsed.data);
-      await onSaved();
+      const saved = await apiRequest("/api/beds", bed ? "PUT" : "POST", bed ? { ...parsed.data, id: bed.id } : parsed.data) as { id: string };
+      await onSaved(bed ? { action: "update" } : {
+        action: "create",
+        snapshot: { elementType: "bed", element: { ...parsed.data, id: saved.id }, plants: [] },
+      });
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Speichern fehlgeschlagen.");
@@ -133,7 +140,7 @@ export function BedForm({
     setError(null);
     try {
       await apiRequest("/api/beds", "DELETE", { id: bed.id });
-      await onSaved();
+      await onSaved({ action: "delete" });
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Löschen fehlgeschlagen.");
