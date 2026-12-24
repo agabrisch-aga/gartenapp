@@ -3,6 +3,8 @@ import {
   bedInputSchema,
   bedUpdateSchema,
   calendarReminderImportSchema,
+  gardenElementRestoreSchema,
+  gardenLayoutsRequestSchema,
   gardenLocationSchema,
   gardenSettingsSchema,
   getGardenLayoutRowsError,
@@ -270,6 +272,54 @@ describe("Gartenmaße und variable Rasterzeilen", () => {
       layoutHeight: 2,
       rotation: 90,
     }, 24)).toContain("24 Zeilen");
+  });
+});
+
+describe("garden plan editor APIs", () => {
+  const layout = { layoutX: 0, layoutY: 0, layoutWidth: 2, layoutHeight: 2 };
+
+  it("validiert gebündelte Layouts und lehnt doppelte Element-IDs ab", () => {
+    const assignment = { elementType: "bed", id, layout };
+    expect(gardenLayoutsRequestSchema.safeParse({ layouts: [assignment] }).success).toBe(true);
+    expect(gardenLayoutsRequestSchema.safeParse({ layouts: [assignment, assignment] }).success).toBe(false);
+    expect(gardenLayoutsRequestSchema.safeParse({
+      layouts: [{ ...assignment, layout: { ...layout, layoutX: 11 } }],
+    }).success).toBe(false);
+  });
+
+  it("validiert Restore-Snapshots einschließlich Pflanzenreferenz", () => {
+    const snapshot = {
+      elementType: "bed",
+      element: { id, name: "Beet", color: "#059669", ...layout },
+      plants: [{
+        id: bedId,
+        name: "Tomate",
+        bedId: id,
+        planted: "2026-04-01",
+      }],
+    };
+    const parsed = gardenElementRestoreSchema.parse({
+      ...snapshot,
+      element: { ...snapshot.element, gardenId: "garden-1", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" },
+      plants: snapshot.plants.map((plant) => ({ ...plant, gardenId: "garden-1", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" })),
+    });
+    expect(parsed.elementType).toBe("bed");
+    expect(gardenElementRestoreSchema.safeParse({
+      ...snapshot,
+      plants: [{ ...snapshot.plants[0], bedId }],
+    }).success).toBe(false);
+    expect(gardenElementRestoreSchema.safeParse({
+      ...snapshot,
+      element: { ...snapshot.element, layoutX: null },
+    }).success).toBe(false);
+    expect(gardenElementRestoreSchema.safeParse({
+      ...snapshot,
+      plants: [snapshot.plants[0], snapshot.plants[0]],
+    }).success).toBe(false);
+    expect(gardenElementRestoreSchema.safeParse({
+      elementType: "path",
+      element: { id, name: "Weg", surface: "kies", ...layout },
+    }).success).toBe(true);
   });
 });
 

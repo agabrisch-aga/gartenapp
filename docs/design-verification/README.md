@@ -201,3 +201,42 @@ Die Plan-Screenshots sind Full-Page-Aufnahmen. Die automatische Prüfung hat bei
 - `npm run lint`
 - `npm run build` — 22 Seiten
 - Temporäre Playwright-Prüfung bei 320, 390, 768 und 1440 px: bestanden, 0 externe Requests, 0 Seitenfehler
+
+## Direkte Gartenplan-Bearbeitung
+
+Stand: 24. Dezember 2026
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Direkte Bearbeitung mit Aktionsleiste und Aufzieh-Modus | [390 px](direct-plan-390.png) | [1440 px](direct-plan-1440.png) |
+
+Beide Bilder zeigen einen synthetischen Garten nach den Interaktionsprüfungen. Der mobile Ausschnitt ist so positioniert, dass die feste Bottom-Navigation den Aufzieh-Button nicht überdeckt.
+
+### Interaktionsprüfungen
+
+- Direktes Verschieben, Resize, Drehen per Klick und Dreh-Ziehen, Pfeiltasten, Kollisions-Rollback und der Klick direkt nach einem Resize wurden geprüft.
+- Undo/Redo für Layouts sowie für angelegte und duplizierte Beete und Wege wurde einschließlich Restore-Snapshots geprüft. Auch nach dem Entfernen des letzten Elements bleibt Redo im leeren Garten verfügbar. Eine neue Aktion nach Undo verwirft den Redo-Zweig; der Verlauf ist auf 50 Schritte der aktuellen Sitzung begrenzt.
+- Schnellanlage durch Aufziehen einer freien Fläche, erste Anlage in einem leeren Garten, Weg-Anlage und Weg-Duplikat wurden geprüft. Die gemessene Schnellanlage umfasste genau die gezogenen 3×2 Felder; ein vorheriger abweichender Testwert war durch Smooth-Scrolling während der Pointer-Geste verursacht.
+- Magnetische Ausrichtung, Live-Größenanzeige, automatische Anordnung mit Verwerfen und ausdrücklicher Übernahme wurden geprüft.
+- Die DOM-Reihenfolge bleibt während eines Drafts stabil, während Nummern und kompakte Liste weiterhin visuell sortiert werden. Dadurch bleibt der Pointer-Capture auch beim Drehen erhalten.
+- Ein separater Chromium-Touch-Lauf mit echten Touch-Events bestätigte vertikales Scrollen, Erst-Tap zur Auswahl, direktes Verschieben und vertikales Aufziehen im aktivierten Modus inklusive automatischer Modus-Rücksetzung.
+- Responsive Prüfung bei 320, 390, 768 und 1440 px ohne horizontalen Überlauf; keine ungefangenen Browser-Seitenfehler und keine Nicht-Loopback Requests.
+
+### Daten, APIs und Grenzen
+
+- Alle Garten-, Pflanzen- und API-Daten waren synthetisch und im Browser gemockt. Es wurden keine produktive Datenbank, echten Benutzerkonten, privaten Fotos oder externen KI-Aufrufe verwendet.
+- Die neuen Layout-, Duplikat- und Restore-Routen verwenden Authentifizierung, Own-Garden-Bedingungen, Transaktionen und einen gartenbezogenen Advisory-Lock. Restore verlangt vollständige Layouts, eindeutige Pflanzen-IDs und gültige Pflanzen-Beet-Referenzen.
+- Beim Undo eines Elements werden zusätzliche Pflanzen sowie verknüpfte Tagebuch-, Ernte- oder Fotodaten serverseitig geprüft. Der Schritt wird eher abgelehnt, als verknüpfte Daten durch ein Cascade-Delete zu verlieren.
+- Die neue Logik wurde durch Unit-Tests geprüft; die Routen zusätzlich durch Typecheck, Build und gemockte Browser-Aufrufe. Ein produktiver PostgreSQL-/Neon-Integrationstest war nicht Teil dieser Prüfung.
+- Für diese Erweiterung ist keine zusätzliche Datenbankmigration erforderlich. Pflanzen werden nicht per Drag-and-drop in Beete gezogen.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 32 Testdateien, 170 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 22 Seiten
+- Desktop-Playwright: bestanden, 0 externe Requests, 0 Seitenfehler
+- Touch-Playwright: bestanden, 0 externe Requests, 0 Seitenfehler; die Touch-Geste veränderte die Scrollposition deutlich

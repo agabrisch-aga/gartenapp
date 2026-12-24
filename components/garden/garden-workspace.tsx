@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, Camera, Move, Pencil, Plus, Route, Search, X } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, Camera, Copy, Pencil, Plus, Redo2, Route, Search, Undo2, WandSparkles, X } from "lucide-react";
+import { useReducer, useState } from "react";
 import { BedForm } from "@/components/garden/bed-form";
 import { BedPlan } from "@/components/garden/bed-plan";
 import { GardenSettings } from "@/components/garden/garden-settings";
@@ -11,24 +11,40 @@ import { PathForm } from "@/components/garden/path-form";
 import { PlantForm } from "@/components/garden/plant-form";
 import { SiteRecommendations } from "@/components/garden/site-recommendations";
 import { PlantPhoto } from "@/components/garden/plant-photo";
+import { QuickCreateDialog } from "@/components/garden/quick-create-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
 import { useAuth } from "@/components/providers/auth-provider";
-import type { BedLayout } from "@/lib/bed-layout";
+import { layoutsEqual, type BedLayout } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
 import { filterPlants, getLatestPhotoByPlant } from "@/lib/garden-view";
 import { formatGridLength, getGardenPlanLists } from "@/lib/garden-plan-layout";
+import {
+  createArrangementSuggestion,
+  haveLayoutAssignmentsChanged,
+  type EditorLayoutEntry,
+  type GardenLayoutAssignment,
+} from "@/lib/garden-plan-editor";
+import {
+  createElementHistoryCommand,
+  createLayoutHistoryCommand,
+  gardenPlanHistoryReducer,
+  initialGardenPlanHistory,
+  type GardenFormSaveResult,
+} from "@/lib/garden-plan-history";
 import { getPlantEmoji } from "@/lib/plant-emoji";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants, GardenPath, PhotoWithPlant, PlantWithBed } from "@/types";
+import type { GardenElementRestore } from "@/lib/validations";
 
 type LocalForm = {
   type: "bed" | "plant" | "path";
   id?: string;
   bedId?: string;
+  initialLayout?: BedLayout;
 };
 
 export function GardenWorkspace() {
@@ -41,9 +57,12 @@ export function GardenWorkspace() {
   const plants = useResource<PlantWithBed[]>("/api/plants");
   const photos = useResource<PhotoWithPlant[]>("/api/photos");
   const [localForm, setLocalForm] = useState<LocalForm | null>(null);
-  const [arranging, setArranging] = useState(false);
+  const [quickCreateLayout, setQuickCreateLayout] = useState<BedLayout | null>(null);
+  const [layoutSuggestion, setLayoutSuggestion] = useState<GardenLayoutAssignment[] | null>(null);
   const [layoutSavingId, setLayoutSavingId] = useState<string | null>(null);
   const [layoutError, setLayoutError] = useState<string | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [history, dispatchHistory] = useReducer(gardenPlanHistoryReducer, initialGardenPlanHistory);
   const view = searchParams.get("ansicht") === "pflanzen" ? "pflanzen" : "plan";
   const selectedBedId = searchParams.get("beet");
   const selectedPathId = searchParams.get("weg");
@@ -116,44 +135,198 @@ export function GardenWorkspace() {
     await Promise.all([beds.reload(), paths.reload(), plants.reload(), photos.reload()]);
   }
 
-  async function saveBedLayout(bedId: string, layout: BedLayout) {
-    setLayoutSavingId(bedId);
+  function getLayoutAssignments(): GardenLayoutAssignment[] {
+    return planLists.entries.map((entry) => ({
+      elementType: entry.bed.elementType,
+      id: entry.bed.source.id,
+      layout: entry.layout,
+    }));
+  }
+
+  async function saveLayout(elementType: "bed" | "path", elementId: string, layout: BedLayout) {
+    const current = planLists.entries.find((entry) => entry.bed.elementType === elementType && entry.bed.source.id === elementId);
+    if (!current || layoutsEqual(current.layout, layout)) {
+      return;
+    }
+    const before = getLayoutAssignments();
+    const after = before.map((assignment) => assignment.elementType === elementType && assignment.id === elementId
+      ? { ...assignment, layout }
+      : assignment);
+    setLayoutSavingId(elementId);
     setLayoutError(null);
+    setLayoutSuggestion(null);
     try {
-      await apiRequest("/api/beds", "PUT", { id: bedId, ...layout });
+      await apiRequest("/api/garden-plan/layout", "PUT", { layouts: after });
       await Promise.all([beds.reload(), paths.reload()]);
+      dispatchHistory({
+        type: "record",
+        command: createLayoutHistoryCommand(
+          elementType === "bed" ? "Beet angeordnet" : "Weg angeordnet",
+          before,
+          after,
+        ),
+      });
     } catch (caught) {
-      setLayoutError(caught instanceof Error ? caught.message : "Die Beetanordnung konnte nicht gespeichert werden.");
+      setLayoutError(caught instanceof Error ? caught.message : "Die Anordnung konnte nicht gespeichert werden.");
       await Promise.all([beds.reload(), paths.reload()]);
     } finally {
       setLayoutSavingId(null);
     }
+  }
+
+  async function saveBedLayout(bedId: string, layout: BedLayout) {
+    await saveLayout("bed", bedId, layout);
   }
 
   async function savePathLayout(pathId: string, layout: BedLayout) {
-    setLayoutSavingId(pathId);
+    await saveLayout("path", pathId, layout);
+  }
+
+  async function runHistory(direction: "undo" | "redo") {
+    const command = direction === "undo"
+      ? history.commands[history.index - 1]
+      : history.commands[history.index];
+    if (!command || historyBusy || layoutSavingId) {
+      return;
+    }
+    setHistoryBusy(true);
+    setLayoutError(null);
+    setLayoutSuggestion(null);
+    try {
+      await (direction === "undo" ? command.undo() : command.redo());
+      await reloadAll();
+      dispatchHistory({ type: direction });
+      if (command.elementId && direction === "undo" && (selectedBedId === command.elementId || selectedPathId === command.elementId)) {
+        updateQuery({ beet: null, weg: null, pflanze: null }, true);
+      }
+    } catch (caught) {
+      setLayoutError(caught instanceof Error ? caught.message : "Der Verlaufsschritt konnte nicht angewendet werden.");
+      await reloadAll();
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
+  async function duplicateElement(elementType: "bed" | "path", elementId: string) {
+    if (historyBusy || layoutSavingId) {
+      return;
+    }
+    setLayoutSuggestion(null);
+    setLayoutSavingId(elementId);
     setLayoutError(null);
     try {
-      await apiRequest("/api/paths", "PUT", { id: pathId, ...layout });
-      await Promise.all([beds.reload(), paths.reload()]);
+      const result = await apiRequest("/api/garden-plan/duplicate", "POST", { elementType, id: elementId }) as GardenElementRestore;
+      await reloadAll();
+      dispatchHistory({
+        type: "record",
+        command: createElementHistoryCommand("Element dupliziert", result),
+      });
+      if (result.elementType === "bed") {
+        updateQuery({ ansicht: "plan", beet: result.element.id, weg: null, pflanze: null, neu: null });
+      } else {
+        updateQuery({ ansicht: "plan", weg: result.element.id, beet: null, pflanze: null, neu: null });
+      }
     } catch (caught) {
-      setLayoutError(caught instanceof Error ? caught.message : "Der Weg konnte nicht gespeichert werden.");
+      setLayoutError(caught instanceof Error ? caught.message : "Das Element konnte nicht dupliziert werden.");
+    } finally {
+      setLayoutSavingId(null);
+    }
+  }
+
+  async function handleFormSaved(result: GardenFormSaveResult) {
+    setLayoutSuggestion(null);
+    if (result.action === "create" && result.snapshot) {
+      await reloadAll();
+      dispatchHistory({
+        type: "record",
+        command: createElementHistoryCommand("Element angelegt", result.snapshot),
+      });
+      return;
+    }
+    dispatchHistory({ type: "clear" });
+    await reloadAll();
+  }
+
+  async function handlePlantSaved() {
+    setLayoutSuggestion(null);
+    dispatchHistory({ type: "clear" });
+    await reloadAll();
+  }
+
+  function suggestArrangement() {
+    const entries: EditorLayoutEntry[] = planLists.entries.map((entry) => ({
+      key: `${entry.bed.elementType}:${entry.bed.source.id}`,
+      elementType: entry.bed.elementType,
+      id: entry.bed.source.id,
+      name: entry.bed.source.name,
+      createdAt: entry.bed.source.createdAt,
+      layout: entry.layout,
+    }));
+    try {
+      const suggestion = createArrangementSuggestion(entries, authGarden?.gridRows);
+      if (!haveLayoutAssignmentsChanged(getLayoutAssignments(), suggestion)) {
+        setLayoutError("Der Gartenplan ist bereits kompakt angeordnet.");
+        setLayoutSuggestion(null);
+        return;
+      }
+      setLayoutError(null);
+      setLayoutSuggestion(suggestion);
+    } catch (caught) {
+      setLayoutError(caught instanceof Error ? caught.message : "Es konnte kein Anordnungsvorschlag erstellt werden.");
+    }
+  }
+
+  async function applyArrangementSuggestion() {
+    if (!layoutSuggestion) {
+      return;
+    }
+    const before = getLayoutAssignments();
+    setLayoutSavingId("arrangement");
+    setLayoutError(null);
+    try {
+      await apiRequest("/api/garden-plan/layout", "PUT", { layouts: layoutSuggestion });
+      await Promise.all([beds.reload(), paths.reload()]);
+      dispatchHistory({
+        type: "record",
+        command: createLayoutHistoryCommand("Automatische Anordnung", before, layoutSuggestion),
+      });
+      setLayoutSuggestion(null);
+    } catch (caught) {
+      setLayoutError(caught instanceof Error ? caught.message : "Der Anordnungsvorschlag konnte nicht gespeichert werden.");
       await Promise.all([beds.reload(), paths.reload()]);
     } finally {
       setLayoutSavingId(null);
     }
   }
 
-  function openBed(bed?: BedWithPlants) {
-    setLocalForm({ type: "bed", id: bed?.id });
+  function openBed(bed?: BedWithPlants, initialLayout?: BedLayout) {
+    if (historyBusy || layoutSavingId) {
+      return;
+    }
+    setLayoutSuggestion(null);
+    setLocalForm({ type: "bed", id: bed?.id, initialLayout });
   }
 
-  function openPath(path?: GardenPath) {
-    setLocalForm({ type: "path", id: path?.id });
+  function openPath(path?: GardenPath, initialLayout?: BedLayout) {
+    if (historyBusy || layoutSavingId) {
+      return;
+    }
+    setLayoutSuggestion(null);
+    setLocalForm({ type: "path", id: path?.id, initialLayout });
   }
 
   function openPlant(plant?: PlantWithBed, bedId?: string) {
+    if (historyBusy || layoutSavingId) {
+      return;
+    }
+    setLayoutSuggestion(null);
     setLocalForm({ type: "plant", id: plant?.id, bedId: bedId ?? plant?.bedId });
+  }
+
+  function handleGardenSettingsSaved() {
+    dispatchHistory({ type: "clear" });
+    setLayoutSuggestion(null);
+    setLayoutError(null);
   }
 
   if (loading) {
@@ -219,40 +392,98 @@ export function GardenWorkspace() {
         </div>
       )}
 
-      {view === "plan" && <GardenSettings />}
+      {view === "plan" && <GardenSettings onSaved={handleGardenSettingsSaved} />}
 
       {view === "plan" ? (
         bedList.length === 0 && pathList.length === 0 ? (
-          <Panel className="py-10 text-center">
-            <h2 className="font-serif text-3xl font-semibold text-forest">Dein erstes Beet</h2>
-            <p className="mx-auto mt-3 max-w-md text-muted">Lege ein Beet an oder importiere einen vorhandenen Gartenplan.</p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Button onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen</Button>
-              <Button variant="secondary" onClick={() => openPath()}><Route className="h-4 w-4" aria-hidden="true" /> Weg anlegen</Button>
-              <Button variant="secondary" onClick={() => router.push("/beete/foto")}><Camera className="h-4 w-4" aria-hidden="true" /> Plan aus Foto</Button>
-              <Link href="/import" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-forest hover:underline">Plan importieren <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
-            </div>
-          </Panel>
+          <div className="space-y-5">
+            {history.commands.length > 0 && (
+              <div className="flex flex-wrap gap-2" aria-label="Gartenplan-Verlauf">
+                <Button
+                  variant="secondary"
+                  onClick={() => void runHistory("undo")}
+                  disabled={history.index === 0 || historyBusy || Boolean(layoutSavingId)}
+                  title={history.index > 0 ? history.commands[history.index - 1]?.label : "Nichts rückgängig zu machen"}
+                >
+                  <Undo2 className="h-4 w-4" aria-hidden="true" /> Rückgängig
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => void runHistory("redo")}
+                  disabled={history.index >= history.commands.length || historyBusy || Boolean(layoutSavingId)}
+                  title={history.index < history.commands.length ? history.commands[history.index]?.label : "Nichts wiederholen"}
+                >
+                  <Redo2 className="h-4 w-4" aria-hidden="true" /> Wiederholen
+                </Button>
+              </div>
+            )}
+            {layoutError && <p role="alert" className="rounded-[10px] border border-terracotta/30 bg-terracotta-light p-3 text-sm text-terracotta-dark">{layoutError}</p>}
+            {(layoutSavingId || historyBusy) && <p role="status" className="text-sm text-muted">{historyBusy ? "Verlaufsschritt wird angewendet …" : "Gartenplan wird gespeichert …"}</p>}
+            <Panel className="py-10 text-center">
+              <h2 className="font-serif text-3xl font-semibold text-forest">Dein erstes Beet</h2>
+              <p className="mx-auto mt-3 max-w-md text-muted">Lege ein Beet an, ziehe eine Fläche im Raster auf oder importiere einen vorhandenen Gartenplan.</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Button onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen</Button>
+                <Button variant="secondary" onClick={() => openPath()}><Route className="h-4 w-4" aria-hidden="true" /> Weg anlegen</Button>
+                <Button variant="secondary" onClick={() => router.push("/beete/foto")}><Camera className="h-4 w-4" aria-hidden="true" /> Plan aus Foto</Button>
+                <Link href="/import" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-forest hover:underline">Plan importieren <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
+              </div>
+            </Panel>
+            <BedPlan
+              beds={[]}
+              paths={[]}
+              onSelect={() => undefined}
+              gridCellSizeCm={authGarden?.gridCellSizeCm}
+              gridRows={authGarden?.gridRows}
+              showFullGrid={authGarden?.isDerived}
+              interactionDisabled={historyBusy || Boolean(layoutSavingId)}
+              layoutSavingId={layoutSavingId}
+              onCreateArea={setQuickCreateLayout}
+            />
+          </div>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted">{arranging ? "Fläche ziehen = verschieben · Ecke ziehen = skalieren · Drehgriff = 90°-Schritte" : "Wähle ein Beet oder einen Weg für Details."}</p>
+              <p className="text-sm text-muted">Klicken für Details · Ziehen verändert direkt · Freie Fläche aufziehen legt neu an.</p>
               <div className="flex flex-wrap gap-2">
                 <Button
-                  variant={arranging ? "primary" : "secondary"}
-                  onClick={() => { setArranging((current) => !current); setLayoutError(null); }}
-                  disabled={Boolean(layoutSavingId)}
-                  aria-pressed={arranging}
+                  variant="secondary"
+                  onClick={() => void runHistory("undo")}
+                  disabled={history.index === 0 || historyBusy || Boolean(layoutSavingId)}
+                  title={history.index > 0 ? history.commands[history.index - 1]?.label : "Nichts rückgängig zu machen"}
                 >
-                  <Move className="h-4 w-4" aria-hidden="true" /> {arranging ? "Fertig" : "Beete anordnen"}
+                  <Undo2 className="h-4 w-4" aria-hidden="true" /> Rückgängig
                 </Button>
-                <Button variant="secondary" onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen</Button>
-                <Button variant="secondary" onClick={() => openPath()}><Route className="h-4 w-4" aria-hidden="true" /> Weg anlegen</Button>
-                <Button variant="secondary" onClick={() => router.push("/beete/foto")}><Camera className="h-4 w-4" aria-hidden="true" /> Plan aus Foto</Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => void runHistory("redo")}
+                  disabled={history.index >= history.commands.length || historyBusy || Boolean(layoutSavingId)}
+                  title={history.index < history.commands.length ? history.commands[history.index]?.label : "Nichts wiederholen"}
+                >
+                  <Redo2 className="h-4 w-4" aria-hidden="true" /> Wiederholen
+                </Button>
+                <Button variant="secondary" onClick={suggestArrangement} disabled={historyBusy || Boolean(layoutSavingId)}>
+                  <WandSparkles className="h-4 w-4" aria-hidden="true" /> Anordnung vorschlagen
+                </Button>
+                <Button variant="secondary" onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet</Button>
+                <Button variant="secondary" onClick={() => openPath()}><Route className="h-4 w-4" aria-hidden="true" /> Weg</Button>
+                <Button variant="secondary" onClick={() => router.push("/beete/foto")}><Camera className="h-4 w-4" aria-hidden="true" /> Foto</Button>
               </div>
             </div>
+            {layoutSuggestion && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-forest/20 bg-sage-light p-4" role="status">
+                <div>
+                  <p className="font-semibold text-forest">Vorschau: kompakte Anordnung</p>
+                  <p className="mt-1 text-sm text-muted">Die Größen und Drehungen bleiben erhalten. Prüfe die Vorschlag im Raster, bevor du ihn übernimmst.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => void applyArrangementSuggestion()} disabled={Boolean(layoutSavingId)}>Vorschlag übernehmen</Button>
+                  <Button variant="secondary" onClick={() => setLayoutSuggestion(null)} disabled={Boolean(layoutSavingId)}>Verwerfen</Button>
+                </div>
+              </div>
+            )}
             {layoutError && <p role="alert" className="rounded-[10px] border border-terracotta/30 bg-terracotta-light p-3 text-sm text-terracotta-dark">{layoutError}</p>}
-            {layoutSavingId && <p role="status" className="text-sm text-muted">Beetanordnung wird gespeichert …</p>}
+            {(layoutSavingId || historyBusy) && <p role="status" className="text-sm text-muted">{historyBusy ? "Verlaufsschritt wird angewendet …" : "Gartenplan wird gespeichert …"}</p>}
             <div className="grid items-start gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_340px]">
               <BedPlan
                 beds={bedList}
@@ -262,13 +493,16 @@ export function GardenWorkspace() {
                 onSelect={(bedId) => updateQuery({ ansicht: "plan", beet: bedId, weg: null, pflanze: null, neu: null })}
                 onSelectPath={(pathId) => updateQuery({ ansicht: "plan", weg: pathId, beet: null, pflanze: null, neu: null })}
                 compactList
-                arranging={arranging}
+                interactionDisabled={historyBusy || Boolean(layoutSuggestion)}
                 layoutSavingId={layoutSavingId}
                 gridCellSizeCm={authGarden?.gridCellSizeCm}
                 gridRows={authGarden?.gridRows}
                 showFullGrid={authGarden?.isDerived}
+                layoutOverrides={layoutSuggestion ? Object.fromEntries(layoutSuggestion.map((assignment) => [`${assignment.elementType}:${assignment.id}`, assignment.layout])) : undefined}
                 onLayoutChange={saveBedLayout}
                 onPathLayoutChange={savePathLayout}
+                onCreateArea={setQuickCreateLayout}
+                onClearSelection={() => updateQuery({ beet: null, weg: null, pflanze: null }, true)}
               />
               <aside className="rounded-[10px] border border-line bg-white p-5 min-[960px]:sticky min-[960px]:top-4" aria-label="Beetdetails">
                 {selectedPath ? (
@@ -290,8 +524,9 @@ export function GardenWorkspace() {
                         <div><dt className="text-muted">Höhe</dt><dd className="mt-1 font-medium">{formatGridLength(selectedPathEntry.layout.layoutHeight, authGarden?.gridCellSizeCm)}</dd></div>
                       </dl>
                     )}
-                    <div className="mt-5 border-t border-line pt-4">
+                    <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
                       <Button variant="secondary" onClick={() => openPath(selectedPath)}><Pencil className="h-4 w-4" aria-hidden="true" /> Bearbeiten</Button>
+                      <Button variant="secondary" onClick={() => void duplicateElement("path", selectedPath.id)} disabled={Boolean(layoutSavingId || historyBusy)}><Copy className="h-4 w-4" aria-hidden="true" /> Duplizieren</Button>
                     </div>
                   </div>
                 ) : selectedBed ? (
@@ -329,7 +564,10 @@ export function GardenWorkspace() {
                       gridCellSizeCm={authGarden?.gridCellSizeCm}
                     />
                     <div className="mt-5 flex flex-col gap-2">
-                      <Button variant="secondary" onClick={() => openBed(selectedBed)}><Pencil className="h-4 w-4" aria-hidden="true" /> Bearbeiten</Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" onClick={() => openBed(selectedBed)}><Pencil className="h-4 w-4" aria-hidden="true" /> Bearbeiten</Button>
+                        <Button variant="secondary" onClick={() => void duplicateElement("bed", selectedBed.id)} disabled={Boolean(layoutSavingId || historyBusy)}><Copy className="h-4 w-4" aria-hidden="true" /> Duplizieren</Button>
+                      </div>
                       <Button onClick={() => openPlant(undefined, selectedBed.id)}><Plus className="h-4 w-4" aria-hidden="true" /> Pflanze hinzufügen</Button>
                     </div>
                   </div>
@@ -434,8 +672,9 @@ export function GardenWorkspace() {
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
+          initialLayout={activeForm.initialLayout}
           onClose={closeForm}
-          onSaved={reloadAll}
+          onSaved={handleFormSaved}
         />
       )}
       {activeForm?.type === "path" && (
@@ -446,8 +685,9 @@ export function GardenWorkspace() {
           paths={pathList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
+          initialLayout={activeForm.initialLayout}
           onClose={closeForm}
-          onSaved={reloadAll}
+          onSaved={handleFormSaved}
         />
       )}
       {activeForm?.type === "plant" && (
@@ -460,9 +700,22 @@ export function GardenWorkspace() {
           plant={editingPlant}
           initialBedId={activeForm.bedId}
           onClose={closeForm}
-          onSaved={reloadAll}
+          onSaved={handlePlantSaved}
         />
       )}
+      <QuickCreateDialog
+        layout={quickCreateLayout}
+        gridCellSizeCm={authGarden?.gridCellSizeCm}
+        onClose={() => setQuickCreateLayout(null)}
+        onSelect={(elementType, layout) => {
+          setQuickCreateLayout(null);
+          if (elementType === "bed") {
+            openBed(undefined, layout);
+          } else {
+            openPath(undefined, layout);
+          }
+        }}
+      />
     </div>
   );
 }

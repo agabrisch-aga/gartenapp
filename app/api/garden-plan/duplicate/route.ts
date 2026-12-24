@@ -1,0 +1,102 @@
+import { and, eq, sql } from "drizzle-orm";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { beds, gardenPaths, plants } from "@/db/schema";
+import { AuthError } from "@/lib/auth-error";
+import { getDb } from "@/lib/db";
+import { requireGarden } from "@/lib/garden-access";
+import { getGardenLayoutItems } from "@/lib/garden-layout-server";
+import { findNearestAvailableLayout, getDuplicateName } from "@/lib/garden-plan-editor";
+import { getLayoutEntries } from "@/lib/bed-layout";
+import { errorResponse } from "@/lib/http";
+import { idSchema } from "@/lib/validations";
+
+export const dynamic = "force-dynamic";
+
+const duplicateRequestSchema = z.object({
+  elementType: z.enum(["bed", "path"]),
+  id: idSchema,
+});
+
+function getEntriesOrConflict(items: Awaited<ReturnType<typeof getGardenLayoutItems>>, gridRows: number) {
+  try {
+    return getLayoutEntries(items, gridRows);
+  } catch (error) {
+    throw new AuthError(409, error instanceof Error ? error.message : "Das Duplikat konnte nicht platziert werden.");
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const auth = await requireGarden(request);
+    const body = duplicateRequestSchema.parse(await request.json());
+    const result = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
+      const items = await getGardenLayoutItems(auth.garden.id, tx);
+      const entries = getEntriesOrConflict(items, auth.garden.gridRows);
+      const sourceEntry = entries.find((entry) => entry.bed.id === body.id && entry.bed.elementType === body.elementType);
+      if (!sourceEntry) {
+        throw new AuthError(404, body.elementType === "bed" ? "Beet nicht gefunden." : "Weg nicht gefunden.");
+      }
+      const source = sourceEntry.bed;
+      const occupied = entries.filter((entry) => entry.bed.id !== body.id || entry.bed.elementType !== body.elementType).map((entry) => entry.layout);
+      let layout;
+      let name;
+      try {
+        layout = findNearestAvailableLayout(occupied, sourceEntry.layout, auth.garden.gridRows);
+        name = getDuplicateName(source.name, items.filter((item) => item.elementType === body.elementType).map((item) => item.name));
+      } catch (error) {
+        throw new AuthError(409, error instanceof Error ? error.message : "Das Duplikat konnte nicht platziert werden.");
+      }
+
+      if (body.elementType === "path") {
+        if (source.elementType !== "path") {
+          throw new AuthError(404, "Weg nicht gefunden.");
+        }
+        const [created] = await tx.insert(gardenPaths).values({
+          gardenId: auth.garden.id,
+          name,
+          surface: source.surface,
+          ...layout,
+        }).returning();
+        return { elementType: "path" as const, element: created, plants: [] };
+      }
+
+      if (source.elementType !== "bed") {
+        throw new AuthError(404, "Beet nicht gefunden.");
+      }
+      const [created] = await tx.insert(beds).values({
+        gardenId: auth.garden.id,
+        name,
+        color: source.color,
+        sunExposure: source.sunExposure,
+        soilMoisture: source.soilMoisture,
+        soilType: source.soilType,
+        ...layout,
+      }).returning();
+      const sourcePlants = await tx.select().from(plants).where(and(eq(plants.bedId, source.id), eq(plants.gardenId, auth.garden.id)));
+      const copiedPlants = [];
+      for (const plant of sourcePlants) {
+        const [copied] = await tx.insert(plants).values({
+          gardenId: auth.garden.id,
+          bedId: created.id,
+          name: plant.name,
+          emoji: plant.emoji,
+          planted: plant.planted,
+          harvestStart: plant.harvestStart,
+          harvestEnd: plant.harvestEnd,
+          waterNeeds: plant.waterNeeds,
+          status: plant.status,
+          sunNeed: plant.sunNeed,
+          spacing: plant.spacing,
+          companion: plant.companion,
+        }).returning();
+        copiedPlants.push(copied);
+      }
+      return { elementType: "bed" as const, element: created, plants: copiedPlants };
+    });
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

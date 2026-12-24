@@ -7,7 +7,7 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { apiRequest } from "@/lib/client-api";
 import { formatCentimeters, formatMeters, getGardenGrid } from "@/lib/garden-grid";
 
-export function GardenSettings() {
+export function GardenSettings({ onSaved }: { onSaved?: () => void }) {
   const { garden, refresh } = useAuth();
   const [width, setWidth] = useState(garden?.gardenWidthM?.toString() ?? "");
   const [length, setLength] = useState(garden?.gardenLengthM?.toString() ?? "");
@@ -45,6 +45,7 @@ export function GardenSettings() {
         gardenLengthM: length ? Number(length) : null,
       });
       await refresh();
+      onSaved?.();
       setSaved(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Die Garten-Einstellungen konnten nicht gespeichert werden.");

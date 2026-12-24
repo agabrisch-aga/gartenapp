@@ -16,6 +16,8 @@ import {
 } from "@/lib/garden-plan-layout";
 import { getGardenLayoutRowsError, pathInputSchema } from "@/lib/validations";
 import type { BedWithPlants, GardenPath } from "@/types";
+import type { GardenFormSaveResult } from "@/lib/garden-plan-history";
+import type { BedLayout } from "@/lib/bed-layout";
 
 type PathFormValue = LayoutFormValue & {
   name: string;
@@ -28,6 +30,7 @@ export function PathForm({
   paths,
   gridCellSizeCm,
   gridRows = BED_GRID_MAX_ROWS,
+  initialLayout,
   onClose,
   onSaved,
 }: {
@@ -36,14 +39,15 @@ export function PathForm({
   paths: GardenPath[];
   gridCellSizeCm?: number | null;
   gridRows?: number;
+  initialLayout?: BedLayout;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (result: GardenFormSaveResult) => Promise<void>;
 }) {
   const layoutEntries = getGardenPlanEntries(beds, paths, gridRows);
   const currentEntry = path
     ? layoutEntries.find((entry) => entry.bed.elementType === "path" && entry.bed.source.id === path.id)
     : undefined;
-  const initialLayout = currentEntry?.layout ?? findAvailableBedLayout(
+  const formInitialLayout = currentEntry?.layout ?? initialLayout ?? findAvailableBedLayout(
     layoutEntries
       .filter((entry) => !path || entry.bed.source.id !== path.id)
       .map((entry) => entry.layout),
@@ -54,7 +58,7 @@ export function PathForm({
   const initial: PathFormValue = {
     name: path?.name ?? "",
     surface: path?.surface ?? "erde",
-    ...layoutToFormValue(initialLayout),
+    ...layoutToFormValue(formInitialLayout),
   };
   const [form, setForm] = useState<PathFormValue>(initial);
   const [saving, setSaving] = useState(false);
@@ -100,8 +104,11 @@ export function PathForm({
     setError(null);
     setFieldErrors({});
     try {
-      await apiRequest("/api/paths", path ? "PUT" : "POST", path ? { ...parsed.data, id: path.id } : parsed.data);
-      await onSaved();
+      const saved = await apiRequest("/api/paths", path ? "PUT" : "POST", path ? { ...parsed.data, id: path.id } : parsed.data) as { id: string };
+      await onSaved(path ? { action: "update" } : {
+        action: "create",
+        snapshot: { elementType: "path", element: { ...parsed.data, id: saved.id } },
+      });
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Speichern fehlgeschlagen.");
@@ -118,7 +125,7 @@ export function PathForm({
     setError(null);
     try {
       await apiRequest("/api/paths", "DELETE", { id: path.id });
-      await onSaved();
+      await onSaved({ action: "delete" });
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Löschen fehlgeschlagen.");

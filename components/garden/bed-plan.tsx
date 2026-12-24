@@ -20,6 +20,7 @@ import {
   type BedLayout,
 } from "@/lib/bed-layout";
 import { formatGridLength, getGardenPlanEntries, type GardenPlanEntry } from "@/lib/garden-plan-layout";
+import { snapLayoutToNeighbors, type AlignmentGuide } from "@/lib/garden-plan-editor";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants, GardenPath } from "@/types";
 
@@ -33,13 +34,16 @@ type BedPlanProps = {
   preview?: boolean;
   compactList?: boolean;
   className?: string;
-  arranging?: boolean;
+  interactionDisabled?: boolean;
   layoutSavingId?: string | null;
   gridCellSizeCm?: number | null;
   gridRows?: number;
   showFullGrid?: boolean;
+  layoutOverrides?: Record<string, BedLayout>;
   onLayoutChange?: (bedId: string, layout: BedLayout) => Promise<void>;
   onPathLayoutChange?: (pathId: string, layout: BedLayout) => Promise<void>;
+  onCreateArea?: (layout: BedLayout) => void;
+  onClearSelection?: () => void;
 };
 
 type DragState = {
@@ -63,6 +67,17 @@ type DragState = {
   rotationBlocked: boolean;
 };
 
+type CreationState = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  currentX: number;
+  currentY: number;
+  startClientX: number;
+  startClientY: number;
+  moved: boolean;
+};
+
 function entryKey(entry: GardenPlanEntry) {
   return `${entry.bed.elementType}:${entry.bed.source.id}`;
 }
@@ -77,40 +92,89 @@ export function BedPlan({
   preview = false,
   compactList = false,
   className,
-  arranging = false,
+  interactionDisabled = false,
   layoutSavingId = null,
   gridCellSizeCm,
   gridRows = BED_GRID_MAX_ROWS,
   showFullGrid = false,
+  layoutOverrides,
   onLayoutChange,
   onPathLayoutChange,
+  onCreateArea,
+  onClearSelection,
 }: BedPlanProps) {
   const baseEntries = getGardenPlanEntries(beds, paths, gridRows);
   const [drafts, setDrafts] = useState<Record<string, BedLayout>>({});
   const [collisionId, setCollisionId] = useState<string | null>(null);
   const [rotationBlockedId, setRotationBlockedId] = useState<string | null>(null);
+  const [guides, setGuides] = useState<AlignmentGuide[]>([]);
+  const [activeLabel, setActiveLabel] = useState<{ key: string; text: string } | null>(null);
+  const [creationDraft, setCreationDraft] = useState<BedLayout | null>(null);
+  const [creationError, setCreationError] = useState<string | null>(null);
+  const [creationMode, setCreationMode] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
-  const entries = baseEntries
-    .map((entry) => {
-      const key = entryKey(entry);
-      const draft = drafts[key];
-      return draft ? { ...entry, layout: draft } : entry;
-    })
-    .sort((a, b) => {
-      const footprintA = getLayoutFootprint(a.layout);
-      const footprintB = getLayoutFootprint(b.layout);
-      return footprintA.layoutY - footprintB.layoutY
-        || footprintA.layoutX - footprintB.layoutX
-        || a.bed.source.name.localeCompare(b.bed.source.name, "de");
-    });
-  const bedEntries = entries.filter((entry) => entry.bed.elementType === "bed");
+  const creationRef = useRef<CreationState | null>(null);
+  const suppressClickRef = useRef<string | null>(null);
+  const entries = baseEntries.map((entry) => {
+    const key = entryKey(entry);
+    const layout = drafts[key] ?? layoutOverrides?.[key] ?? entry.layout;
+    return layout === entry.layout ? entry : { ...entry, layout };
+  });
+  const orderedEntries = [...entries].sort((a, b) => {
+    const footprintA = getLayoutFootprint(a.layout);
+    const footprintB = getLayoutFootprint(b.layout);
+    return footprintA.layoutY - footprintB.layoutY
+      || footprintA.layoutX - footprintB.layoutX
+      || a.bed.source.name.localeCompare(b.bed.source.name, "de");
+  });
+  const bedEntries = orderedEntries.filter((entry) => entry.bed.elementType === "bed");
   const bedNumbers = new Map(bedEntries.map((entry, index) => [entry.bed.source.id, index + 1] as const));
-  const visibleEntries = preview ? bedEntries.slice(0, 3) : entries;
+  const visibleEntries = preview ? bedEntries.slice(0, 3) : orderedEntries;
   const rowCount = Math.max(showFullGrid ? gridRows : 2, ...entries.map((entry) => {
     const footprint = getLayoutFootprint(entry.layout);
     return footprint.layoutY + footprint.layoutHeight;
-  }));
+  }), creationDraft ? creationDraft.layoutY + creationDraft.layoutHeight : 0);
+
+  function selectEntry(entry: GardenPlanEntry) {
+    if (entry.bed.elementType === "bed") {
+      onSelect(entry.bed.source.id);
+    } else {
+      onSelectPath?.(entry.bed.source.id);
+    }
+  }
+
+  function isSelected(entry: GardenPlanEntry) {
+    return entry.bed.elementType === "bed"
+      ? selectedBedId === entry.bed.source.id
+      : selectedPathId === entry.bed.source.id;
+  }
+
+  function getGridMetrics() {
+    const bounds = gridRef.current?.getBoundingClientRect();
+    if (!bounds) {
+      return null;
+    }
+    const desktop = window.matchMedia("(min-width: 640px)").matches;
+    const gap = desktop ? 8 : 4;
+    const rowHeight = desktop ? 96 : 72;
+    const cellWidth = (bounds.width - gap * (BED_GRID_COLUMNS - 1)) / BED_GRID_COLUMNS;
+    return { bounds, gap, rowHeight, cellWidth };
+  }
+
+  function getCell(clientX: number, clientY: number) {
+    const metrics = getGridMetrics();
+    if (!metrics) {
+      return null;
+    }
+    const x = Math.max(0, Math.min(BED_GRID_COLUMNS - 1, Math.floor((clientX - metrics.bounds.left) / (metrics.cellWidth + metrics.gap))));
+    const y = Math.max(0, Math.min(gridRows - 1, Math.floor((clientY - metrics.bounds.top) / (metrics.rowHeight + metrics.gap))));
+    return { x, y };
+  }
+
+  function hasCollision(candidate: BedLayout, key: string) {
+    return entries.some((entry) => entryKey(entry) !== key && rectanglesOverlap(entry.layout, candidate));
+  }
 
   function startDrag(
     event: ReactPointerEvent<HTMLButtonElement>,
@@ -118,24 +182,25 @@ export function BedPlan({
     mode: DragState["mode"],
   ) {
     const saveHandler = entry.bed.elementType === "bed" ? onLayoutChange : onPathLayoutChange;
-    if (!arranging || !saveHandler || layoutSavingId || event.button !== 0) {
+    if (!saveHandler || interactionDisabled || layoutSavingId || event.button !== 0 || dragRef.current || creationRef.current) {
       return;
     }
-    const bounds = gridRef.current?.getBoundingClientRect();
-    if (!bounds) {
+    suppressClickRef.current = null;
+    const selected = isSelected(entry);
+    if (event.pointerType === "touch" && !selected) {
+      selectEntry(entry);
       return;
     }
-    if (entry.bed.elementType === "bed" && selectedBedId !== entry.bed.source.id) {
-      onSelect(entry.bed.source.id);
-    } else if (entry.bed.elementType === "path" && selectedPathId !== entry.bed.source.id) {
-      onSelectPath?.(entry.bed.source.id);
+    const metrics = getGridMetrics();
+    if (!metrics) {
+      return;
+    }
+    if (!selected) {
+      selectEntry(entry);
     }
     event.preventDefault();
     event.stopPropagation();
-    const desktop = window.matchMedia("(min-width: 640px)").matches;
-    const gap = desktop ? 8 : 4;
-    const rowHeight = desktop ? 96 : 72;
-    const cellWidth = (bounds.width - gap * (BED_GRID_COLUMNS - 1)) / BED_GRID_COLUMNS;
+    const { bounds, gap, rowHeight, cellWidth } = metrics;
     const footprint = getLayoutFootprint(entry.layout);
     const centerX = bounds.left + entry.layout.layoutX * (cellWidth + gap)
       + (footprint.layoutWidth * (cellWidth + gap) - gap) / 2;
@@ -165,6 +230,8 @@ export function BedPlan({
     };
     setCollisionId(null);
     setRotationBlockedId(null);
+    setGuides([]);
+    setActiveLabel(null);
   }
 
   function updateDrag(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -179,18 +246,34 @@ export function BedPlan({
     const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX);
     const angleDelta = ((angle - drag.startAngle) * 180 / Math.PI + 540) % 360 - 180;
     const rotationSteps = Math.round(angleDelta / 90);
-    const candidate = drag.mode === "move"
-      ? moveBedLayout(drag.origin, deltaX, deltaY, gridRows)
-      : drag.mode === "resize"
-        ? resizeBedLayout(
-          drag.origin,
-          deltaX,
-          deltaY,
-          drag.elementType === "path" ? PATH_MIN_WIDTH : BED_MIN_WIDTH,
-          drag.elementType === "path" ? PATH_MAX_HEIGHT : BED_MAX_HEIGHT,
-          gridRows,
-        )
-        : rotateBedLayout(drag.origin, rotationSteps, gridRows);
+    let candidate: BedLayout;
+    let rawMove: BedLayout | null = null;
+    let nextGuides: AlignmentGuide[] = [];
+    if (drag.mode === "move") {
+      rawMove = moveBedLayout(drag.origin, deltaX, deltaY, gridRows);
+      const snapped = snapLayoutToNeighbors(
+        rawMove,
+        entries.filter((entry) => entryKey(entry) !== drag.key).map((entry) => entry.layout),
+        gridRows,
+      );
+      candidate = snapped.layout;
+      nextGuides = snapped.guides;
+      if (hasCollision(candidate, drag.key) && !layoutsEqual(candidate, rawMove) && !hasCollision(rawMove, drag.key)) {
+        candidate = rawMove;
+        nextGuides = [];
+      }
+    } else if (drag.mode === "resize") {
+      candidate = resizeBedLayout(
+        drag.origin,
+        deltaX,
+        deltaY,
+        drag.elementType === "path" ? PATH_MIN_WIDTH : BED_MIN_WIDTH,
+        drag.elementType === "path" ? PATH_MAX_HEIGHT : BED_MAX_HEIGHT,
+        gridRows,
+      );
+    } else {
+      candidate = rotateBedLayout(drag.origin, rotationSteps, gridRows);
+    }
     const rotationBlocked = drag.mode === "rotate"
       && rotationSteps % 2 !== 0
       && layoutsEqual(drag.origin, candidate);
@@ -199,15 +282,15 @@ export function BedPlan({
       drag.rotationBlocked = true;
       setCollisionId(null);
       setRotationBlockedId(drag.key);
+      setGuides([]);
       return;
     }
-    const collides = entries.some((entry) => entryKey(entry) !== drag.key
-      && rectanglesOverlap(entry.layout, candidate));
-    if (collides) {
+    if (hasCollision(candidate, drag.key)) {
       drag.blocked = true;
       drag.rotationBlocked = false;
       setRotationBlockedId(null);
       setCollisionId(drag.key);
+      setGuides([]);
       return;
     }
 
@@ -215,6 +298,12 @@ export function BedPlan({
     drag.rotationBlocked = false;
     setRotationBlockedId(null);
     setCollisionId(null);
+    setGuides(nextGuides);
+    const footprint = getLayoutFootprint(candidate);
+    setActiveLabel({
+      key: drag.key,
+      text: `${footprint.layoutWidth} × ${footprint.layoutHeight} Felder${gridCellSizeCm ? ` · ${formatGridLength(footprint.layoutWidth, gridCellSizeCm)} × ${formatGridLength(footprint.layoutHeight, gridCellSizeCm)}` : ""}`,
+    });
     if (layoutsEqual(drag.current, candidate)) {
       return;
     }
@@ -228,10 +317,17 @@ export function BedPlan({
     if (!drag || drag.pointerId !== event.pointerId) {
       return;
     }
+    event.preventDefault();
+    event.stopPropagation();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     dragRef.current = null;
+    setGuides([]);
+    setActiveLabel(null);
+    if (drag.moved && drag.mode !== "resize") {
+      suppressClickRef.current = drag.key;
+    }
     setCollisionId(commit && drag.blocked && !drag.rotationBlocked ? drag.key : null);
     if (!commit) {
       setRotationBlockedId(null);
@@ -242,18 +338,21 @@ export function BedPlan({
       && drag.moved
       && !drag.blocked
       && !layoutsEqual(drag.origin, drag.current);
-    if (shouldSave && saveHandler) {
-      await saveHandler(drag.elementId, drag.current);
+    try {
+      if (shouldSave && saveHandler) {
+        await saveHandler(drag.elementId, drag.current);
+      }
+    } finally {
+      setDrafts((current) => {
+        const next = { ...current };
+        delete next[drag.key];
+        return next;
+      });
     }
-    setDrafts((current) => {
-      const next = { ...current };
-      delete next[drag.key];
-      return next;
-    });
   }
 
   async function commitRotation(entry: GardenPlanEntry) {
-    if (entry.bed.elementType !== "bed" || !onLayoutChange || layoutSavingId) {
+    if (entry.bed.elementType !== "bed" || !onLayoutChange || layoutSavingId || interactionDisabled) {
       return;
     }
     const key = entryKey(entry);
@@ -263,9 +362,7 @@ export function BedPlan({
       setRotationBlockedId(key);
       return;
     }
-    const collides = entries.some((other) => entryKey(other) !== key
-      && rectanglesOverlap(other.layout, candidate));
-    if (collides) {
+    if (hasCollision(candidate, key)) {
       setRotationBlockedId(null);
       setCollisionId(key);
       return;
@@ -275,7 +372,98 @@ export function BedPlan({
     await onLayoutChange(entry.bed.source.id, candidate);
   }
 
-  if (entries.length === 0) {
+  function startCreation(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!onCreateArea || interactionDisabled || layoutSavingId || event.button !== 0 || dragRef.current || creationRef.current) {
+      return;
+    }
+    if (event.pointerType === "touch" && !creationMode) {
+      return;
+    }
+    if ((event.target as HTMLElement).closest("[data-plan-element]")) {
+      return;
+    }
+    const cell = getCell(event.clientX, event.clientY);
+    if (!cell) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    creationRef.current = {
+      pointerId: event.pointerId,
+      startX: cell.x,
+      startY: cell.y,
+      currentX: cell.x,
+      currentY: cell.y,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      moved: false,
+    };
+    setCreationError(null);
+    setCreationDraft({ layoutX: cell.x, layoutY: cell.y, layoutWidth: 1, layoutHeight: 1 });
+  }
+
+  function updateCreation(event: ReactPointerEvent<HTMLDivElement>) {
+    const creation = creationRef.current;
+    if (!creation || creation.pointerId !== event.pointerId) {
+      return;
+    }
+    const cell = getCell(event.clientX, event.clientY);
+    if (!cell) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    creation.currentX = cell.x;
+    creation.currentY = cell.y;
+    creation.moved = creation.moved
+      || cell.x !== creation.startX
+      || cell.y !== creation.startY
+      || Math.abs(event.clientX - creation.startClientX) > 5
+      || Math.abs(event.clientY - creation.startClientY) > 5;
+    setCreationDraft({
+      layoutX: Math.min(creation.startX, cell.x),
+      layoutY: Math.min(creation.startY, cell.y),
+      layoutWidth: Math.abs(cell.x - creation.startX) + 1,
+      layoutHeight: Math.abs(cell.y - creation.startY) + 1,
+    });
+  }
+
+  function finishCreation(event: ReactPointerEvent<HTMLDivElement>, commit: boolean) {
+    const creation = creationRef.current;
+    if (!creation || creation.pointerId !== event.pointerId) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    creationRef.current = null;
+    setCreationMode(false);
+    const layout = {
+      layoutX: Math.min(creation.startX, creation.currentX),
+      layoutY: Math.min(creation.startY, creation.currentY),
+      layoutWidth: Math.abs(creation.currentX - creation.startX) + 1,
+      layoutHeight: Math.abs(creation.currentY - creation.startY) + 1,
+    };
+    setCreationDraft(null);
+    if (!commit) {
+      return;
+    }
+    if (!creation.moved) {
+      onClearSelection?.();
+      return;
+    }
+    if (entries.some((entry) => rectanglesOverlap(entry.layout, layout))) {
+      setCreationError("Die aufgezogene Fläche überschneidet ein vorhandenes Element. Bitte ziehe eine freie Fläche auf.");
+      return;
+    }
+    setCreationError(null);
+    onCreateArea?.(layout);
+  }
+
+  if (entries.length === 0 && !onCreateArea) {
     return null;
   }
 
@@ -316,16 +504,10 @@ export function BedPlan({
                     <Check className="h-4 w-4" aria-hidden="true" />
                   </span>
                 )}
-                <div
-                  className="w-full"
-                  style={{ aspectRatio: `${previewRatio}` }}
-                >
+                <div className="w-full" style={{ aspectRatio: `${previewRatio}` }}>
                   <BedSurface bed={bed} layout={entry.layout} showName={false} />
                 </div>
-                <span
-                  className="block truncate px-2 pb-1 pt-2 text-center text-xs font-medium text-ink"
-                  title={`${bed.name}: ${footprint.layoutWidth} × ${footprint.layoutHeight} Rasterfelder`}
-                >
+                <span className="block truncate px-2 pb-1 pt-2 text-center text-xs font-medium text-ink" title={`${bed.name}: ${footprint.layoutWidth} × ${footprint.layoutHeight} Rasterfelder`}>
                   {bed.name}
                 </span>
               </button>
@@ -338,16 +520,36 @@ export function BedPlan({
 
   return (
     <div className={className}>
-      <p id="bed-plan-instructions" className="mb-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
-        {arranging
-          ? "Fläche ziehen = verschieben · Ecke ziehen = skalieren · Drehgriff = 90°-Schritte"
-          : `Schematische Ansicht${gridCellSizeCm ? ` · 1 Feld = ${formatGridLength(1, gridCellSizeCm)}` : ""}`}
-      </p>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <p id="bed-plan-instructions" className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
+          Ziehen = verschieben · Ecke = Größe · Drehgriff = 90° · Freie Fläche aufziehen = neu anlegen
+          {gridCellSizeCm ? ` · 1 Feld = ${formatGridLength(1, gridCellSizeCm)}` : ""}
+        </p>
+        {onCreateArea && !interactionDisabled && (
+          <button
+            type="button"
+            className={cn(
+              "min-h-11 shrink-0 rounded-[8px] border px-3 text-xs font-semibold",
+              creationMode ? "border-forest bg-forest text-white" : "border-line bg-white/60 text-forest",
+            )}
+            aria-pressed={creationMode}
+            onClick={() => {
+              setCreationMode((current) => !current);
+              setCreationError(null);
+            }}
+          >
+            {creationMode ? "Aufziehen beenden" : "Fläche aufziehen"}
+          </button>
+        )}
+      </div>
       <div className="overflow-hidden rounded-[10px] border border-line bg-white/35 p-2 sm:p-3">
-        <div className="relative">
+        <div className="relative [--bed-plan-row-height:72px] sm:[--bed-plan-row-height:96px]">
           <div
-            className="pointer-events-none absolute inset-0 grid auto-rows-[72px] gap-1 sm:auto-rows-[96px] sm:gap-2"
-            style={{ gridTemplateColumns: `repeat(${BED_GRID_COLUMNS}, minmax(0, 1fr))` }}
+            className="pointer-events-none absolute inset-0 grid gap-1 sm:gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${BED_GRID_COLUMNS}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-row-height))`,
+            }}
             aria-hidden="true"
           >
             {Array.from({ length: rowCount * BED_GRID_COLUMNS }, (_, index) => (
@@ -356,11 +558,22 @@ export function BedPlan({
           </div>
           <div
             ref={gridRef}
-            className="relative grid auto-rows-[72px] gap-1 sm:auto-rows-[96px] sm:gap-2"
-            style={{ gridTemplateColumns: `repeat(${BED_GRID_COLUMNS}, minmax(0, 1fr))` }}
+            className={cn(
+              "relative grid gap-1 sm:gap-2",
+              onCreateArea && !interactionDisabled && "cursor-crosshair",
+              onCreateArea && !interactionDisabled && (creationMode ? "touch-none" : "touch-pan-y"),
+            )}
+            style={{
+              gridTemplateColumns: `repeat(${BED_GRID_COLUMNS}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-row-height))`,
+            }}
             role="group"
             aria-label="Beetraster"
             aria-describedby="bed-plan-instructions"
+            onPointerDown={startCreation}
+            onPointerMove={updateCreation}
+            onPointerUp={(event) => finishCreation(event, true)}
+            onPointerCancel={(event) => finishCreation(event, false)}
           >
             {entries.map((entry) => {
               const element = entry.bed;
@@ -369,13 +582,16 @@ export function BedPlan({
               const id = element.source.id;
               const name = element.source.name;
               const key = entryKey(entry);
-              const selected = bed ? selectedBedId === id : selectedPathId === id;
+              const selected = isSelected(entry);
+              const saveHandler = bed ? onLayoutChange : onPathLayoutChange;
+              const interactive = Boolean(saveHandler) && !interactionDisabled && !layoutSavingId;
+              const showHandles = selected && interactive;
               const plantCount = bed?.plants.length ?? 0;
-              const showHandles = arranging && selected;
               const footprint = getLayoutFootprint(entry.layout);
               return (
                 <div
                   key={key}
+                  data-plan-element
                   className={cn("relative min-w-0", (collisionId === key || rotationBlockedId === key) && "z-20 rounded-[8px] ring-2 ring-terracotta")}
                   style={{
                     gridColumn: `${footprint.layoutX + 1} / span ${footprint.layoutWidth}`,
@@ -385,13 +601,27 @@ export function BedPlan({
                   <button
                     type="button"
                     onClick={(event) => {
-                      if (!arranging || event.detail === 0) {
-                        if (bed) {
-                          onSelect(id);
-                        } else {
-                          onSelectPath?.(id);
-                        }
+                      if (suppressClickRef.current === key) {
+                        suppressClickRef.current = null;
+                        event.preventDefault();
+                        return;
                       }
+                      selectEntry(entry);
+                    }}
+                    onKeyDown={(event) => {
+                      if (!interactive || !saveHandler || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+                        return;
+                      }
+                      event.preventDefault();
+                      const deltaX = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+                      const deltaY = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+                      const candidate = moveBedLayout(entry.layout, deltaX, deltaY, gridRows);
+                      if (hasCollision(candidate, key)) {
+                        setCollisionId(key);
+                        return;
+                      }
+                      setCollisionId(null);
+                      void saveHandler(id, candidate);
                     }}
                     aria-pressed={selected}
                     aria-label={bed
@@ -399,7 +629,7 @@ export function BedPlan({
                       : `Weg ${name}`}
                     className={cn(
                       "group relative block h-full w-full min-w-0 rounded-[8px] text-left",
-                      arranging && "cursor-grab touch-none active:cursor-grabbing",
+                      interactive && (selected ? "cursor-grab touch-none active:cursor-grabbing" : "cursor-grab touch-pan-y sm:touch-none"),
                       layoutSavingId && "cursor-wait",
                     )}
                     onPointerDown={(event) => startDrag(event, entry, "move")}
@@ -435,7 +665,7 @@ export function BedPlan({
                         {bedNumbers.get(id)}
                       </span>
                     )}
-                    {selected && !arranging && (
+                    {selected && !showHandles && (
                       <span className="absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-forest text-white">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
@@ -446,10 +676,7 @@ export function BedPlan({
                   </button>
                   {showHandles && (
                     <>
-                      <span
-                        className="pointer-events-none absolute right-1 top-1 z-30 hidden h-8 w-8 items-center justify-center rounded-full border border-line bg-white/90 text-forest shadow-sm sm:flex"
-                        title="Zum Verschieben die Elementfläche ziehen"
-                      >
+                      <span className="pointer-events-none absolute right-1 top-1 z-30 hidden h-8 w-8 items-center justify-center rounded-full border border-line bg-white/90 text-forest shadow-sm sm:flex" title="Zum Verschieben die Elementfläche ziehen">
                         <Move className="h-4 w-4" aria-hidden="true" />
                       </span>
                       {bed && (
@@ -457,7 +684,7 @@ export function BedPlan({
                           type="button"
                           className="absolute left-1 top-1 z-30 flex h-12 w-12 cursor-alias items-center justify-center rounded-full border border-line bg-white text-forest shadow-sm touch-none hover:bg-sage-light disabled:opacity-50"
                           aria-label={`${name} in 90°-Schritten drehen`}
-                          title="Drehgriff ziehen oder mit Enter um 90° drehen"
+                          title="Drehgriff ziehen oder klicken für 90°"
                           disabled={Boolean(layoutSavingId)}
                           onPointerDown={(event) => startDrag(event, entry, "rotate")}
                           onPointerMove={updateDrag}
@@ -465,9 +692,11 @@ export function BedPlan({
                           onPointerCancel={(event) => void finishDrag(event, false)}
                           onClick={(event) => {
                             event.stopPropagation();
-                            if (event.detail === 0) {
-                              void commitRotation(entry);
+                            if (suppressClickRef.current === key) {
+                              suppressClickRef.current = null;
+                              return;
                             }
+                            void commitRotation(entry);
                           }}
                         >
                           <RotateCw className="h-5 w-5" aria-hidden="true" />
@@ -483,44 +712,80 @@ export function BedPlan({
                         onPointerMove={updateDrag}
                         onPointerUp={(event) => void finishDrag(event, true)}
                         onPointerCancel={(event) => void finishDrag(event, false)}
-                        onClick={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          suppressClickRef.current = null;
+                        }}
                       >
                         <Expand className="h-5 w-5" aria-hidden="true" />
                       </button>
                     </>
                   )}
+                  {activeLabel?.key === key && (
+                    <span className="pointer-events-none absolute left-1/2 top-1 z-40 -translate-x-1/2 rounded-full bg-forest px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-white shadow-sm">
+                      {activeLabel.text}
+                    </span>
+                  )}
                 </div>
               );
             })}
+            {creationDraft && (
+              <div
+                className="pointer-events-none z-20 rounded-[8px] border-2 border-dashed border-forest bg-forest/10"
+                style={{
+                  gridColumn: `${creationDraft.layoutX + 1} / span ${creationDraft.layoutWidth}`,
+                  gridRow: `${creationDraft.layoutY + 1} / span ${creationDraft.layoutHeight}`,
+                }}
+                aria-hidden="true"
+              >
+                <span className="absolute left-1 top-1 rounded bg-white/90 px-2 py-1 text-[10px] font-semibold text-forest">
+                  {creationDraft.layoutWidth} × {creationDraft.layoutHeight}
+                </span>
+              </div>
+            )}
           </div>
+          {guides.length > 0 && (
+            <svg
+              className="pointer-events-none absolute inset-0 z-30 h-full w-full text-terracotta"
+              viewBox={`0 0 ${BED_GRID_COLUMNS} ${rowCount}`}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              {guides.map((guide) => guide.axis === "x" ? (
+                <line key={`x-${guide.position}`} x1={guide.position} x2={guide.position} y1={guide.start} y2={guide.end} stroke="currentColor" strokeWidth={2} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+              ) : (
+                <line key={`y-${guide.position}`} x1={guide.start} x2={guide.end} y1={guide.position} y2={guide.position} stroke="currentColor" strokeWidth={2} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+              ))}
+            </svg>
+          )}
         </div>
       </div>
 
       {collisionId && (
         <p role="alert" className="mt-3 rounded-[8px] bg-terracotta-light p-3 text-sm text-terracotta-dark">
-          Die Bewegung wurde nicht gespeichert, weil sich die Elemente überlappen würden.
+          Die Bewegung wurde nicht gespeichert, weil sich die Elemente überlappen würden. Die Ausgangsposition bleibt erhalten.
         </p>
       )}
-
       {rotationBlockedId && (
         <p role="alert" className="mt-3 rounded-[8px] bg-terracotta-light p-3 text-sm text-terracotta-dark">
           Die Drehung wurde nicht gespeichert, weil das gedrehte Beet nicht vollständig in das Raster passt.
         </p>
       )}
+      {creationError && <p role="alert" className="mt-3 rounded-[8px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{creationError}</p>}
 
       {compactList && (
         <ul className="mt-5 divide-y divide-line border-y border-line" aria-label="Kompakte Elementliste">
-          {entries.map((entry) => {
+          {orderedEntries.map((entry) => {
             const element = entry.bed;
             const bed = element.elementType === "bed" ? element.source : null;
             const path = element.elementType === "path" ? element.source : null;
             const id = element.source.id;
-            const selected = bed ? selectedBedId === id : selectedPathId === id;
+            const selected = isSelected(entry);
             return (
               <li key={entryKey(entry)}>
                 <button
                   type="button"
-                  onClick={() => bed ? onSelect(id) : onSelectPath?.(id)}
+                  onClick={() => selectEntry(entry)}
                   className={cn(
                     "flex min-h-11 w-full items-center gap-3 px-2 py-2 text-left text-sm hover:bg-white",
                     selected && "bg-sage-light font-semibold",

@@ -12,8 +12,9 @@ import { getDb } from "@/lib/db";
 
 export type GardenElementType = "bed" | "path";
 
-export async function getGardenLayoutItems(gardenId: string) {
-  const db = getDb();
+type GardenLayoutDb = Pick<ReturnType<typeof getDb>, "select">;
+
+export async function getGardenLayoutItems(gardenId: string, db: GardenLayoutDb = getDb()) {
   const [bedRows, pathRows] = await Promise.all([
     db.select().from(beds).where(eq(beds.gardenId, gardenId)),
     db.select().from(gardenPaths).where(eq(gardenPaths.gardenId, gardenId)),
