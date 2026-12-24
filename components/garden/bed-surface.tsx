@@ -1,16 +1,17 @@
 import type { CSSProperties } from "react";
 import { getBedRotation, type BedLayout } from "@/lib/bed-layout";
+import { getBedPlantVisibility } from "@/lib/bed-plants";
 import { getPlantEmoji } from "@/lib/plant-emoji";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants } from "@/types";
 
 const plantPositions = [
+  { left: "50%", top: "42%" },
   { left: "20%", top: "24%" },
   { left: "50%", top: "20%" },
   { left: "80%", top: "26%" },
   { left: "32%", top: "50%" },
   { left: "68%", top: "52%" },
-  { left: "50%", top: "40%" },
   { left: "18%", top: "60%" },
   { left: "82%", top: "60%" },
 ];
@@ -26,12 +27,7 @@ export function BedSurface({
   className?: string;
   showName?: boolean;
 }) {
-  const capacity = layout
-    ? Math.max(1, layout.layoutWidth * layout.layoutHeight - 1)
-    : 7;
-  const visiblePlants = bed.plants.slice(0, Math.min(8, capacity));
-  const hiddenPlants = bed.plants.length - visiblePlants.length;
-  const offset = Array.from(bed.id).reduce((total, character) => total + character.charCodeAt(0), 0) % plantPositions.length;
+  const { visiblePlants, hiddenPlants } = getBedPlantVisibility(bed.plants, layout);
   const rotation = layout ? getBedRotation(layout) : 0;
   const quarterTurn = rotation % 180 !== 0;
   const style = {
@@ -52,7 +48,7 @@ export function BedSurface({
             aria-hidden="true"
           />
           {visiblePlants.map((plant, index) => {
-            const position = plantPositions[(index + offset) % plantPositions.length];
+            const position = plantPositions[index % plantPositions.length];
             return (
               <span
                 key={plant.id}

@@ -628,9 +628,10 @@ export function BedPlan({
               const selected = isSelected(entry);
               const saveHandler = bed ? onLayoutChange : onPathLayoutChange;
               const interactive = Boolean(saveHandler) && !interactionDisabled && !layoutSavingId;
-              const showHandles = selected && interactive;
               const plantCount = bed?.plants.length ?? 0;
               const footprint = getLayoutFootprint(entry.layout);
+              const smallBed = Boolean(bed && (footprint.layoutWidth === 1 || footprint.layoutHeight === 1));
+              const showHandles = selected && interactive && !smallBed;
               return (
                 <div
                   key={key}
@@ -701,7 +702,7 @@ export function BedPlan({
                         )}
                       />
                     ) : null}
-                    {bed && !showHandles && (
+                    {bed && !showHandles && !smallBed && (
                       <span className={cn(
                         "absolute left-1 top-1 z-20 flex h-6 min-w-6 items-center justify-center rounded-full border px-1 text-[10px] font-semibold",
                         selected ? "border-forest bg-forest text-white" : "border-line bg-white text-forest",
@@ -709,7 +710,7 @@ export function BedPlan({
                         {bedNumbers.get(id)}
                       </span>
                     )}
-                    {selected && !showHandles && (
+                    {selected && !showHandles && !smallBed && (
                       <span className="absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-forest text-white">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>

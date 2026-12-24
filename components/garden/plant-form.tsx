@@ -64,6 +64,7 @@ export function PlantForm({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const initialEmojiSuggestion = plant ? suggestPlantEmoji(plant.name) : "🌱";
   const initial: PlantFormValue = {
     name: plant?.name ?? "",
     seedId: plant?.seedId ?? "",
@@ -82,7 +83,7 @@ export function PlantForm({
   };
   const [form, setForm] = useState<PlantFormValue>(initial);
   const { data: seeds } = useResource<Seed[]>("/api/seeds");
-  const [emojiTouched, setEmojiTouched] = useState(Boolean(plant && plant.emoji !== "🌱"));
+  const [emojiTouched, setEmojiTouched] = useState(Boolean(plant && plant.emoji !== "🌱" && plant.emoji !== initialEmojiSuggestion));
   const [detailsOpen, setDetailsOpen] = useState(Boolean(plant));
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
