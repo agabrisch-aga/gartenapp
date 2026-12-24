@@ -4,6 +4,7 @@ import { gardens } from "@/db/schema";
 import { getDb } from "@/lib/db";
 import { requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
+import { getGardenGrid } from "@/lib/garden-grid";
 import { gardenLocationSchema } from "@/lib/validations";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,8 @@ export async function PUT(request: NextRequest) {
         id: gardens.id,
         name: gardens.name,
         gridCellSizeCm: gardens.gridCellSizeCm,
+        gardenWidthM: gardens.gardenWidthM,
+        gardenLengthM: gardens.gardenLengthM,
         locationLabel: gardens.locationLabel,
         locationLat: gardens.locationLat,
         locationLon: gardens.locationLon,
@@ -33,7 +36,7 @@ export async function PUT(request: NextRequest) {
     if (!garden) {
       return NextResponse.json({ error: "Garten nicht gefunden." }, { status: 404 });
     }
-    return NextResponse.json(garden);
+    return NextResponse.json({ ...garden, ...getGardenGrid(garden) });
   } catch (error) {
     return errorResponse(error);
   }

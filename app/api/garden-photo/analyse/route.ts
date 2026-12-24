@@ -5,7 +5,8 @@ import {
   isValidImageSize,
   isSupportedImageType,
 } from "@/lib/analyse";
-import { findPhotoPlanCollisions, photoPlanSchema } from "@/lib/garden-photo";
+import { findPhotoPlanCollisions, getPhotoPlanRowsError, photoPlanSchema } from "@/lib/garden-photo";
+import { formatCentimeters } from "@/lib/garden-grid";
 import { assertAuthRateLimit } from "@/lib/auth-route";
 import { requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
@@ -18,7 +19,7 @@ const MISTRAL_MODEL = "mistral-small-latest";
 const MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions";
 
 const systemPrompt = `Du wandelst ein Gartenfoto in einen schematischen Plan um. Antworte ausschließlich mit einem JSON-Objekt ohne Markdown.
-Das Raster hat 12 Spalten und höchstens 100 Zeilen. Koordinaten sind nullbasiert. Erzeuge höchstens 30 Elemente und höchstens 10 Pflanzen pro Beet.
+Das Raster hat 12 Spalten. Die maximale Zeilenzahl steht im anschließenden Text. Koordinaten sind nullbasiert. Erzeuge höchstens 30 Elemente und höchstens 10 Pflanzen pro Beet.
 JSON-Struktur:
 {
   "version": 1,
@@ -85,9 +86,10 @@ export async function POST(request: NextRequest) {
 
     const bytes = await image.arrayBuffer();
     const base64 = Buffer.from(bytes).toString("base64");
+    const gridText = `Das Raster hat 12 Spalten und ${auth.garden.gridRows} Zeilen.`;
     const scaleText = auth.garden.gridCellSizeCm
-      ? `Ein Rasterfeld entspricht vom Nutzer bestätigten ${auth.garden.gridCellSizeCm} cm.`
-      : "Es ist kein Maßstab bestätigt. Schätze nur relative Größen und setze scaleConfidence auf niedrig.";
+      ? `${gridText}\nEin Rasterfeld entspricht ${formatCentimeters(auth.garden.gridCellSizeCm)}.`
+      : `${gridText}\nEs ist kein Maßstab bestätigt. Schätze nur relative Größen und setze scaleConfidence auf niedrig.`;
     let response: Response;
     try {
       response = await fetch(MISTRAL_URL, {
@@ -145,6 +147,10 @@ export async function POST(request: NextRequest) {
     const result = photoPlanSchema.safeParse(json);
     if (!result.success || findPhotoPlanCollisions(result.data).length > 0) {
       return NextResponse.json({ error: "Mistral hat einen ungültigen oder überlappenden Plan zurückgegeben." }, { status: 502 });
+    }
+    const rowsError = getPhotoPlanRowsError(result.data, auth.garden.gridRows);
+    if (rowsError) {
+      return NextResponse.json({ error: rowsError }, { status: 502 });
     }
     return NextResponse.json({ plan: result.data });
   } catch (error) {

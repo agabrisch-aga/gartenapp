@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findPhotoPlanCollisions,
+  getPhotoPlanRowsError,
   photoPlanImportSchema,
   photoPlanSchema,
   type PhotoPlan,
@@ -82,6 +83,15 @@ describe("garden photo plan", () => {
     const duplicateIds = validPlan();
     duplicateIds.elements[1].id = "bed-1";
     expect(photoPlanSchema.safeParse(duplicateIds).success).toBe(false);
+  });
+
+  it("prüft Foto-Elemente gegen die abgeleitete Gartenlänge", () => {
+    const plan = validPlan();
+    plan.elements[0].layoutY = 23;
+    plan.elements[0].layoutHeight = 2;
+
+    expect(getPhotoPlanRowsError(plan, 24)).toContain("24 Zeilen");
+    expect(getPhotoPlanRowsError(plan, 24, new Set(["path-1"]))).toBeNull();
   });
 
   it("erkennt Kollisionen nur in der ausgewählten Teilmenge", () => {

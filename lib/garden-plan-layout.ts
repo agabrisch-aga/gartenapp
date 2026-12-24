@@ -6,6 +6,7 @@ import {
   type BedLayoutEntry,
   type BedLayoutSource,
 } from "./bed-layout";
+import { formatCentimeters } from "./garden-grid";
 import type { BedWithPlants, GardenPath } from "@/types";
 
 export type GardenPlanElement = BedLayoutSource & ({
@@ -28,6 +29,7 @@ export type LayoutFormValue = {
 export function getGardenPlanEntries(
   beds: readonly BedWithPlants[],
   paths: readonly GardenPath[],
+  maximumRows?: number,
 ): GardenPlanEntry[] {
   const items: GardenPlanElement[] = [
     ...beds.map((bed) => ({
@@ -45,11 +47,15 @@ export function getGardenPlanEntries(
       defaultLayoutHeight: 1,
     })),
   ];
-  return getLayoutEntries(items);
+  return getLayoutEntries(items, maximumRows);
 }
 
-export function getGardenPlanLists(beds: readonly BedWithPlants[], paths: readonly GardenPath[]) {
-  const entries = getGardenPlanEntries(beds, paths);
+export function getGardenPlanLists(
+  beds: readonly BedWithPlants[],
+  paths: readonly GardenPath[],
+  maximumRows?: number,
+) {
+  const entries = getGardenPlanEntries(beds, paths, maximumRows);
   return {
     entries,
     beds: entries.flatMap((entry) => entry.bed.elementType === "bed" ? [entry.bed.source] : []),
@@ -77,7 +83,7 @@ export function layoutFormValueToLayout(form: LayoutFormValue): BedLayout {
 
 export function formatGridLength(fields: number, gridCellSizeCm?: number | null) {
   if (gridCellSizeCm) {
-    return `${fields * gridCellSizeCm} cm`;
+    return formatCentimeters(fields * gridCellSizeCm);
   }
   return `${fields} ${fields === 1 ? "Feld" : "Felder"}`;
 }

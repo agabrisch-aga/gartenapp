@@ -9,12 +9,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { GardenGrid } from "@/lib/garden-grid";
 
 export type AuthUser = { id: string; email: string; displayName: string };
-export type AuthGarden = {
+export type AuthGarden = GardenGrid & {
   id: string;
   name: string;
-  gridCellSizeCm: number | null;
   locationLabel: string | null;
   locationLat: number | null;
   locationLon: number | null;

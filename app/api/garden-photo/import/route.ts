@@ -7,6 +7,7 @@ import { today } from "@/lib/dates";
 import { requireGarden } from "@/lib/garden-access";
 import {
   findPhotoPlanCollisions,
+  getPhotoPlanRowsError,
   photoElementToLayout,
   photoPlanImportSchema,
   type PhotoPlan,
@@ -26,7 +27,13 @@ function normalizeName(value: string) {
   return value.trim().toLocaleLowerCase("de");
 }
 
-async function importSelectedPlan(db: GardenDb, gardenId: string, plan: PhotoPlan, selected: Set<string>) {
+async function importSelectedPlan(
+  db: GardenDb,
+  gardenId: string,
+  gridRows: number,
+  plan: PhotoPlan,
+  selected: Set<string>,
+) {
   const bedRows = await db.query.beds.findMany({
     where: eq(beds.gardenId, gardenId),
     with: { plants: true },
@@ -35,7 +42,7 @@ async function importSelectedPlan(db: GardenDb, gardenId: string, plan: PhotoPla
   const occupied = getLayoutEntries([
     ...bedRows.map((bed) => ({ ...bed, defaultLayoutWidth: 4, defaultLayoutHeight: 2 })),
     ...pathRows.map((path) => ({ ...path, defaultLayoutWidth: 2, defaultLayoutHeight: 1 })),
-  ]).map((entry) => entry.layout);
+  ], gridRows).map((entry) => entry.layout);
   const bedIds = new Map<string, string>();
   const bedIdsByName = new Map(bedRows.map((bed) => [normalizeName(bed.name), bed.id]));
   const ambiguousBedNames = new Set(bedRows
@@ -154,13 +161,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Ungültige Foto-Plan-Auswahl." }, { status: 400 });
     }
     const selected = new Set(parsed.data.selected);
+    const rowsError = getPhotoPlanRowsError(parsed.data.plan, auth.garden.gridRows, selected);
+    if (rowsError) {
+      return NextResponse.json({ error: rowsError }, { status: 400 });
+    }
     if (findPhotoPlanCollisions(parsed.data.plan, selected).length > 0) {
       return NextResponse.json({ error: "Die ausgewählten Elemente überlappen sich." }, { status: 409 });
     }
 
     const result = await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
-      return importSelectedPlan(tx, auth.garden.id, parsed.data.plan, selected);
+      return importSelectedPlan(tx, auth.garden.id, auth.garden.gridRows, parsed.data.plan, selected);
     });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {

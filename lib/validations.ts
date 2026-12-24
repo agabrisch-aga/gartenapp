@@ -6,9 +6,12 @@ import {
   BED_MIN_WIDTH,
   PATH_MAX_HEIGHT,
   PATH_MIN_WIDTH,
+  getLayoutFootprint,
   getLayoutSize,
+  isBedLayout,
   type BedLayout,
 } from "./bed-layout";
+import { getGardenGrid } from "./garden-grid";
 
 export const idSchema = z.string().uuid("Ungültige ID.");
 export const idRequestSchema = z.object({ id: idSchema });
@@ -111,8 +114,52 @@ export const pathUpdateSchema = z.object({
   ...layoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT),
 }).partial().extend({ id: idSchema }).superRefine(validateBedLayout);
 
+export function getGardenLayoutRowsError(
+  data: Partial<Record<keyof BedLayout, number | null>>,
+  gridRows = BED_GRID_MAX_ROWS,
+) {
+  if (!isBedLayout(data)) {
+    return null;
+  }
+  const footprint = getLayoutFootprint(data);
+  return footprint.layoutY + footprint.layoutHeight > gridRows
+    ? `Das Element ragt unten über das Raster mit ${gridRows} Zeilen hinaus.`
+    : null;
+}
+
 export const gardenSettingsSchema = z.object({
   gridCellSizeCm: z.number().int().min(5, "Der Maßstab muss mindestens 5 cm betragen.").max(200, "Der Maßstab darf höchstens 200 cm betragen.").nullable(),
+  gardenWidthM: z.number().finite().positive("Die Gartenbreite muss größer als 0 sein.").nullable().optional(),
+  gardenLengthM: z.number().finite().positive("Die Gartenlänge muss größer als 0 sein.").nullable().optional(),
+}).superRefine((data, context) => {
+  const gardenWidthM = data.gardenWidthM ?? null;
+  const gardenLengthM = data.gardenLengthM ?? null;
+  if ((gardenWidthM === null) !== (gardenLengthM === null)) {
+    context.addIssue({
+      code: "custom",
+      message: "Gartenbreite und Gartenlänge müssen gemeinsam angegeben oder entfernt werden.",
+      path: [gardenWidthM === null ? "gardenWidthM" : "gardenLengthM"],
+    });
+    return;
+  }
+  if (gardenWidthM === null || gardenLengthM === null) {
+    return;
+  }
+  const grid = getGardenGrid({ gridCellSizeCm: data.gridCellSizeCm, gardenWidthM, gardenLengthM });
+  if (grid.gridCellSizeCm === null || grid.gridCellSizeCm < 5 || grid.gridCellSizeCm > 200) {
+    context.addIssue({
+      code: "custom",
+      message: "Aus der Gartenbreite muss eine Feldgröße zwischen 5 und 200 cm entstehen (0,6 bis 24 m).",
+      path: ["gardenWidthM"],
+    });
+  }
+  if (grid.gridRows < 1 || grid.gridRows > 100) {
+    context.addIssue({
+      code: "custom",
+      message: "Aus Gartenbreite und -länge müssen zwischen 1 und 100 Rasterzeilen entstehen.",
+      path: ["gardenLengthM"],
+    });
+  }
 });
 
 export const gardenLocationSchema = z.object({

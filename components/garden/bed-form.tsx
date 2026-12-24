@@ -6,7 +6,7 @@ import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH, findAvailableBedLayout, getBedRotation } from "@/lib/bed-layout";
+import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH, BED_GRID_MAX_ROWS, findAvailableBedLayout, getBedRotation } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import {
   getGardenPlanEntries,
@@ -14,7 +14,7 @@ import {
   layoutToFormValue,
   type LayoutFormValue,
 } from "@/lib/garden-plan-layout";
-import { bedInputSchema } from "@/lib/validations";
+import { bedInputSchema, getGardenLayoutRowsError } from "@/lib/validations";
 import type { BedWithPlants, GardenPath } from "@/types";
 
 type BedFormValue = LayoutFormValue & {
@@ -31,6 +31,7 @@ export function BedForm({
   beds,
   paths = [],
   gridCellSizeCm,
+  gridRows = BED_GRID_MAX_ROWS,
   onClose,
   onSaved,
 }: {
@@ -38,10 +39,11 @@ export function BedForm({
   beds: BedWithPlants[];
   paths?: GardenPath[];
   gridCellSizeCm?: number | null;
+  gridRows?: number;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const layoutEntries = getGardenPlanEntries(beds, paths);
+  const layoutEntries = getGardenPlanEntries(beds, paths, gridRows);
   const currentEntry = bed
     ? layoutEntries.find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === bed.id)
     : undefined;
@@ -51,6 +53,7 @@ export function BedForm({
       .map((entry) => entry.layout),
     BED_DEFAULT_WIDTH,
     BED_DEFAULT_HEIGHT,
+    gridRows,
   );
   const initial: BedFormValue = {
     name: bed?.name ?? "",
@@ -100,6 +103,11 @@ export function BedForm({
         const field = String(issue.path[0]);
         return field.startsWith("layout") || field === "rotation";
       })?.message ?? null);
+      return;
+    }
+    const rowsError = getGardenLayoutRowsError(parsed.data, gridRows);
+    if (rowsError) {
+      setError(rowsError);
       return;
     }
 
@@ -183,6 +191,7 @@ export function BedForm({
             value={form}
             onChange={updateForm}
             errors={fieldErrors}
+            gridRows={gridRows}
             gridCellSizeCm={gridCellSizeCm}
             rotation={form.rotation}
             onRotationChange={(value) => updateForm("rotation", value)}

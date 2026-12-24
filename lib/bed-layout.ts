@@ -107,12 +107,17 @@ export function layoutsEqual(a: BedLayout, b: BedLayout) {
     && getBedRotation(a) === getBedRotation(b);
 }
 
-export function moveBedLayout(layout: BedLayout, deltaX: number, deltaY: number): BedLayout {
+export function moveBedLayout(
+  layout: BedLayout,
+  deltaX: number,
+  deltaY: number,
+  maximumRows = BED_GRID_MAX_ROWS,
+): BedLayout {
   const size = getLayoutSize(layout);
   return {
     ...layout,
     layoutX: clamp(layout.layoutX + deltaX, 0, BED_GRID_COLUMNS - size.width),
-    layoutY: clamp(layout.layoutY + deltaY, 0, BED_GRID_MAX_ROWS - size.height),
+    layoutY: clamp(layout.layoutY + deltaY, 0, maximumRows - size.height),
   };
 }
 
@@ -122,6 +127,7 @@ export function resizeBedLayout(
   deltaY: number,
   minimumWidth = BED_MIN_WIDTH,
   maximumHeight = BED_MAX_HEIGHT,
+  maximumRows = BED_GRID_MAX_ROWS,
 ): BedLayout {
   if (getBedRotation(layout) % 180 !== 0) {
     return {
@@ -129,7 +135,7 @@ export function resizeBedLayout(
       layoutWidth: clamp(
         layout.layoutWidth + deltaY,
         minimumWidth,
-        Math.min(maximumHeight, BED_GRID_MAX_ROWS - layout.layoutY),
+        Math.min(maximumHeight, maximumRows - layout.layoutY),
       ),
       layoutHeight: clamp(
         layout.layoutHeight + deltaX,
@@ -149,12 +155,16 @@ export function resizeBedLayout(
     layoutHeight: clamp(
       layout.layoutHeight + deltaY,
       BED_MIN_HEIGHT,
-      Math.min(maximumHeight, BED_GRID_MAX_ROWS - layout.layoutY),
+      Math.min(maximumHeight, maximumRows - layout.layoutY),
     ),
   };
 }
 
-export function rotateBedLayout(layout: BedLayout, steps: number): BedLayout {
+export function rotateBedLayout(
+  layout: BedLayout,
+  steps: number,
+  maximumRows = BED_GRID_MAX_ROWS,
+): BedLayout {
   const quarterTurns = Math.trunc(steps);
   const rotation = ((getBedRotation(layout) + quarterTurns * 90) % 360 + 360) % 360;
   if (quarterTurns % 2 === 0) {
@@ -164,7 +174,7 @@ export function rotateBedLayout(layout: BedLayout, steps: number): BedLayout {
   const currentSize = getLayoutSize(layout);
   const nextWidth = currentSize.height;
   const nextHeight = currentSize.width;
-  if (nextWidth > BED_GRID_COLUMNS || nextHeight > BED_GRID_MAX_ROWS) {
+  if (nextWidth > BED_GRID_COLUMNS || nextHeight > maximumRows) {
     return layout;
   }
   const centerX = layout.layoutX + currentSize.width / 2;
@@ -172,7 +182,7 @@ export function rotateBedLayout(layout: BedLayout, steps: number): BedLayout {
   return {
     ...layout,
     layoutX: clamp(Math.round(centerX - nextWidth / 2), 0, BED_GRID_COLUMNS - nextWidth),
-    layoutY: clamp(Math.round(centerY - nextHeight / 2), 0, BED_GRID_MAX_ROWS - nextHeight),
+    layoutY: clamp(Math.round(centerY - nextHeight / 2), 0, maximumRows - nextHeight),
     rotation,
   };
 }
@@ -181,6 +191,7 @@ export function findAvailableBedLayout(
   occupiedLayouts: BedLayout[],
   width = BED_DEFAULT_WIDTH,
   height = BED_DEFAULT_HEIGHT,
+  maximumRows = BED_GRID_MAX_ROWS,
 ): BedLayout {
   const occupied = new Set(
     occupiedLayouts.flatMap((layout) => {
@@ -195,7 +206,7 @@ export function findAvailableBedLayout(
     }),
   );
 
-  for (let y = 0; y <= BED_GRID_MAX_ROWS - height; y += 1) {
+  for (let y = 0; y <= maximumRows - height; y += 1) {
     for (let x = 0; x <= BED_GRID_COLUMNS - width; x += 1) {
       let available = true;
       for (let cellY = y; cellY < y + height && available; cellY += 1) {
@@ -215,7 +226,10 @@ export function findAvailableBedLayout(
   throw new Error("Kein freier Platz im Gartenraster gefunden.");
 }
 
-export function getLayoutEntries<T extends BedLayoutSource>(items: readonly T[]): BedLayoutEntry<T>[] {
+export function getLayoutEntries<T extends BedLayoutSource>(
+  items: readonly T[],
+  maximumRows = BED_GRID_MAX_ROWS,
+): BedLayoutEntry<T>[] {
   const entries: BedLayoutEntry<T>[] = [];
   const pending: T[] = [];
 
@@ -235,6 +249,7 @@ export function getLayoutEntries<T extends BedLayoutSource>(items: readonly T[])
       occupied,
       bed.defaultLayoutWidth ?? BED_DEFAULT_WIDTH,
       bed.defaultLayoutHeight ?? BED_DEFAULT_HEIGHT,
+      maximumRows,
     );
     entries.push({ bed, layout });
     occupied.push(layout);
@@ -249,10 +264,21 @@ export function getLayoutEntries<T extends BedLayoutSource>(items: readonly T[])
   });
 }
 
-export function getBedLayoutEntries<T extends BedLayoutSource>(beds: readonly T[]): BedLayoutEntry<T>[] {
-  return getLayoutEntries(beds);
+export function getBedLayoutEntries<T extends BedLayoutSource>(
+  beds: readonly T[],
+  maximumRows = BED_GRID_MAX_ROWS,
+): BedLayoutEntry<T>[] {
+  return getLayoutEntries(beds, maximumRows);
 }
 
-export function getSuggestedBedLayout(beds: readonly BedLayoutSource[]) {
-  return findAvailableBedLayout(getBedLayoutEntries(beds).map((entry) => entry.layout));
+export function getSuggestedBedLayout(
+  beds: readonly BedLayoutSource[],
+  maximumRows = BED_GRID_MAX_ROWS,
+) {
+  return findAvailableBedLayout(
+    getBedLayoutEntries(beds, maximumRows).map((entry) => entry.layout),
+    BED_DEFAULT_WIDTH,
+    BED_DEFAULT_HEIGHT,
+    maximumRows,
+  );
 }

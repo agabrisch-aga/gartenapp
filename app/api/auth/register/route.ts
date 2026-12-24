@@ -7,6 +7,7 @@ import { assertAuthRateLimit, isUniqueViolation } from "@/lib/auth-route";
 import { AuthError } from "@/lib/auth-error";
 import { getDb } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
+import { getGardenGrid } from "@/lib/garden-grid";
 import { hashPassword } from "@/lib/password";
 
 export const runtime = "nodejs";
@@ -39,6 +40,8 @@ export async function POST(request: NextRequest) {
           id: gardens.id,
           name: gardens.name,
           gridCellSizeCm: gardens.gridCellSizeCm,
+          gardenWidthM: gardens.gardenWidthM,
+          gardenLengthM: gardens.gardenLengthM,
           locationLabel: gardens.locationLabel,
           locationLat: gardens.locationLat,
           locationLon: gardens.locationLon,
@@ -46,7 +49,7 @@ export async function POST(request: NextRequest) {
       if (!garden) {
         throw new Error("Garten konnte nicht angelegt werden.");
       }
-      return { user, garden };
+      return { user, garden: { ...garden, ...getGardenGrid(garden) } };
     });
 
     await createAuthSession(result.user.id);
