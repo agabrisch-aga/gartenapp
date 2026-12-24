@@ -6,7 +6,10 @@ import { BedSurface } from "@/components/garden/bed-surface";
 import { PathSurface } from "@/components/garden/path-surface";
 import {
   BED_GRID_COLUMNS,
+  BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
+  PATH_MAX_HEIGHT,
+  PATH_MIN_WIDTH,
   getLayoutFootprint,
   layoutsEqual,
   moveBedLayout,
@@ -54,6 +57,7 @@ type DragState = {
   gap: number;
   moved: boolean;
   blocked: boolean;
+  rotationBlocked: boolean;
 };
 
 function entryKey(entry: GardenPlanEntry) {
@@ -79,6 +83,7 @@ export function BedPlan({
   const baseEntries = getGardenPlanEntries(beds, paths);
   const [drafts, setDrafts] = useState<Record<string, BedLayout>>({});
   const [collisionId, setCollisionId] = useState<string | null>(null);
+  const [rotationBlockedId, setRotationBlockedId] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const entries = baseEntries
@@ -151,8 +156,10 @@ export function BedPlan({
       gap,
       moved: false,
       blocked: false,
+      rotationBlocked: false,
     };
     setCollisionId(null);
+    setRotationBlockedId(null);
   }
 
   function updateDrag(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -170,17 +177,37 @@ export function BedPlan({
     const candidate = drag.mode === "move"
       ? moveBedLayout(drag.origin, deltaX, deltaY)
       : drag.mode === "resize"
-        ? resizeBedLayout(drag.origin, deltaX, deltaY, drag.elementType === "path" ? 1 : BED_MIN_WIDTH)
+        ? resizeBedLayout(
+          drag.origin,
+          deltaX,
+          deltaY,
+          drag.elementType === "path" ? PATH_MIN_WIDTH : BED_MIN_WIDTH,
+          drag.elementType === "path" ? PATH_MAX_HEIGHT : BED_MAX_HEIGHT,
+        )
         : rotateBedLayout(drag.origin, rotationSteps);
+    const rotationBlocked = drag.mode === "rotate"
+      && rotationSteps % 2 !== 0
+      && layoutsEqual(drag.origin, candidate);
+    if (rotationBlocked) {
+      drag.blocked = true;
+      drag.rotationBlocked = true;
+      setCollisionId(null);
+      setRotationBlockedId(drag.key);
+      return;
+    }
     const collides = entries.some((entry) => entryKey(entry) !== drag.key
       && rectanglesOverlap(entry.layout, candidate));
     if (collides) {
       drag.blocked = true;
+      drag.rotationBlocked = false;
+      setRotationBlockedId(null);
       setCollisionId(drag.key);
       return;
     }
 
     drag.blocked = false;
+    drag.rotationBlocked = false;
+    setRotationBlockedId(null);
     setCollisionId(null);
     if (layoutsEqual(drag.current, candidate)) {
       return;
@@ -199,7 +226,10 @@ export function BedPlan({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     dragRef.current = null;
-    setCollisionId(commit && drag.blocked ? drag.key : null);
+    setCollisionId(commit && drag.blocked && !drag.rotationBlocked ? drag.key : null);
+    if (!commit) {
+      setRotationBlockedId(null);
+    }
     const saveHandler = drag.elementType === "bed" ? onLayoutChange : onPathLayoutChange;
     const shouldSave = commit
       && Boolean(saveHandler)
@@ -222,12 +252,19 @@ export function BedPlan({
     }
     const key = entryKey(entry);
     const candidate = rotateBedLayout(entry.layout, 1);
+    if (layoutsEqual(entry.layout, candidate)) {
+      setCollisionId(null);
+      setRotationBlockedId(key);
+      return;
+    }
     const collides = entries.some((other) => entryKey(other) !== key
       && rectanglesOverlap(other.layout, candidate));
     if (collides) {
+      setRotationBlockedId(null);
       setCollisionId(key);
       return;
     }
+    setRotationBlockedId(null);
     setCollisionId(null);
     await onLayoutChange(entry.bed.source.id, candidate);
   }
@@ -249,6 +286,7 @@ export function BedPlan({
             const plantCount = bed.plants.length;
             const number = bedNumbers.get(bed.id) ?? index + 1;
             const footprint = getLayoutFootprint(entry.layout);
+            const previewRatio = Math.min(2, Math.max(0.75, footprint.layoutWidth / footprint.layoutHeight));
             return (
               <button
                 key={bed.id}
@@ -274,11 +312,14 @@ export function BedPlan({
                 )}
                 <div
                   className="w-full"
-                  style={{ aspectRatio: `${footprint.layoutWidth} / ${footprint.layoutHeight}` }}
+                  style={{ aspectRatio: `${previewRatio}` }}
                 >
                   <BedSurface bed={bed} layout={entry.layout} showName={false} />
                 </div>
-                <span className="block truncate px-2 pb-1 pt-2 text-center text-xs font-medium text-ink" title={bed.name}>
+                <span
+                  className="block truncate px-2 pb-1 pt-2 text-center text-xs font-medium text-ink"
+                  title={`${bed.name}: ${footprint.layoutWidth} × ${footprint.layoutHeight} Rasterfelder`}
+                >
                   {bed.name}
                 </span>
               </button>
@@ -329,7 +370,7 @@ export function BedPlan({
               return (
                 <div
                   key={key}
-                  className={cn("relative min-w-0", collisionId === key && "z-20 rounded-[8px] ring-2 ring-terracotta")}
+                  className={cn("relative min-w-0", (collisionId === key || rotationBlockedId === key) && "z-20 rounded-[8px] ring-2 ring-terracotta")}
                   style={{
                     gridColumn: `${footprint.layoutX + 1} / span ${footprint.layoutWidth}`,
                     gridRow: `${footprint.layoutY + 1} / span ${footprint.layoutHeight}`,
@@ -452,6 +493,12 @@ export function BedPlan({
       {collisionId && (
         <p role="alert" className="mt-3 rounded-[8px] bg-terracotta-light p-3 text-sm text-terracotta-dark">
           Die Bewegung wurde nicht gespeichert, weil sich die Elemente überlappen würden.
+        </p>
+      )}
+
+      {rotationBlockedId && (
+        <p role="alert" className="mt-3 rounded-[8px] bg-terracotta-light p-3 text-sm text-terracotta-dark">
+          Die Drehung wurde nicht gespeichert, weil das gedrehte Beet nicht vollständig in das Raster passt.
         </p>
       )}
 

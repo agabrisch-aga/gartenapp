@@ -4,6 +4,8 @@ import {
   BED_GRID_MAX_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
+  PATH_MAX_HEIGHT,
+  PATH_MIN_WIDTH,
   getLayoutSize,
   type BedLayout,
 } from "./bed-layout";
@@ -26,17 +28,17 @@ const bedShape = {
 };
 const bedSchema = z.object(bedShape);
 
-function layoutShape(minimumWidth: number) {
+function layoutShape(minimumWidth: number, maximumHeight: number) {
   return {
     layoutX: z.number().int().min(0).max(BED_GRID_COLUMNS - 1).optional().nullable(),
     layoutY: z.number().int().min(0).max(BED_GRID_MAX_ROWS - 1).optional().nullable(),
     layoutWidth: z.number().int().min(minimumWidth).max(BED_GRID_COLUMNS).optional().nullable(),
-    layoutHeight: z.number().int().min(1).max(BED_MAX_HEIGHT).optional().nullable(),
+    layoutHeight: z.number().int().min(1).max(maximumHeight).optional().nullable(),
   };
 }
 
 const bedLayoutShape = {
-  ...layoutShape(BED_MIN_WIDTH),
+  ...layoutShape(BED_MIN_WIDTH, BED_MAX_HEIGHT),
   rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
 };
 
@@ -101,12 +103,12 @@ const pathShape = {
 
 export const pathInputSchema = z.object({
   ...pathShape,
-  ...layoutShape(1),
+  ...layoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT),
 }).superRefine(validateBedLayout);
 
 export const pathUpdateSchema = z.object({
   ...pathShape,
-  ...layoutShape(1),
+  ...layoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT),
 }).partial().extend({ id: idSchema }).superRefine(validateBedLayout);
 
 export const gardenSettingsSchema = z.object({

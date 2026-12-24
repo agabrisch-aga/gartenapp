@@ -6,7 +6,7 @@ import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { FormDrawer } from "@/components/ui/form-drawer";
-import { findAvailableBedLayout } from "@/lib/bed-layout";
+import { findAvailableBedLayout, PATH_MAX_HEIGHT, PATH_MIN_WIDTH } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import {
   getGardenPlanEntries,
@@ -135,7 +135,7 @@ export function PathForm({
               <option value="pflaster">Pflaster</option>
             </Select>
           </Field>
-          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} minimumWidth={1} gridCellSizeCm={gridCellSizeCm} />
+          <LayoutFields value={form} onChange={updateForm} errors={fieldErrors} minimumWidth={PATH_MIN_WIDTH} maximumHeight={PATH_MAX_HEIGHT} gridCellSizeCm={gridCellSizeCm} />
         </fieldset>
         {error && <p role="alert" className="rounded-[10px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{error}</p>}
         <div className="flex flex-wrap gap-3 border-t border-line pt-5">

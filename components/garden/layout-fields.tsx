@@ -15,6 +15,7 @@ export function LayoutFields({
   onChange,
   errors = {},
   minimumWidth = BED_MIN_WIDTH,
+  maximumHeight = BED_MAX_HEIGHT,
   gridCellSizeCm,
   rotation = "0",
   onRotationChange,
@@ -23,6 +24,7 @@ export function LayoutFields({
   onChange: (field: keyof LayoutFormValue, value: string) => void;
   errors?: Record<string, string>;
   minimumWidth?: number;
+  maximumHeight?: number;
   gridCellSizeCm?: number | null;
   rotation?: string;
   onRotationChange?: (value: string) => void;
@@ -40,7 +42,7 @@ export function LayoutFields({
     <fieldset className="rounded-[10px] border border-line bg-white p-4">
       <legend className="px-1 text-sm font-semibold text-forest">Position und Größe</legend>
       <p className="mb-4 text-xs leading-5 text-muted">
-        Das Raster hat 12 Spalten. Die Werte entsprechen Rasterfeldern und sind auch ohne Ziehen bedienbar.
+        Das Raster hat 12 Spalten und 100 Zeilen. Die Werte entsprechen Rasterfeldern und sind auch ohne Ziehen bedienbar.
         {gridCellSizeCm ? ` Ein Feld entspricht ${gridCellSizeCm} cm.` : ""}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -54,7 +56,7 @@ export function LayoutFields({
           <Input type="number" min={minimumWidth} max={BED_GRID_COLUMNS} step={1} required value={value.layoutWidth} onChange={(event) => onChange("layoutWidth", event.target.value)} aria-invalid={Boolean(errors.layoutWidth)} />
         </Field>
         <Field label="Höhe">
-          <Input type="number" min={1} max={BED_MAX_HEIGHT} step={1} required value={value.layoutHeight} onChange={(event) => onChange("layoutHeight", event.target.value)} aria-invalid={Boolean(errors.layoutHeight)} />
+          <Input type="number" min={1} max={maximumHeight} step={1} required value={value.layoutHeight} onChange={(event) => onChange("layoutHeight", event.target.value)} aria-invalid={Boolean(errors.layoutHeight)} />
         </Field>
       </div>
       {onRotationChange && (

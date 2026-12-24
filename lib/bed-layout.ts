@@ -2,9 +2,11 @@ export const BED_GRID_COLUMNS = 12;
 export const BED_GRID_MAX_ROWS = 100;
 export const BED_DEFAULT_WIDTH = 4;
 export const BED_DEFAULT_HEIGHT = 2;
-export const BED_MIN_WIDTH = 3;
+export const BED_MIN_WIDTH = 1;
 export const BED_MIN_HEIGHT = 1;
-export const BED_MAX_HEIGHT = 12;
+export const BED_MAX_HEIGHT = BED_GRID_MAX_ROWS;
+export const PATH_MIN_WIDTH = 1;
+export const PATH_MAX_HEIGHT = 12;
 
 export type BedLayout = {
   layoutX: number;
@@ -119,6 +121,7 @@ export function resizeBedLayout(
   deltaX: number,
   deltaY: number,
   minimumWidth = BED_MIN_WIDTH,
+  maximumHeight = BED_MAX_HEIGHT,
 ): BedLayout {
   if (getBedRotation(layout) % 180 !== 0) {
     return {
@@ -126,12 +129,12 @@ export function resizeBedLayout(
       layoutWidth: clamp(
         layout.layoutWidth + deltaY,
         minimumWidth,
-        Math.min(BED_GRID_COLUMNS, BED_GRID_MAX_ROWS - layout.layoutY),
+        Math.min(maximumHeight, BED_GRID_MAX_ROWS - layout.layoutY),
       ),
       layoutHeight: clamp(
         layout.layoutHeight + deltaX,
         BED_MIN_HEIGHT,
-        Math.min(BED_MAX_HEIGHT, BED_GRID_COLUMNS - layout.layoutX),
+        BED_GRID_COLUMNS - layout.layoutX,
       ),
     };
   }
@@ -146,7 +149,7 @@ export function resizeBedLayout(
     layoutHeight: clamp(
       layout.layoutHeight + deltaY,
       BED_MIN_HEIGHT,
-      Math.min(BED_MAX_HEIGHT, BED_GRID_MAX_ROWS - layout.layoutY),
+      Math.min(maximumHeight, BED_GRID_MAX_ROWS - layout.layoutY),
     ),
   };
 }
@@ -161,6 +164,9 @@ export function rotateBedLayout(layout: BedLayout, steps: number): BedLayout {
   const currentSize = getLayoutSize(layout);
   const nextWidth = currentSize.height;
   const nextHeight = currentSize.width;
+  if (nextWidth > BED_GRID_COLUMNS || nextHeight > BED_GRID_MAX_ROWS) {
+    return layout;
+  }
   const centerX = layout.layoutX + currentSize.width / 2;
   const centerY = layout.layoutY + currentSize.height / 2;
   return {

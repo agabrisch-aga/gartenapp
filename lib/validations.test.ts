@@ -102,6 +102,56 @@ describe("bedInputSchema", () => {
   });
 });
 
+describe("freie Beetgrößen", () => {
+  it("akzeptiert 2×3, 1×1 und 12×100", () => {
+    for (const [layoutWidth, layoutHeight] of [[2, 3], [1, 1], [12, 100]]) {
+      expect(bedInputSchema.safeParse({
+        name: "Flexibles Beet",
+        layoutX: 0,
+        layoutY: 0,
+        layoutWidth,
+        layoutHeight,
+      }).success).toBe(true);
+    }
+  });
+
+  it("lehnt Breiten unter 1 und Höhen über 100 ab", () => {
+    expect(bedInputSchema.safeParse({
+      name: "Zu schmal",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 0,
+      layoutHeight: 3,
+    }).success).toBe(false);
+    expect(bedInputSchema.safeParse({
+      name: "Zu hoch",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 2,
+      layoutHeight: 101,
+    }).success).toBe(false);
+  });
+
+  it("prüft die belegte Fläche freier Größen nach der Drehung", () => {
+    expect(bedInputSchema.safeParse({
+      name: "Hohe Drehung",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 2,
+      layoutHeight: 100,
+      rotation: 90,
+    }).success).toBe(false);
+    expect(bedInputSchema.safeParse({
+      name: "Passende Drehung",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 12,
+      layoutHeight: 2,
+      rotation: 90,
+    }).success).toBe(true);
+  });
+});
+
 describe("bedUpdateSchema", () => {
   it("erlaubt Namensänderungen ohne Layout-Angaben", () => {
     expect(bedUpdateSchema.parse({ id, name: "Neuer Name" })).toEqual({ id, name: "Neuer Name" });
@@ -138,6 +188,25 @@ describe("pathInputSchema und gardenSettingsSchema", () => {
       layoutHeight: 4,
     }).success).toBe(false);
     expect(pathInputSchema.safeParse({ name: "Weg", surface: "kies", layoutX: null }).success).toBe(false);
+  });
+
+  it("behält die maximale Weghöhe von 12 Feldern", () => {
+    expect(pathInputSchema.safeParse({
+      name: "Weg",
+      surface: "kies",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 1,
+      layoutHeight: 12,
+    }).success).toBe(true);
+    expect(pathInputSchema.safeParse({
+      name: "Weg",
+      surface: "kies",
+      layoutX: 0,
+      layoutY: 0,
+      layoutWidth: 1,
+      layoutHeight: 13,
+    }).success).toBe(false);
   });
 
   it("validiert den optionalen Rastermaßstab", () => {

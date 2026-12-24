@@ -11,7 +11,13 @@ import { LayoutFields } from "@/components/garden/layout-fields";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
-import { findAvailableBedLayout } from "@/lib/bed-layout";
+import {
+  BED_MAX_HEIGHT,
+  BED_MIN_WIDTH,
+  findAvailableBedLayout,
+  PATH_MAX_HEIGHT,
+  PATH_MIN_WIDTH,
+} from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import {
   findPhotoPlanCollisions,
@@ -387,7 +393,8 @@ export function PhotoPlanAssistant() {
               <LayoutFields
                 value={layoutToFormValue(photoElementToLayout(editor))}
                 onChange={(field, value) => updateLayout(editor.id, field, value)}
-                minimumWidth={editor.elementType === "bed" ? 3 : 1}
+                minimumWidth={editor.elementType === "bed" ? BED_MIN_WIDTH : PATH_MIN_WIDTH}
+                maximumHeight={editor.elementType === "bed" ? BED_MAX_HEIGHT : PATH_MAX_HEIGHT}
                 gridCellSizeCm={garden?.gridCellSizeCm}
               />
               <Field label="Notiz (optional)">

@@ -43,7 +43,7 @@ JSON-Struktur:
   ]
 }
 Regeln:
-- Beete haben mindestens 3 Rasterfelder Breite, Wege mindestens 1.
+- Beete haben 1–12 Rasterfelder Breite und 1–100 Rasterfelder Höhe, Wege 1–12 Breite und 1–12 Höhe.
 - Elemente dürfen sich nicht überlappen und nicht über das Raster hinausragen.
 - Wege erhalten keine Pflanzen.
 - Schätze relative Positionen aus dem Bild, keine exakten Messungen. Bei unklarer Perspektive oder fehlendem Maßstab sei vorsichtig und vergib niedrige Konfidenz.

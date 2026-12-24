@@ -4,6 +4,8 @@ import {
   BED_GRID_MAX_ROWS,
   BED_MAX_HEIGHT,
   BED_MIN_WIDTH,
+  PATH_MAX_HEIGHT,
+  PATH_MIN_WIDTH,
   rectanglesOverlap,
   type BedLayout,
 } from "./bed-layout";
@@ -30,12 +32,20 @@ export const photoPlanElementSchema = z.object({
   note: z.string().trim().max(500).optional().nullable(),
   plants: z.array(photoPlanPlantSchema).max(20).default([]),
 }).superRefine((element, context) => {
-  const minimumWidth = element.elementType === "bed" ? BED_MIN_WIDTH : 1;
+  const minimumWidth = element.elementType === "bed" ? BED_MIN_WIDTH : PATH_MIN_WIDTH;
+  const maximumHeight = element.elementType === "bed" ? BED_MAX_HEIGHT : PATH_MAX_HEIGHT;
   if (element.layoutWidth < minimumWidth) {
     context.addIssue({
       code: "custom",
       message: `Die Breite muss mindestens ${minimumWidth} Rasterfelder betragen.`,
       path: ["layoutWidth"],
+    });
+  }
+  if (element.layoutHeight > maximumHeight) {
+    context.addIssue({
+      code: "custom",
+      message: `Die Höhe darf höchstens ${maximumHeight} Rasterfelder betragen.`,
+      path: ["layoutHeight"],
     });
   }
   if (element.layoutX + element.layoutWidth > BED_GRID_COLUMNS) {
