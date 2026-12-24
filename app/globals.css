@@ -90,6 +90,18 @@ textarea:focus-visible {
   }
 }
 
+@container bed-surface (max-height: 40px) {
+  .bed-surface-name {
+    display: none;
+  }
+}
+
+@container path-surface (max-height: 48px) {
+  .path-surface-meta {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

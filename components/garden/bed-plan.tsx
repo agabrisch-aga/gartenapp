@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Expand, Move, RotateCw, Route } from "lucide-react";
+import { Check, Expand, Move, RotateCw, Route, ZoomIn, ZoomOut } from "lucide-react";
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { BedSurface } from "@/components/garden/bed-surface";
 import { PathSurface } from "@/components/garden/path-surface";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/bed-layout";
 import { formatGridLength, getGardenPlanEntries, type GardenPlanEntry } from "@/lib/garden-plan-layout";
 import { snapLayoutToNeighbors, type AlignmentGuide } from "@/lib/garden-plan-editor";
+import { DEFAULT_GARDEN_PLAN_ZOOM, GARDEN_PLAN_ZOOM_STEPS, getGardenPlanGridMetrics, getNextGardenPlanZoom } from "@/lib/garden-plan-zoom";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants, GardenPath } from "@/types";
 
@@ -114,6 +115,7 @@ export function BedPlan({
   const [creationDraft, setCreationDraft] = useState<BedLayout | null>(null);
   const [creationError, setCreationError] = useState<string | null>(null);
   const [creationMode, setCreationMode] = useState(false);
+  const [zoom, setZoom] = useState(DEFAULT_GARDEN_PLAN_ZOOM);
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const creationRef = useRef<CreationState | null>(null);
@@ -137,6 +139,8 @@ export function BedPlan({
     const footprint = getLayoutFootprint(entry.layout);
     return footprint.layoutY + footprint.layoutHeight;
   }), creationDraft ? creationDraft.layoutY + creationDraft.layoutHeight : 0);
+  const mobileGrid = getGardenPlanGridMetrics(gridColumns, zoom, false);
+  const desktopGrid = getGardenPlanGridMetrics(gridColumns, zoom, true);
 
   function selectEntry(entry: GardenPlanEntry) {
     if (entry.bed.elementType === "bed") {
@@ -159,9 +163,8 @@ export function BedPlan({
     }
     const desktop = window.matchMedia("(min-width: 640px)").matches;
     const gap = desktop ? 8 : 4;
-    const rowHeight = desktop ? 96 : 72;
     const cellWidth = (bounds.width - gap * (gridColumns - 1)) / gridColumns;
-    return { bounds, gap, rowHeight, cellWidth };
+    return { bounds, gap, rowHeight: cellWidth, cellWidth };
   }
 
   function getCell(clientX: number, clientY: number) {
@@ -530,36 +533,65 @@ export function BedPlan({
           Ziehen = verschieben · Ecke = Größe · Drehgriff = 90° · Freie Fläche aufziehen = neu anlegen
           {gridCellSizeCm ? ` · 1 Feld = ${formatGridLength(1, gridCellSizeCm)}` : ""}
         </p>
-        {onCreateArea && !interactionDisabled && (
-          <button
-            type="button"
-            className={cn(
-              "min-h-11 shrink-0 rounded-[8px] border px-3 text-xs font-semibold",
-              creationMode ? "border-forest bg-forest text-white" : "border-line bg-white/60 text-forest",
-            )}
-            aria-pressed={creationMode}
-            onClick={() => {
-              setCreationMode((current) => !current);
-              setCreationError(null);
-            }}
-          >
-            {creationMode ? "Aufziehen beenden" : "Fläche aufziehen"}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1" role="group" aria-label="Beetplan-Zoom">
+            <button
+              type="button"
+              className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-line bg-white/60 text-forest hover:bg-sage-light disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Beetplan verkleinern"
+              title="Beetplan verkleinern"
+              disabled={zoom === GARDEN_PLAN_ZOOM_STEPS[0]}
+              onClick={() => setZoom((current) => getNextGardenPlanZoom(current, -1))}
+            >
+              <ZoomOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <output className="min-w-14 text-center text-xs font-semibold text-forest" aria-live="polite" aria-label="Aktuelle Zoomstufe" title="Zoom ändert nur die Darstellung, nicht die 25-cm-Rastereinheit">
+              {Math.round(zoom * 100)} %
+            </output>
+            <button
+              type="button"
+              className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-line bg-white/60 text-forest hover:bg-sage-light disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Beetplan vergrößern"
+              title="Beetplan vergrößern"
+              disabled={zoom === GARDEN_PLAN_ZOOM_STEPS[GARDEN_PLAN_ZOOM_STEPS.length - 1]}
+              onClick={() => setZoom((current) => getNextGardenPlanZoom(current, 1))}
+            >
+              <ZoomIn className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          {onCreateArea && !interactionDisabled && (
+            <button
+              type="button"
+              className={cn(
+                "min-h-11 shrink-0 rounded-[8px] border px-3 text-xs font-semibold",
+                creationMode ? "border-forest bg-forest text-white" : "border-line bg-white/60 text-forest",
+              )}
+              aria-pressed={creationMode}
+              onClick={() => {
+                setCreationMode((current) => !current);
+                setCreationError(null);
+              }}
+            >
+              {creationMode ? "Aufziehen beenden" : "Fläche aufziehen"}
+            </button>
+          )}
+        </div>
       </div>
       <div className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden rounded-[10px] border border-line bg-white/35 p-2 sm:p-3">
         <div
-          className="relative min-w-[var(--bed-plan-grid-min-width)] [--bed-plan-row-height:72px] sm:min-w-[var(--bed-plan-grid-min-width-desktop)] sm:[--bed-plan-row-height:96px]"
+          className="relative mx-auto w-[var(--bed-plan-grid-min-width)] [--bed-plan-cell-size:var(--bed-plan-cell-size-mobile)] sm:w-[var(--bed-plan-grid-min-width-desktop)] sm:[--bed-plan-cell-size:var(--bed-plan-cell-size-desktop)]"
           style={{
-            "--bed-plan-grid-min-width": `${gridColumns * 24 + (gridColumns - 1) * 4}px`,
-            "--bed-plan-grid-min-width-desktop": `${gridColumns * 32 + (gridColumns - 1) * 8}px`,
+            "--bed-plan-cell-size-mobile": `${mobileGrid.cellWidth}px`,
+            "--bed-plan-cell-size-desktop": `${desktopGrid.cellWidth}px`,
+            "--bed-plan-grid-min-width": `${mobileGrid.gridWidth}px`,
+            "--bed-plan-grid-min-width-desktop": `${desktopGrid.gridWidth}px`,
           } as CSSProperties}
         >
           <div
             className="pointer-events-none absolute inset-0 grid gap-1 sm:gap-2"
             style={{
-              gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-row-height))`,
+              gridTemplateColumns: `repeat(${gridColumns}, var(--bed-plan-cell-size))`,
+              gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-cell-size))`,
             }}
             aria-hidden="true"
           >
@@ -574,8 +606,8 @@ export function BedPlan({
               onCreateArea && !interactionDisabled && "cursor-crosshair",
             )}
             style={{
-              gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-row-height))`,
+              gridTemplateColumns: `repeat(${gridColumns}, var(--bed-plan-cell-size))`,
+              gridTemplateRows: `repeat(${rowCount}, var(--bed-plan-cell-size))`,
               touchAction: onCreateArea && !interactionDisabled ? (creationMode ? "none" : "pan-x pan-y") : undefined,
             }}
             role="group"

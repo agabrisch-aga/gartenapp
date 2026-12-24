@@ -43,7 +43,7 @@ export function BedSurface({
   } as CSSProperties;
 
   return (
-    <div className={cn("relative h-full min-h-16 w-full rounded-[8px]", className)} style={{ containerType: "size" }}>
+    <div className={cn("relative h-full min-h-0 w-full overflow-hidden rounded-[8px]", className)} style={{ containerType: "size", containerName: "bed-surface" }}>
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="relative shrink-0 overflow-hidden rounded-[8px] border-2" style={style}>
           <div
@@ -71,7 +71,7 @@ export function BedSurface({
             </span>
           )}
           {showName && (
-            <span className="absolute inset-x-1 bottom-1 z-10 truncate rounded bg-paper/85 px-1 text-center text-[10px] font-medium leading-4 text-ink" title={bed.name}>
+            <span className="bed-surface-name absolute inset-x-1 bottom-1 z-10 truncate rounded bg-paper/85 px-1 text-center text-[10px] font-medium leading-4 text-ink" title={bed.name}>
               {bed.name}
             </span>
           )}

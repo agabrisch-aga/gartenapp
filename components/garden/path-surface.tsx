@@ -31,13 +31,13 @@ export function PathSurface({
 }) {
   return (
     <div
-      className={cn("relative h-full min-h-16 w-full overflow-hidden rounded-[8px] border-2 border-line", className)}
-      style={surfaceStyles[path.surface] ?? surfaceStyles.erde}
+      className={cn("relative h-full min-h-0 w-full overflow-hidden rounded-[8px] border-2 border-line", className)}
+      style={{ ...(surfaceStyles[path.surface] ?? surfaceStyles.erde), containerType: "size", containerName: "path-surface" }}
     >
       <span className="absolute inset-x-1 top-1 z-10 truncate rounded bg-paper/85 px-1 text-center text-[10px] font-medium leading-4 text-ink" title={path.name}>
         {path.name}
       </span>
-      <span className="absolute inset-x-1 bottom-1 z-10 truncate rounded bg-paper/85 px-1 text-center text-[9px] leading-4 text-muted">
+      <span className="path-surface-meta absolute inset-x-1 bottom-1 z-10 truncate rounded bg-paper/85 px-1 text-center text-[9px] leading-4 text-muted">
         {surfaceLabels[path.surface] ?? path.surface} · {formatGridLength(layout.layoutWidth, gridCellSizeCm)} breit
       </span>
     </div>
