@@ -316,3 +316,42 @@ Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. D
 - `npm run build` — 22 Seiten
 - `git diff --check`
 - Desktop-/Responsive-Playwright: bestanden, 26 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
+
+## Quadratischer Beetplan mit Zoom
+
+Stand: 24. Dezember 2026
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Quadratisches Raster bei 100 % | [390 px](zoom-square-plan-390.png) | [1440 px](zoom-square-plan-1440.png) |
+| Quadratisches Raster bei 125 % | [390 px](zoom-square-125-390.png) | [1440 px](zoom-square-125-1440.png) |
+
+Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. Die Screenshots wurden visuell geprüft. Die gemessenen Zellmaße sind maßgeblich; abgerundete Ecken können in der Screenshot-Ansicht einen anderen visuellen Eindruck erzeugen.
+
+### Fehlerbild und Korrektur
+
+- Vor der Korrektur maß ein Desktop-Rasterfeld nachweislich **32 × 96 px**; mobil waren 24 px Breite und 72 px Höhe fest verdrahtet. Beet- und Wegflächen erzwangen zusätzlich 64 px Mindesthöhe.
+- Spalten und Zeilen verwenden jetzt dieselbe variable `--bed-plan-cell-size`. Die Interaktionsmetriken setzen `rowHeight = cellWidth`, damit Ziehen, Skalieren und Aufziehen ebenfalls im quadratischen Raster einrasten.
+- Die festen Mindesthöhen wurden entfernt. Kurze Beet- und Wegflächen blenden ihre sekundären Beschriftungen über Container-Queries aus, statt über das Raster hinauszuragen.
+
+### Zoom- und Interaktionsprüfungen
+
+- Acht Zoom-Stufen von **50 %, 75 %, 100 %, 125 %, 150 %, 200 %, 250 % und 300 %** wurden per Unit-Test und im Browser geprüft. Die Endpunkte deaktivieren den jeweiligen Button.
+- Auf dem Desktop maßen die Zellen bei 100 % **32 × 32 px**, bei 125 % **40 × 40 px**, bei 50 % **16 × 16 px** und bei 300 % **96 × 96 px**. Mobil waren es bei 100 % **24 × 24 px** und bei 125 % **30 × 30 px**.
+- Das Zoomen erzeugte keine Garten-API-Aufrufe und veränderte weder die gespeicherten 25 cm noch Gartenmaße oder Layoutdaten.
+- Die Prüfung mit 12,5 × 10 m ergab weiterhin 50 Spalten, 40 Zeilen und 2.000 Zellen. Direktziehen, Größenänderung, 90°-Drehung, Schnellanlage und horizontales Scrollen bestanden mit dem neuen Raster.
+- Ein separater Chromium-Touch-Lauf bestätigte Zoom per Tap, `pan-x pan-y`, horizontales Scrollen, Auswahl, direktes Verschieben und das Aufziehen eines Beets.
+- Bei 320, 390, 768 und 1440 px bestand kein horizontaler Dokumentüberlauf. Desktop und Touch zusammen erzeugten 37 gemockte API-Aufrufe, 0 externe Requests und 0 Seitenfehler.
+- Für diese reine Darstellungskorrektur ist keine Datenbankmigration erforderlich.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 34 Testdateien, 187 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 22 Seiten
+- `git diff --check`
+- Desktop-Playwright: bestanden, 24 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
+- Touch-Playwright: bestanden, 13 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
