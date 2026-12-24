@@ -355,3 +355,42 @@ Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. D
 - `git diff --check`
 - Desktop-Playwright: bestanden, 24 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
 - Touch-Playwright: bestanden, 13 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
+
+## Sichtbare und passende Pflanzen-Emojis
+
+Stand: 24. Dezember 2026
+
+### Screenshots
+
+| Ansicht | Mobil | Desktop |
+| --- | --- | --- |
+| Ausgewähltes Mini-Beet mit sichtbarem 💜 | [390 px](plant-emoji-bed-selected-390.png) | [1440 px](plant-emoji-bed-selected-1440.png) |
+| Pflanzenkarten mit 💜 und 🍅 | [390 px](plant-emoji-list-390.png) | [1440 px](plant-emoji-list-1440.png) |
+
+Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. Die finalen Screenshots wurden visuell geprüft: Die Emojis sind auch im ausgewählten Mini-Beet sichtbar und werden nicht von Griffen oder Auswahl-Häkchen verdeckt.
+
+### Reproduktion und Korrektur
+
+- Der Ausgangslauf **Bohne anlegen → Beet zuweisen** ergab in Formular, Pflanzenkarte, Beet und gespeicherten Daten durchgehend 🌱 statt 🫛.
+- Die automatische Zuordnung nutzt jetzt zuerst `plantLibrary` und danach die zusätzlichen Keywords. Unit-Tests prüfen jede Bibliothekspflanze gegen ihr hinterlegtes Emoji; Bohne 🫛, Lavendel 💜 und Kohlrabi 🥬 sind zusätzlich explizit abgedeckt.
+- Beim Umbenennen wird ein automatisches Emoji aktualisiert, solange es nicht manuell verändert wurde. Manuell gewählte Symbole bleiben weiterhin erhalten.
+- Zuletzt zugewiesene oder bearbeitete Pflanzen werden im Beet zuerst angezeigt und stehen an erster Position in der Mitte. Bei Kapazität 1 bleibt die neue Zuweisung sichtbar; die ältere Pflanze wird durch `+1` ausgewiesen.
+
+### Interaktionsprüfungen
+
+- Der Browser-Lauf legte **Bohne** mit 🫛 an, verschob sie in ein belegtes Mini-Beet und benannte sie zu **Lavendel** um. Formular, POST-/PUT-Daten, Beet und Pflanzenkarten zeigten danach durchgehend 💜.
+- Beide Tomaten-Karten sowie die Tomate im Beet zeigten 🍅. Die Quick-Auswahl enthält Bohne und Lavendel.
+- Die Screenshot-Prüfung deckte auf, dass Griffe und Auswahl-Häkchen einfeldrige Beete vollständig verdecken konnten. Bei einfeldrigen Beeten sind diese Overlays jetzt ausgeblendet; Rahmen, Detailbereich, Verschieben und Bearbeiten-Dialog bleiben erhalten. Größere Beete behalten die direkte Dreh-/Skalierbedienung.
+- Bei 320, 390, 768 und 1440 px bestanden keine horizontalen Dokumentüberläufe; die Rasterfelder blieben quadratisch. Der Emoji-Lauf erzeugte 53 gemockte API-Aufrufe, 0 externe Requests und 0 Seitenfehler.
+- Die anschließende Zoom-Regression mit Verschieben, Skalieren, Drehen, Schnellanlage und Touch bestand ebenfalls: 37 gemockte API-Aufrufe, 0 externe Requests und 0 Seitenfehler.
+- Für diese Änderung ist keine Datenbankmigration erforderlich.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 35 Testdateien, 191 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 22 Seiten
+- `git diff --check`
+- Emoji-Playwright: bestanden, 53 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
+- Zoom-/Touch-Regression: bestanden, 37 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPlantEmoji, suggestPlantEmoji } from "./plant-emoji";
+import { plantLibrary } from "./plant-library";
 
 describe("plant emoji", () => {
   it("erkennt gängige Gemüse- und Obstnamen", () => {
@@ -8,6 +9,15 @@ describe("plant emoji", () => {
     expect(suggestPlantEmoji("Erdbeeren")).toBe("🍓");
     expect(suggestPlantEmoji("Apfelbaum")).toBe("🍎");
     expect(suggestPlantEmoji("Basilikum")).toBe("🌿");
+    expect(suggestPlantEmoji("Bohne")).toBe("🫛");
+    expect(suggestPlantEmoji("Lavendel")).toBe("💜");
+    expect(suggestPlantEmoji("Kohlrabi")).toBe("🥬");
+  });
+
+  it("verwendet für jede Bibliothekspflanze ihr hinterlegtes Symbol", () => {
+    for (const plant of plantLibrary) {
+      expect(suggestPlantEmoji(plant.name)).toBe(plant.emoji);
+    }
   });
 
   it("verwendet bei unbekannten Namen das allgemeine Pflanzensymbol", () => {
