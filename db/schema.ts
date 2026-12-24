@@ -117,6 +117,9 @@ export const plants = pgTable("plants", {
   sunNeed: text("sun_need"),
   spacing: text("spacing"),
   companion: text("companion"),
+  category: text("category"),
+  variety: text("variety"),
+  seedId: text("seed_id").references(() => seeds.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -159,6 +162,8 @@ export const seeds = pgTable("seeds", {
   id: primaryId(),
   gardenId: gardenId(),
   name: text("name").notNull(),
+  category: text("category"),
+  variety: text("variety"),
   quantity: integer("quantity").notNull().default(1),
   expiry: date("expiry", { mode: "string" }),
   location: text("location"),

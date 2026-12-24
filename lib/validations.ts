@@ -23,6 +23,8 @@ const dateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Datum muss im Format JJJJ-MM-TT sein.");
 const optionalDateSchema = dateSchema.optional().nullable();
 const optionalTextSchema = z.string().trim().max(100).optional().nullable();
+const categorySchema = z.string().trim().min(1, "Kategorie darf nicht leer sein.").max(100, "Kategorie ist zu lang.").optional().nullable();
+const varietySchema = z.string().trim().max(100, "Sorte ist zu lang.").optional().nullable();
 
 const bedShape = {
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
@@ -288,6 +290,9 @@ const plantShape = {
   sunNeed: optionalTextSchema,
   spacing: optionalTextSchema,
   companion: optionalTextSchema,
+  category: categorySchema,
+  variety: varietySchema,
+  seedId: z.string().uuid("Ungültige Saatgut-ID.").optional().nullable(),
 };
 const plantSchema = z.object(plantShape);
 
@@ -388,6 +393,8 @@ export const harvestUpdateSchema = harvestInputSchema.partial().extend({ id: idS
 
 const seedShape = {
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
+  category: categorySchema,
+  variety: varietySchema,
   quantity: z.coerce.number().int().min(0).max(100000),
   expiry: dateSchema.optional().nullable(),
   location: z.string().trim().max(100, "Lagerort ist zu lang.").optional().nullable(),

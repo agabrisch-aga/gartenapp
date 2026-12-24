@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { plants } from "@/db/schema";
 import { getDb } from "@/lib/db";
-import { assertGardenBed, requireGarden } from "@/lib/garden-access";
+import { assertGardenBed, assertGardenSeed, requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
 import { idRequestSchema, plantInputSchema, plantUpdateSchema } from "@/lib/validations";
 
@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
     const auth = await requireGarden(request);
     const data = plantInputSchema.parse(await request.json());
     await assertGardenBed(auth.garden.id, data.bedId);
+    await assertGardenSeed(auth.garden.id, data.seedId ?? null);
     const [plant] = await getDb().insert(plants).values({ ...data, gardenId: auth.garden.id }).returning();
     return NextResponse.json(plant, { status: 201 });
   } catch (error) {
@@ -40,6 +41,9 @@ export async function PUT(request: NextRequest) {
     const { id, ...data } = plantUpdateSchema.parse(await request.json());
     if (data.bedId) {
       await assertGardenBed(auth.garden.id, data.bedId);
+    }
+    if (data.seedId) {
+      await assertGardenSeed(auth.garden.id, data.seedId);
     }
     const [plant] = await getDb()
       .update(plants)

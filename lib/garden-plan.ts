@@ -9,6 +9,8 @@ const dateSchema = z
   }, "Datum muss ein reales Kalenderdatum sein.");
 const optionalDateSchema = dateSchema.optional().nullable();
 const optionalTextSchema = z.string().trim().max(100, "Text ist zu lang.").optional().nullable();
+const categorySchema = z.string().trim().min(1, "Kategorie darf nicht leer sein.").max(100, "Kategorie ist zu lang.").optional().nullable();
+const varietySchema = z.string().trim().max(100, "Sorte ist zu lang.").optional().nullable();
 
 function nameSchema(label: string) {
   return z
@@ -30,6 +32,8 @@ export const gardenPlanPlantSchema = z
     sunNeed: optionalTextSchema,
     spacing: optionalTextSchema,
     companion: optionalTextSchema,
+    category: categorySchema,
+    variety: varietySchema,
   })
   .refine(
     (plant) =>
@@ -58,6 +62,8 @@ export const gardenPlanReminderSchema = z.object({
 
 export const gardenPlanSeedSchema = z.object({
   name: nameSchema("Saatgutname"),
+  category: categorySchema,
+  variety: varietySchema,
   quantity: z.coerce.number().int().min(0).max(100000).default(1),
   expiry: optionalDateSchema,
   location: optionalTextSchema,
@@ -94,10 +100,10 @@ export type ExistingGardenData = {
   beds: Array<{
     id: string;
     name: string;
-    plants: Array<{ name: string; planted: string }>;
+    plants: Array<{ name: string; planted: string; category?: string | null; variety?: string | null }>;
   }>;
   reminders: Array<{ title: string; date: string; type: string }>;
-  seeds: Array<{ name: string; expiry: string | null; location: string | null }>;
+  seeds: Array<{ name: string; expiry: string | null; location: string | null; category?: string | null; variety?: string | null }>;
 };
 
 export type GardenPlanItemKind = "bed" | "plant" | "reminder" | "seed";
@@ -146,16 +152,16 @@ export function normalizeGardenPlanText(value: string | null | undefined) {
   return (value ?? "").trim().normalize("NFKC").toLocaleLowerCase("de-DE");
 }
 
-function plantIdentity(name: string, planted: string) {
-  return `${normalizeGardenPlanText(name)}|${planted}`;
+function plantIdentity(name: string, planted: string, category?: string | null, variety?: string | null) {
+  return `${normalizeGardenPlanText(name)}|${planted}|${normalizeGardenPlanText(category)}|${normalizeGardenPlanText(variety)}`;
 }
 
 function reminderIdentity(title: string, date: string, type: string) {
   return `${normalizeGardenPlanText(title)}|${date}|${type}`;
 }
 
-function seedIdentity(name: string, expiry: string | null | undefined, location: string | null | undefined) {
-  return `${normalizeGardenPlanText(name)}|${expiry ?? ""}|${normalizeGardenPlanText(location)}`;
+function seedIdentity(name: string, expiry: string | null | undefined, location: string | null | undefined, category?: string | null, variety?: string | null) {
+  return `${normalizeGardenPlanText(name)}|${expiry ?? ""}|${normalizeGardenPlanText(location)}|${normalizeGardenPlanText(category)}|${normalizeGardenPlanText(variety)}`;
 }
 
 function getPlanCounts(plan: GardenPlan): GardenPlanCounts {
@@ -191,7 +197,7 @@ export function resolveGardenPlan(
   );
   const fileReminders = new Set<string>();
   const existingSeeds = new Set(
-    existing.seeds.map((seed) => seedIdentity(seed.name, seed.expiry, seed.location)),
+    existing.seeds.map((seed) => seedIdentity(seed.name, seed.expiry, seed.location, seed.category, seed.variety)),
   );
   const fileSeeds = new Set<string>();
 
@@ -204,7 +210,7 @@ export function resolveGardenPlan(
     const filePlants = filePlantsByGroup.get(canonicalBed.groupKey) ?? new Set<string>();
 
     bed.plants.forEach((plant, plantIndex) => {
-      const identity = plantIdentity(plant.name, plant.planted);
+      const identity = plantIdentity(plant.name, plant.planted, plant.category, plant.variety);
       const duplicate = existingPlants.has(identity)
         ? "existing"
         : filePlants.has(identity)
@@ -267,7 +273,7 @@ export function resolveGardenPlan(
     canonicalBeds.set(normalizedName, bedItem);
     existingPlantsByGroup.set(
       groupKey,
-      new Set((existingBed?.plants ?? []).map((plant) => plantIdentity(plant.name, plant.planted))),
+      new Set((existingBed?.plants ?? []).map((plant) => plantIdentity(plant.name, plant.planted, plant.category, plant.variety))),
     );
     filePlantsByGroup.set(groupKey, new Set());
     addPlants(bed, bedIndex, bedItem);
@@ -296,7 +302,7 @@ export function resolveGardenPlan(
   });
 
   plan.seeds.forEach((seed, index) => {
-    const identity = seedIdentity(seed.name, seed.expiry, seed.location);
+    const identity = seedIdentity(seed.name, seed.expiry, seed.location, seed.category, seed.variety);
     const duplicate = existingSeeds.has(identity)
       ? "existing"
       : fileSeeds.has(identity)

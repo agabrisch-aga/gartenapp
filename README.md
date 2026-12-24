@@ -22,7 +22,8 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Begründete Gieß-Empfehlungen pro Beet unter Berücksichtigung von Wasserbedarf, Bodenfeuchte und Regenprognose
 - Freiwillig gespeicherter Gartenstandort mit ausdrücklicher Einwilligung vor Ortssuche und Wetterabfrage
 - Standortsuche per Stadt, Ort oder Maps-Link über Open-Meteo und OpenStreetMap/Nominatim
-- Saatgut-Verwaltung mit Mengen, Lagerort und Verfallsdatum
+- Saatgut-Verwaltung mit Kategorie, Sorte, Mengen, Lagerort und Verfallsdatum
+- Optionale Saatgut-Verknüpfung bei Pflanzen mit direkter Übernahme von Name, Kategorie und Sorte
 - Photo-Journal mit In-App-Kamera und Bild-Uploads (Data-URLs in Neon, max. 2 MB)
 - Pflanzen-Bibliothek mit Suche nach Sonne, Wasser, Abstand und Begleitpflanzen
 - Installierbare PWA mit Offline-Hinweis; persönliche Daten werden nicht offline gecacht
@@ -47,6 +48,12 @@ Das Dashboard folgt einer ruhigen Gartenzeitschrift mit dynamischem Saisonmotiv,
 
 Die Migration `0011_fixed_grid_cell.sql` ergänzt die gespeicherten Spalten- und Zeilenzahlen, setzt die Feldgröße verbindlich auf 25 cm und rechnet vorhandene Beete und Wege anhand ihrer bisherigen physischen Feldgröße proportional um. Positionierte Alt-Layouts ohne Gartenmaße und ohne bekannte bisherige Zellengröße brechen die Migration bewusst mit einer verständlichen Fehlermeldung ab, statt Maße zu schätzen. Vor dem Deployment muss ein Backup erstellt und die Migration auf der Zieldatenbank erfolgreich angewendet worden sein, weil die Authentifizierung die neuen Felder mitliest. Der Migrationsrunner führt jede Migrationsdatei und ihren Migrationsnachweis in derselben Transaktion aus.
 
+## Saatgut, Sorten und Kategorien
+
+Saatgut und Pflanzen besitzen optionale Felder für **Kategorie** und **Sorte**. Das Kategorie-Dropdown verwendet vorhandene Werte aus Saatgut und Pflanzen; der unterste Eintrag **„＋ Kategorie hinzufügen“** nimmt einen neuen Wert direkt im Formular auf. Doppelte Kategorien werden unabhängig von Groß-/Kleinschreibung zusammengeführt. Eine Kategorie existiert dauerhaft, sobald sie an einem gespeicherten Saatgut oder einer Pflanze verwendet wird.
+
+Im Pflanzenformular lässt sich vorhandenes Saatgut optional verknüpfen. Die Auswahl übernimmt Name, Kategorie und Sorte sowie bei noch unverändertem Symbol ein passendes Emoji. Das Lösen der Verknüpfung löscht bereits eingegebene Werte nicht. Beim Löschen von Saatgut bleiben verknüpfte Pflanzen erhalten und ihre Saatgut-Referenz wird datenbankseitig auf `null` gesetzt. Die Migration `0012_seed_variety_category.sql` ergänzt die nullable Felder und den Fremdschlüssel; sie muss vor dem Deployment dieser Version auf der Zieldatenbank angewendet werden.
+
 ## Standortempfehlungen und Foto-Assistent
 
 Beete können Sonnenverhältnisse, Bodenfeuchte und optional eine Bodenart speichern. Die Empfehlungen bewerten Sonne und Bodenfeuchte regelbasiert und erklären ihre Einschätzung; Frost-, Staunässe-, Bodenart- und Abstandshinweise erscheinen separat. Fehlen Sonne oder Bodenfeuchte, gibt es bewusst keine numerische Bewertung.
@@ -57,7 +64,7 @@ Unter **Beete & Pflanzen → Plan aus Foto** kann ein JPEG-, PNG- oder WebP-Bild
 
 Unter **Mehr → Backup & Export** lässt sich ein versioniertes JSON-Backup (`gartenapp-backup`, Version 1) herunterladen. Es enthält Garten-Einstellungen, Beete und Layouts, Wege, Pflanzen, Erinnerungen, Tagebuch, Ernten, Saatgut und Foto-Metadaten. Base64-Bilddateien, Passwörter, Sitzungen und API-Keys werden nicht exportiert; die Datei kann trotzdem persönliche Garten-, Tagebuch- und Standortdaten enthalten.
 
-Die Wiederherstellung zeigt zuerst eine Vorschau mit neuen und bereits vorhandenen Einträgen sowie dem Zielraster in Spalten × Zeilen. Der Restore läuft transaktional, verwendet vorhandene Beete und Wege anhand eindeutiger Namen wieder, ergänzt fehlende Daten und überspringt Duplikate. Mehrdeutige Namen oder Layout-Kollisionen blockieren den Import. Es wird nichts gelöscht und standardmäßig nichts überschrieben. Garten-Einstellungen werden nur nach ausdrücklicher separater Auswahl übernommen. Aktuelle Backups enthalten die Rasterdimensionen. Ältere Backups ohne diese Angaben werden anhand des bisherigen Maßstabs oder der Gartenmaße proportional in das 25-cm-Raster umgerechnet; bei positionierten Layouts ohne bekannte alte Feldgröße wird der Import mit einer verständlichen Fehlermeldung abgelehnt. Foto-Metadaten werden ausgewiesen, die fehlenden Bilddateien jedoch nicht wiederhergestellt. Backup-Dateien sind auf 5 MB begrenzt.
+Die Wiederherstellung zeigt zuerst eine Vorschau mit neuen und bereits vorhandenen Einträgen sowie dem Zielraster in Spalten × Zeilen. Der Restore läuft transaktional, verwendet vorhandene Beete und Wege anhand eindeutiger Namen wieder, ergänzt fehlende Daten und überspringt Duplikate. Mehrdeutige Namen oder Layout-Kollisionen blockieren den Import. Es wird nichts gelöscht und standardmäßig nichts überschrieben. Garten-Einstellungen werden nur nach ausdrücklicher separater Auswahl übernommen. Aktuelle Backups enthalten die Rasterdimensionen. Ältere Backups ohne diese Angaben werden anhand des bisherigen Maßstabs oder der Gartenmaße proportional in das 25-cm-Raster umgerechnet; bei positionierten Layouts ohne bekannte alte Feldgröße wird der Import mit einer verständlichen Fehlermeldung abgelehnt. Foto-Metadaten werden ausgewiesen, die fehlenden Bilddateien jedoch nicht wiederhergestellt. Kategorie und Sorte sowie die Saatgut-Verknüpfung von Pflanzen werden über stabile Index-Referenzen im Backup exportiert; Saatgut wird beim Restore vor den Pflanzen aufgelöst. Backup-Dateien sind auf 5 MB begrenzt.
 
 ## Gartenkalender, Standort und Wetter
 

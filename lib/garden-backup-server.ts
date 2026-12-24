@@ -45,6 +45,8 @@ export function buildGardenBackup(input: {
   exportedAt: string;
 }): GardenBackup {
   const sortedBeds = byCreated(input.beds).map((bed) => ({ ...bed, plants: byCreated(bed.plants) }));
+  const sortedSeeds = byCreated(input.seeds);
+  const seedRefs = new Map(sortedSeeds.map((seed, index) => [seed.id, index]));
   const plantRefs = new Map<string, { bed: number; plant: number }>();
   sortedBeds.forEach((bed, bedIndex) => {
     bed.plants.forEach((plant, plantIndex) => plantRefs.set(plant.id, { bed: bedIndex, plant: plantIndex }));
@@ -63,6 +65,16 @@ export function buildGardenBackup(input: {
     const ref = refFor(plantId);
     if (!ref) {
       throw new Error("Eine erforderliche Pflanzenreferenz fehlt.");
+    }
+    return ref;
+  };
+  const seedRefFor = (seedId: string | null) => {
+    if (seedId === null) {
+      return null;
+    }
+    const ref = seedRefs.get(seedId);
+    if (ref === undefined) {
+      throw new Error("Eine Saatgut-Referenz konnte nicht exportiert werden.");
     }
     return ref;
   };
@@ -104,6 +116,9 @@ export function buildGardenBackup(input: {
         sunNeed: plant.sunNeed,
         spacing: plant.spacing,
         companion: plant.companion,
+        category: plant.category,
+        variety: plant.variety,
+        seed: seedRefFor(plant.seedId),
       })),
     })),
     paths: byCreated(input.paths).map((path) => ({
@@ -134,8 +149,10 @@ export function buildGardenBackup(input: {
       quantity: entry.quantity,
       notes: entry.notes,
     })),
-    seeds: byCreated(input.seeds).map((seed) => ({
+    seeds: sortedSeeds.map((seed) => ({
       name: seed.name,
+      category: seed.category,
+      variety: seed.variety,
       quantity: seed.quantity,
       expiry: seed.expiry,
       location: seed.location,
@@ -162,7 +179,7 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
   const plantKeys = new Map<string, string>();
   for (const bed of bedRows) {
     for (const plant of bed.plants) {
-      plantKeys.set(plant.id, createPlantKey(bed.name, plant.name, plant.planted));
+      plantKeys.set(plant.id, createPlantKey(bed.name, plant.name, plant.planted, plant.category, plant.variety));
     }
   }
   const plantKeyFor = (plantId: string | null) => {
@@ -189,7 +206,7 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
     beds: bedRows.map((bed) => ({
       id: bed.id,
       name: bed.name,
-      plants: bed.plants.map((plant) => ({ id: plant.id, name: plant.name, planted: plant.planted })),
+      plants: bed.plants.map((plant) => ({ id: plant.id, name: plant.name, planted: plant.planted, category: plant.category, variety: plant.variety })),
     })),
     paths: pathRows.map((path) => ({ id: path.id, name: path.name })),
     reminders: reminderRows.map((reminder) => ({ title: reminder.title, date: reminder.date, type: reminder.type })),
@@ -205,7 +222,7 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
       notes: entry.notes,
       plantKey: plantKeyFor(entry.plantId),
     })),
-    seeds: seedRows.map((seed) => ({ name: seed.name, expiry: seed.expiry, location: seed.location })),
+    seeds: seedRows.map((seed) => ({ name: seed.name, expiry: seed.expiry, location: seed.location, category: seed.category, variety: seed.variety })),
     layouts: getLayoutEntries([
       ...bedRows.map((bed) => ({ ...bed, defaultLayoutWidth: 4, defaultLayoutHeight: 2 })),
       ...pathRows.map((path) => ({ ...path, defaultLayoutWidth: 2, defaultLayoutHeight: 1 })),

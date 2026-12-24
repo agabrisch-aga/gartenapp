@@ -4,7 +4,7 @@ import { beds, gardenPaths, harvestEntries, journalEntries, photos, plants } fro
 import { AuthError } from "@/lib/auth-error";
 import { readBedLayout } from "@/lib/bed-layout";
 import { getDb } from "@/lib/db";
-import { requireGarden } from "@/lib/garden-access";
+import { assertGardenSeed, requireGarden } from "@/lib/garden-access";
 import { getGardenLayoutItems } from "@/lib/garden-layout-server";
 import { resolveGardenLayoutAssignments } from "@/lib/garden-plan-editor";
 import { errorResponse } from "@/lib/http";
@@ -16,6 +16,11 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const body = gardenElementRestoreSchema.parse(await request.json());
+    if (body.elementType === "bed") {
+      for (const plant of body.plants) {
+        await assertGardenSeed(auth.garden.id, plant.seedId ?? null);
+      }
+    }
     await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
       const table = body.elementType === "bed" ? beds : gardenPaths;

@@ -174,6 +174,26 @@ describe("createGardenPlanPreview", () => {
     expect(preview.items.find((item) => item.key === "plant:0:0")?.duplicate).toBeNull();
   });
 
+  it("unterscheidet Pflanzen und Saatgut mit gleichen Namen aber verschiedener Sorte", () => {
+    const plan = gardenPlanSchema.parse({
+      version: 1,
+      beds: [{ name: "Beet", plants: [
+        { name: "Tomate", planted: "2027-04-15", category: "Tomate", variety: "Primabella" },
+        { name: "Tomate", planted: "2027-04-15", category: "Tomate", variety: "Golden Queen" },
+      ] }],
+      seeds: [
+        { name: "Tomate", category: "Tomate", variety: "Primabella" },
+        { name: "Tomate", category: "Tomate", variety: "Golden Queen" },
+      ],
+    });
+    const preview = createGardenPlanPreview(plan, emptyExisting);
+
+    expect(preview.items.find((item) => item.key === "plant:0:0")?.duplicate).toBeNull();
+    expect(preview.items.find((item) => item.key === "plant:0:1")?.duplicate).toBeNull();
+    expect(preview.items.find((item) => item.key === "seed:0")?.duplicate).toBeNull();
+    expect(preview.items.find((item) => item.key === "seed:1")?.duplicate).toBeNull();
+  });
+
   it("berücksichtigt die Beet-Auswahl bei ausgewählten Pflanzen", () => {
     const preview = createGardenPlanPreview(createPlan(), emptyExisting);
     const selected = new Set(["plant:0:1"]);

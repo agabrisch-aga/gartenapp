@@ -47,6 +47,9 @@ function validBackup(): GardenBackup {
         sunNeed: "sonnig",
         spacing: "50 cm",
         companion: "Basilikum",
+        category: "Tomate",
+        variety: "Primabella",
+        seed: 0,
       }],
     }],
     paths: [{
@@ -60,7 +63,7 @@ function validBackup(): GardenBackup {
     reminders: [{ title: "Gießen", date: "2026-06-01", type: "giessen", done: false, priority: "normal" }],
     journalEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", title: "Wachstum", content: "Neuer Trieb", mood: "zufrieden" }],
     harvestEntries: [{ plant: { bed: 0, plant: 0 }, date: "2026-07-01", quantity: 1.5, notes: "Erste Ernte" }],
-    seeds: [{ name: "Tomate", quantity: 5, expiry: null, location: "Kühlschrank" }],
+    seeds: [{ name: "Tomate", category: "Tomate", variety: "Primabella", quantity: 5, expiry: null, location: "Kühlschrank" }],
     photos: [{ plant: { bed: 0, plant: 0 }, date: "2026-06-02", note: "Blattwerk", createdAt: "2026-06-02T10:00:00.000Z" }],
   });
 }
@@ -102,7 +105,7 @@ function identicalExisting(backup: GardenBackup): ExistingBackupData {
     beds: backup.beds.map((bed, bedIndex) => ({
       id: `bed-${bedIndex}`,
       name: bed.name,
-      plants: bed.plants.map((plant, plantIndex) => ({ id: `plant-${bedIndex}-${plantIndex}`, name: plant.name, planted: plant.planted })),
+      plants: bed.plants.map((plant, plantIndex) => ({ id: `plant-${bedIndex}-${plantIndex}`, name: plant.name, planted: plant.planted, category: plant.category, variety: plant.variety })),
     })),
     paths: backup.paths.map((path, index) => ({ id: `path-${index}`, name: path.name })),
     reminders: backup.reminders.map((item) => ({ title: item.title, date: item.date, type: item.type })),
@@ -118,7 +121,7 @@ function identicalExisting(backup: GardenBackup): ExistingBackupData {
       notes: entry.notes,
       plantKey: getBackupPlantKey(backup, entry.plant),
     })),
-    seeds: backup.seeds.map((seed) => ({ name: seed.name, expiry: seed.expiry ?? null, location: seed.location ?? null })),
+    seeds: backup.seeds.map((seed) => ({ name: seed.name, expiry: seed.expiry ?? null, location: seed.location ?? null, category: seed.category, variety: seed.variety })),
     layouts: [...backup.beds, ...backup.paths].flatMap((item) => {
       const layout = readBedLayout(item);
       return layout ? [layout] : [];
@@ -137,7 +140,7 @@ describe("garden backup schema", () => {
     expect(JSON.stringify(parsed)).not.toContain("data:image");
   });
 
-  it("lehnt doppelte Namen und ungültige Pflanzenreferenzen ab", () => {
+  it("lehnt doppelte Namen und ungültige Referenzen ab", () => {
     const duplicate = validBackup();
     duplicate.beds.push(duplicate.beds[0]);
     expect(gardenBackupSchema.safeParse(duplicate).success).toBe(false);
@@ -145,6 +148,14 @@ describe("garden backup schema", () => {
     const invalidRef = validBackup();
     invalidRef.harvestEntries[0].plant = { bed: 9, plant: 9 };
     expect(gardenBackupSchema.safeParse(invalidRef).success).toBe(false);
+
+    const invalidSeedRef = validBackup();
+    invalidSeedRef.beds[0].plants[0].seed = 9;
+    const result = gardenBackupSchema.safeParse(invalidSeedRef);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.message === "Die Saatgut-Referenz ist ungültig.")).toBe(true);
+    }
   });
 });
 
@@ -213,13 +224,26 @@ describe("backup preview", () => {
     expect(createBackupPreview(backup, ambiguous, 48, 24).ambiguousNames).toEqual(["Tomatenbeet"]);
 
     const ambiguousPlants = identicalExisting(backup);
-    ambiguousPlants.beds[0].plants.push({ id: "duplicate", name: "Tomate", planted: "2026-04-01" });
+    ambiguousPlants.beds[0].plants.push({ id: "duplicate", name: "Tomate", planted: "2026-04-01", category: "Tomate", variety: "Primabella" });
     expect(createBackupPreview(backup, ambiguousPlants, 48, 24).ambiguousNames).toContain("Tomatenbeet / Tomate (2026-04-01)");
   });
 
   it("berücksichtigt die Ziel-Zeilengrenze", () => {
     const preview = createBackupPreview(validBackup(), emptyExisting(), 2, 24);
     expect(preview.collisions.join(" ")).toContain("2 Zeilen");
+  });
+
+  it("unterscheidet Backup-Pflanzen und Saatgut anhand ihrer Sorte", () => {
+    const existing = identicalExisting(validBackup());
+    const different = validBackup();
+    different.beds[0].plants[0].variety = "Golden Queen";
+    different.seeds[0].variety = "Golden Queen";
+
+    const preview = createBackupPreview(different, existing, 48, 24);
+    expect(preview.insert.plants).toBe(1);
+    expect(preview.insert.seeds).toBe(1);
+    expect(preview.duplicates.plants).toBe(0);
+    expect(preview.duplicates.seeds).toBe(0);
   });
 
   it("unterscheidet Tagebucheinträge mit gleichem Titel aber unterschiedlichem Inhalt", () => {
