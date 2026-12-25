@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, Boxes, Camera, Copy, Pencil, Plus, Redo2, Route, Search, Undo2, WandSparkles, X } from "lucide-react";
-import { useReducer, useState } from "react";
+import { useReducer, useRef, useState } from "react";
 import { BedForm } from "@/components/garden/bed-form";
 import { BedPlan } from "@/components/garden/bed-plan";
 import { GardenObjectForm } from "@/components/garden/garden-object-form";
@@ -68,6 +68,7 @@ export function GardenWorkspace() {
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [historyBusy, setHistoryBusy] = useState(false);
   const [history, dispatchHistory] = useReducer(gardenPlanHistoryReducer, initialGardenPlanHistory);
+  const detailsRef = useRef<HTMLElement>(null);
   const view = searchParams.get("ansicht") === "pflanzen" ? "pflanzen" : "plan";
   const selectedBedId = searchParams.get("beet");
   const selectedPathId = searchParams.get("weg");
@@ -143,6 +144,17 @@ export function GardenWorkspace() {
     } else {
       router.push(target, { scroll: false });
     }
+  }
+
+  function selectPlanElement(updates: Record<string, string | null>) {
+    updateQuery(updates);
+    window.requestAnimationFrame(() => {
+      if (!window.matchMedia("(max-width: 959px)").matches) {
+        return;
+      }
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      detailsRef.current?.scrollIntoView({ behavior, block: "start" });
+    });
   }
 
   function closeForm() {
@@ -536,9 +548,9 @@ export function GardenWorkspace() {
                 selectedBedId={selectedBed?.id}
                 selectedPathId={selectedPath?.id}
                 selectedObjectId={selectedObject?.id}
-                onSelect={(bedId) => updateQuery({ ansicht: "plan", beet: bedId, weg: null, objekt: null, pflanze: null, neu: null })}
-                onSelectPath={(pathId) => updateQuery({ ansicht: "plan", weg: pathId, beet: null, objekt: null, pflanze: null, neu: null })}
-                onSelectObject={(objectId) => updateQuery({ ansicht: "plan", objekt: objectId, beet: null, weg: null, pflanze: null, neu: null })}
+                onSelect={(bedId) => selectPlanElement({ ansicht: "plan", beet: bedId, weg: null, objekt: null, pflanze: null, neu: null })}
+                onSelectPath={(pathId) => selectPlanElement({ ansicht: "plan", weg: pathId, beet: null, objekt: null, pflanze: null, neu: null })}
+                onSelectObject={(objectId) => selectPlanElement({ ansicht: "plan", objekt: objectId, beet: null, weg: null, pflanze: null, neu: null })}
                 compactList
                 interactionDisabled={historyBusy || Boolean(layoutSuggestion)}
                 layoutSavingId={layoutSavingId}
@@ -553,7 +565,7 @@ export function GardenWorkspace() {
                 onCreateArea={setQuickCreateLayout}
                 onClearSelection={() => updateQuery({ beet: null, weg: null, objekt: null, pflanze: null }, true)}
               />
-              <aside className="rounded-[10px] border border-line bg-white p-5 min-[960px]:sticky min-[960px]:top-4" aria-label="Beetdetails">
+              <aside ref={detailsRef} className="scroll-mt-4 rounded-[10px] border border-line bg-white p-5 min-[960px]:sticky min-[960px]:top-4" aria-label="Beetdetails" aria-live="polite">
                 {selectedObject ? (
                   <div>
                     <div className="flex items-start justify-between gap-3">
