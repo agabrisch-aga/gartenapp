@@ -707,12 +707,14 @@ export function GardenWorkspace() {
                         <p className="mt-2 text-sm text-muted">Noch keine Pflanzen in diesem Beet.</p>
                       )}
                     </div>
-                    <SiteRecommendations
-                      className="mt-5 border-t border-line pt-4"
-                      bed={{ ...selectedBed, plants: selectedBedPlants }}
-                      layout={selectedBedEntry?.layout}
-                      gridCellSizeCm={authGarden?.gridCellSizeCm}
-                    />
+                    {selectedBed.plants.length === 0 && (
+                      <SiteRecommendations
+                        className="mt-5 border-t border-line pt-4"
+                        bed={selectedBed}
+                        layout={selectedBedEntry?.layout}
+                        gridCellSizeCm={authGarden?.gridCellSizeCm}
+                      />
+                    )}
                     <div className="mt-5 flex flex-col gap-2">
                       <div className="flex flex-wrap gap-2">
                         <Button variant="secondary" onClick={() => openBed(selectedBed)}><Pencil className="h-4 w-4" aria-hidden="true" /> Bearbeiten</Button>
@@ -753,9 +755,9 @@ export function GardenWorkspace() {
           </div>
 
           {selectedPlant && (
-            <article className="grid overflow-hidden rounded-[10px] border border-line bg-white sm:grid-cols-[240px_minmax(0,1fr)]">
-              <PlantPhoto plant={selectedPlant} photo={latestPhotos.get(selectedPlant.id)} className="aspect-[4/3] sm:h-full" />
-              <div className="p-5">
+            <article className="grid min-w-0 overflow-hidden rounded-[10px] border border-line bg-white sm:grid-cols-[240px_minmax(0,1fr)]">
+              <PlantPhoto plant={selectedPlant} photo={latestPhotos.get(selectedPlant.id)} className="aspect-[4/3] w-full min-w-0 sm:aspect-auto sm:h-full sm:min-h-72" />
+              <div className="min-w-0 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs text-muted">{getPlantLocationLabel(selectedPlant)}</p>
