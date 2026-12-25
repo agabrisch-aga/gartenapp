@@ -16,6 +16,7 @@ import {
   gardenBackupSettingsSchema,
   gardenLocationSchema,
   getGardenLayoutRowsError,
+  gardenObjectSchema,
   journalTagsSchema,
   pathInputSchema,
 } from "./validations";
@@ -23,6 +24,8 @@ import { GRID_CELL_SIZE_CM } from "./garden-grid";
 import { convertLegacyGardenLayouts } from "./grid-conversion";
 import { PLANT_LOCATION_TYPES } from "./plant-locations";
 import { JOURNAL_ENTRY_TYPES, normalizeJournalTags } from "./journal-entries";
+import { isLayoutInside, type GardenContainerElement } from "./garden-containers";
+import { getGardenObjectLabel } from "./garden-objects";
 
 const backupDateSchema = z
   .string()
@@ -50,6 +53,16 @@ const backupBedSchema = z.intersection(
 const backupReminderSchema = gardenPlanReminderSchema.extend({
   done: z.boolean().default(false),
 });
+
+const backupContainerRefSchema = z.union([
+  z.object({ bed: z.number().int().nonnegative() }),
+  z.object({ object: z.number().int().nonnegative() }),
+]);
+
+const backupGardenObjectSchema = z.intersection(
+  gardenObjectSchema,
+  z.object({ container: backupContainerRefSchema.optional().nullable() }),
+);
 
 const plantRefSchema = z.union([
   z.object({
@@ -93,7 +106,7 @@ export const gardenBackupSchema = z.object({
   garden: backupGardenSchema,
   beds: z.array(backupBedSchema).max(100),
   unbeddedPlants: z.array(backupPlantSchema).max(500).default([]),
-  paths: z.array(pathInputSchema).max(100),
+  paths: z.array(z.union([pathInputSchema, backupGardenObjectSchema])).max(200),
   reminders: z.array(backupReminderSchema).max(1000),
   journalEntries: z.array(backupJournalSchema).max(5000),
   harvestEntries: z.array(backupHarvestSchema).max(5000),
@@ -138,6 +151,26 @@ export const gardenBackupSchema = z.object({
         code: "custom",
         message: "Die Saatgut-Referenz ist ungültig.",
         path: ["journalEntries", index, "seed"],
+      });
+    }
+  });
+  backup.paths.forEach((path, index) => {
+    if (!("objectType" in path) || !path.container) {
+      return;
+    }
+    const container = path.container;
+    let valid = false;
+    if ("bed" in container) {
+      valid = Boolean(backup.beds[container.bed]);
+    } else {
+      const parent = backup.paths[container.object];
+      valid = Boolean(parent && "objectType" in parent && parent.objectType === "greenhouse");
+    }
+    if (!valid) {
+      context.addIssue({
+        code: "custom",
+        message: "Die Behälter-Referenz ist ungültig.",
+        path: ["paths", index, "container"],
       });
     }
   });
@@ -212,6 +245,11 @@ export type BackupCounts = {
   photos: number;
 };
 
+export type BackupLayoutElement = GardenContainerElement & {
+  name: string;
+  containerName?: string | null;
+};
+
 export type ExistingBackupData = {
   garden: {
     gridCellSizeCm: number | null;
@@ -250,6 +288,7 @@ export type ExistingBackupData = {
   harvestEntries: Array<{ date: string; quantity: number; notes: string | null; plantKey: string | null }>;
   seeds: Array<{ name: string; expiry: string | null; location: string | null; category?: string | null; variety?: string | null }>;
   layouts: BedLayout[];
+  layoutElements?: Array<{ layout: BedLayout; element: BackupLayoutElement }>;
 };
 
 export type BackupPreview = {
@@ -336,6 +375,19 @@ export function getBackupSeedKey(backup: GardenBackup, ref: number | null | unde
   return createSeedKey(seed.name, seed.expiry ?? null, seed.location ?? null, seed.category ?? null, seed.variety ?? null);
 }
 
+function isBackupContainerRelationship(
+  child: BackupLayoutElement | undefined,
+  parent: BackupLayoutElement | undefined,
+) {
+  return Boolean(
+    child?.objectType === "plant_sack"
+    && child.containerName
+    && parent
+    && child.containerName === parent.name
+    && (parent.elementType === "bed" || parent.objectType === "greenhouse"),
+  );
+}
+
 export function createBackupPreview(
   backup: GardenBackup,
   existing: ExistingBackupData,
@@ -347,7 +399,9 @@ export function createBackupPreview(
   const duplicates = emptyCounts();
   const collisions = new Set<string>();
   const ambiguousNames = new Set<string>();
-  const occupied = [...existing.layouts];
+  const occupied: Array<{ layout: BedLayout; element?: BackupLayoutElement }> = [
+    ...(existing.layoutElements ?? existing.layouts.map((layout) => ({ layout }))),
+  ];
   const existingBeds = new Map<string, ExistingBackupData["beds"]>();
   const existingPaths = new Map<string, ExistingBackupData["paths"]>();
   for (const bed of existing.beds) {
@@ -359,7 +413,7 @@ export function createBackupPreview(
     existingPaths.set(key, [...(existingPaths.get(key) ?? []), path]);
   }
 
-  const checkLayout = (item: Parameters<typeof readBedLayout>[0], label: string) => {
+  const checkLayout = (item: Parameters<typeof readBedLayout>[0], label: string, element?: BackupLayoutElement) => {
     const layout = readBedLayout(item);
     if (!layout) {
       return;
@@ -369,14 +423,25 @@ export function createBackupPreview(
       collisions.add(`${label}: ${rowsError}`);
       return;
     }
-    if (occupied.some((other) => rectanglesOverlap(other, layout))) {
-      collisions.add(`${label} überlappt ein vorhandenes Element.`);
+    const conflict = occupied.some((other) => {
+      const currentIsChild = isBackupContainerRelationship(element, other.element);
+      const otherIsChild = isBackupContainerRelationship(other.element, element);
+      if (currentIsChild && !isLayoutInside(layout, other.layout)) {
+        return true;
+      }
+      if (otherIsChild && !isLayoutInside(other.layout, layout)) {
+        return true;
+      }
+      return !currentIsChild && !otherIsChild && rectanglesOverlap(other.layout, layout);
+    });
+    if (conflict) {
+      collisions.add(`${label} überlappt ein vorhandenes Element oder liegt nicht vollständig in seinem Behälter.`);
       return;
     }
-    occupied.push(layout);
+    occupied.push({ layout, element });
   };
 
-  for (const bed of backup.beds) {
+  for (const [bedIndex, bed] of backup.beds.entries()) {
     const normalized = normalizeGardenPlanText(bed.name);
     const matches = existingBeds.get(normalized) ?? [];
     if (matches.length > 1) {
@@ -408,7 +473,7 @@ export function createBackupPreview(
       }
     } else {
       insert.beds += 1;
-      checkLayout(bed, `Beet „${bed.name}“`);
+      checkLayout(bed, `Beet „${bed.name}“`, { elementType: "bed", id: `bed:${bedIndex}`, name: bed.name });
       const filePlants = new Set<string>();
       for (const plant of bed.plants) {
         const key = createPlantKey(bed.name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
@@ -444,7 +509,7 @@ export function createBackupPreview(
     }
   }
 
-  for (const path of backup.paths) {
+  for (const [pathIndex, path] of backup.paths.entries()) {
     const matches = existingPaths.get(normalizeGardenPlanText(path.name)) ?? [];
     if (matches.length > 1) {
       ambiguousNames.add(path.name);
@@ -453,7 +518,23 @@ export function createBackupPreview(
       duplicates.paths += 1;
     } else {
       insert.paths += 1;
-      checkLayout(path, `Weg „${path.name}“`);
+      if ("objectType" in path) {
+        const reference = path.container;
+        const parent = reference
+          ? "bed" in reference
+            ? backup.beds[reference.bed]
+            : backup.paths[reference.object]
+          : null;
+        checkLayout(path, `${getGardenObjectLabel(path.objectType)} „${path.name}“`, {
+          elementType: "object",
+          id: `object:${pathIndex}`,
+          name: path.name,
+          objectType: path.objectType,
+          containerName: parent?.name ?? null,
+        });
+      } else {
+        checkLayout(path, `Weg „${path.name}“`, { elementType: "path", id: `path:${pathIndex}`, name: path.name });
+      }
     }
   }
 

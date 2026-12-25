@@ -14,7 +14,7 @@ import {
   layoutToFormValue,
   type LayoutFormValue,
 } from "@/lib/garden-plan-layout";
-import { getGardenLayoutRowsError, pathInputSchema } from "@/lib/validations";
+import { getGardenLayoutRowsError, pathElementInputSchema } from "@/lib/validations";
 import type { BedWithPlants, GardenPath } from "@/types";
 import type { GardenFormSaveResult } from "@/lib/garden-plan-history";
 import type { BedLayout } from "@/lib/bed-layout";
@@ -82,7 +82,8 @@ export function PathForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = pathInputSchema.safeParse({
+    const parsed = pathElementInputSchema.safeParse({
+      elementType: "path",
       name: form.name,
       surface: form.surface,
       ...layoutFormValueToLayout(form),

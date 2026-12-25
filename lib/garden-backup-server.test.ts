@@ -143,4 +143,60 @@ describe("buildGardenBackup", () => {
     expect(backup.journalEntries[0].plant).toEqual({ unbedded: 0 });
     expect(backup.harvestEntries[0].plant).toEqual({ unbedded: 0 });
   });
+
+  it("exportiert Objekte mit Volumen und Behälter-Referenzen", () => {
+    const greenhouse = {
+      id: "house",
+      gardenId: "garden-1",
+      name: "Gewächshaus",
+      surface: "erde",
+      objectType: "greenhouse",
+      volumeLiters: null,
+      containerBedId: null,
+      containerObjectId: null,
+      color: "#7FB3B0",
+      layoutX: 2,
+      layoutY: 2,
+      layoutWidth: 4,
+      layoutHeight: 3,
+      rotation: 0,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    } as GardenPath;
+    const sack = {
+      ...greenhouse,
+      id: "sack",
+      name: "Kräutersack",
+      objectType: "plant_sack",
+      volumeLiters: 40,
+      containerObjectId: "house",
+      color: "#A98455",
+      layoutX: 3,
+      layoutY: 3,
+      layoutWidth: 1,
+      layoutHeight: 1,
+      createdAt: "2026-01-02T00:00:00.000Z",
+    } as GardenPath;
+    const backup = buildGardenBackup({
+      garden,
+      beds: [],
+      plants: [],
+      paths: [sack, greenhouse],
+      reminders: [],
+      journalEntries: [],
+      harvestEntries: [],
+      seeds: [],
+      photos: [],
+      exportedAt: "2026-12-24T12:00:00.000Z",
+    });
+
+    expect(backup.paths[0]).toMatchObject({ objectType: "greenhouse", container: null });
+    expect(backup.paths[1]).toMatchObject({
+      objectType: "plant_sack",
+      volumeLiters: 40,
+      container: { object: 0 },
+      containerBedId: null,
+      containerObjectId: null,
+    });
+  });
 });

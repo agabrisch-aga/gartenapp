@@ -3,6 +3,7 @@ import { rectanglesOverlap, type BedLayout } from "./bed-layout";
 import {
   formatGridLength,
   getGardenPlanEntries,
+  getGardenPlanLists,
   layoutFormValueToLayout,
   layoutToFormValue,
 } from "./garden-plan-layout";
@@ -55,6 +56,15 @@ describe("garden plan layout", () => {
     );
     const bedEntry = entries.find((entry) => entry.bed.elementType === "bed");
     expect(bedEntry?.layout.layoutX).toBe(4);
+  });
+
+  it("plant Objekte mit ihren Standardmaßen und listen sie getrennt von Wegen", () => {
+    const sack = { ...path("sack", "Kräutersack"), objectType: "plant_sack" } as GardenPath;
+    const lists = getGardenPlanLists([], [sack]);
+    const entry = lists.entries.find((item) => item.bed.elementType === "object");
+    expect(entry?.layout).toMatchObject({ layoutWidth: 1, layoutHeight: 1 });
+    expect(lists.objects.map((object) => object.id)).toEqual(["sack"]);
+    expect(lists.paths).toEqual([]);
   });
 
   it("formatiert Maßstabsangaben und rundet Layout-Formularwerte", () => {

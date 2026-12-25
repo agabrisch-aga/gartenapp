@@ -5,6 +5,7 @@ import {
   findNearestAvailableLayout,
   getDuplicateName,
   haveLayoutAssignmentsChanged,
+  mergeGardenLayoutItemValues,
   resolveGardenLayoutAssignments,
   snapLayoutToNeighbors,
   type EditorLayoutEntry,
@@ -84,6 +85,45 @@ describe("garden plan editor", () => {
     expect(() => resolveGardenLayoutAssignments(items, [{ elementType: "bed", id: "a", layout: layout(0, 23, 2, 2) }], 24)).toThrow("Gartenraster");
     expect(() => resolveGardenLayoutAssignments(items, [{ elementType: "bed", id: "a", layout: layout(4, 0) }], 24)).toThrow("überlappen");
     expect(resolveGardenLayoutAssignments(items, [{ elementType: "bed", id: "a", layout: layout(0, 2) }], 24)[0].layoutY).toBe(2);
+  });
+
+  it("bewegt zugeordnete Pflanzsäcke mit und erzwingt vollständiges Containment", () => {
+    const items = [
+      { id: "house", elementType: "object" as const, objectType: "greenhouse", name: "Haus", createdAt: "2026-01-01T00:00:00Z", ...layout(2, 2, 4, 3) },
+      { id: "sack", elementType: "object" as const, objectType: "plant_sack", containerObjectId: "house", name: "Sack", createdAt: "2026-01-02T00:00:00Z", ...layout(3, 3, 1, 1) },
+    ];
+    const resolved = resolveGardenLayoutAssignments(items, [
+      { elementType: "object", id: "house", layout: layout(6, 6, 4, 3) },
+      { elementType: "object", id: "sack", layout: layout(3, 3, 1, 1) },
+    ], 20, 20);
+    expect(resolved[0]).toMatchObject({ layoutX: 6, layoutY: 6 });
+    expect(resolved[1]).toMatchObject({ layoutX: 7, layoutY: 7 });
+    expect(() => resolveGardenLayoutAssignments(items, [
+      { elementType: "object", id: "sack", layout: layout(0, 0, 1, 1) },
+    ], 20, 20)).toThrow("vollständig");
+  });
+
+  it("verwendet beim Behälterwechsel die neuen Werte und prüft Kollisionen im Zielbeet", () => {
+    const items = [
+      { id: "bed-a", elementType: "bed" as const, name: "A", createdAt: "2026-01-01T00:00:00Z", ...layout(0, 0, 4, 3) },
+      { id: "bed-b", elementType: "bed" as const, name: "B", createdAt: "2026-01-01T00:00:00Z", ...layout(10, 0, 4, 3) },
+      { id: "sack", elementType: "object" as const, objectType: "plant_sack", containerBedId: "bed-a", containerObjectId: null, name: "Sack", createdAt: "2026-01-02T00:00:00Z", ...layout(1, 1, 1, 1) },
+      { id: "other", elementType: "object" as const, objectType: "plant_sack", containerBedId: "bed-b", containerObjectId: null, name: "Other", createdAt: "2026-01-02T00:00:00Z", ...layout(12, 1, 1, 1) },
+    ];
+    const assignment = { elementType: "object" as const, id: "sack", layout: layout(11, 1, 1, 1) };
+    const validationItems = mergeGardenLayoutItemValues(items, "object", "sack", {
+      containerBedId: "bed-b",
+      containerObjectId: null,
+      ...assignment.layout,
+    });
+
+    expect(() => resolveGardenLayoutAssignments(items, [assignment], 20, 20)).toThrow("vollständig");
+    expect(resolveGardenLayoutAssignments(validationItems, [assignment], 20, 20).find((item) => item.id === "sack")).toMatchObject({
+      containerBedId: "bed-b",
+      layoutX: 11,
+      layoutY: 1,
+    });
+    expect(() => resolveGardenLayoutAssignments(validationItems, [{ ...assignment, layout: layout(12, 1, 1, 1) }], 20, 20)).toThrow("überlappen");
   });
 
   it("erkennt tatsächliche Layout-Änderungen", () => {

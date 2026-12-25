@@ -3,6 +3,7 @@
 import { Check, Expand, Move, RotateCw, Route, ZoomIn, ZoomOut } from "lucide-react";
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { BedSurface } from "@/components/garden/bed-surface";
+import { GardenObjectSurface } from "@/components/garden/garden-object-surface";
 import { PathSurface } from "@/components/garden/path-surface";
 import {
   BED_GRID_COLUMNS,
@@ -19,8 +20,10 @@ import {
   rotateBedLayout,
   type BedLayout,
 } from "@/lib/bed-layout";
+import { isDirectContainerRelationship, isLayoutInside } from "@/lib/garden-containers";
+import { getGardenObjectIcon, getGardenObjectLabel } from "@/lib/garden-objects";
 import { formatGridLength, getGardenPlanEntries, type GardenPlanEntry } from "@/lib/garden-plan-layout";
-import { snapLayoutToNeighbors, type AlignmentGuide } from "@/lib/garden-plan-editor";
+import { snapLayoutToNeighbors, type AlignmentGuide, type GardenElementType } from "@/lib/garden-plan-editor";
 import { DEFAULT_GARDEN_PLAN_ZOOM, GARDEN_PLAN_ZOOM_STEPS, getGardenPlanGridMetrics, getNextGardenPlanZoom } from "@/lib/garden-plan-zoom";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants, GardenPath } from "@/types";
@@ -30,8 +33,10 @@ type BedPlanProps = {
   paths?: GardenPath[];
   selectedBedId?: string | null;
   selectedPathId?: string | null;
+  selectedObjectId?: string | null;
   onSelect: (bedId: string) => void;
   onSelectPath?: (pathId: string) => void;
+  onSelectObject?: (objectId: string) => void;
   preview?: boolean;
   compactList?: boolean;
   className?: string;
@@ -44,13 +49,14 @@ type BedPlanProps = {
   layoutOverrides?: Record<string, BedLayout>;
   onLayoutChange?: (bedId: string, layout: BedLayout) => Promise<void>;
   onPathLayoutChange?: (pathId: string, layout: BedLayout) => Promise<void>;
+  onObjectLayoutChange?: (objectId: string, layout: BedLayout) => Promise<void>;
   onCreateArea?: (layout: BedLayout) => void;
   onClearSelection?: () => void;
 };
 
 type DragState = {
   key: string;
-  elementType: "bed" | "path";
+  elementType: GardenElementType;
   elementId: string;
   mode: "move" | "resize" | "rotate";
   pointerId: number;
@@ -60,6 +66,7 @@ type DragState = {
   centerY: number;
   startAngle: number;
   origin: BedLayout;
+  originLayouts: Record<string, BedLayout>;
   current: BedLayout;
   cellWidth: number;
   rowHeight: number;
@@ -89,8 +96,10 @@ export function BedPlan({
   paths = [],
   selectedBedId,
   selectedPathId,
+  selectedObjectId,
   onSelect,
   onSelectPath,
+  onSelectObject,
   preview = false,
   compactList = false,
   className,
@@ -103,6 +112,7 @@ export function BedPlan({
   layoutOverrides,
   onLayoutChange,
   onPathLayoutChange,
+  onObjectLayoutChange,
   onCreateArea,
   onClearSelection,
 }: BedPlanProps) {
@@ -145,15 +155,27 @@ export function BedPlan({
   function selectEntry(entry: GardenPlanEntry) {
     if (entry.bed.elementType === "bed") {
       onSelect(entry.bed.source.id);
-    } else {
+    } else if (entry.bed.elementType === "path") {
       onSelectPath?.(entry.bed.source.id);
+    } else {
+      onSelectObject?.(entry.bed.source.id);
     }
   }
 
   function isSelected(entry: GardenPlanEntry) {
-    return entry.bed.elementType === "bed"
-      ? selectedBedId === entry.bed.source.id
-      : selectedPathId === entry.bed.source.id;
+    if (entry.bed.elementType === "bed") {
+      return selectedBedId === entry.bed.source.id;
+    }
+    return entry.bed.elementType === "path"
+      ? selectedPathId === entry.bed.source.id
+      : selectedObjectId === entry.bed.source.id;
+  }
+
+  function getSaveHandler(entry: GardenPlanEntry) {
+    if (entry.bed.elementType === "bed") {
+      return onLayoutChange;
+    }
+    return entry.bed.elementType === "path" ? onPathLayoutChange : onObjectLayoutChange;
   }
 
   function getGridMetrics() {
@@ -177,8 +199,66 @@ export function BedPlan({
     return { x, y };
   }
 
-  function hasCollision(candidate: BedLayout, key: string) {
-    return entries.some((entry) => entryKey(entry) !== key && rectanglesOverlap(entry.layout, candidate));
+  function getAutomaticLayouts(key: string, candidate: BedLayout): Record<string, BedLayout> {
+    const current = entries.find((entry) => entryKey(entry) === key);
+    if (!current) {
+      return {};
+    }
+    const drag = dragRef.current?.key === key ? dragRef.current : null;
+    if (drag && drag.mode !== "move") {
+      return {};
+    }
+    const origin = drag?.origin ?? current.layout;
+    const deltaX = candidate.layoutX - origin.layoutX;
+    const deltaY = candidate.layoutY - origin.layoutY;
+    if (deltaX === 0 && deltaY === 0) {
+      return {};
+    }
+    const originLayouts = drag?.originLayouts ?? Object.fromEntries(entries.map((entry) => [entryKey(entry), entry.layout]));
+    return Object.fromEntries(entries.flatMap((entry) => {
+      if (!isDirectContainerRelationship(entry.bed, current.bed)) {
+        return [];
+      }
+      const childKey = entryKey(entry);
+      const childOrigin = originLayouts[childKey] ?? entry.layout;
+      return [[childKey, moveBedLayout(childOrigin, deltaX, deltaY, gridRows, gridColumns)]];
+    }));
+  }
+
+  function hasCollision(candidate: BedLayout, key: string, allowAutomatic = true) {
+    const automatic = allowAutomatic ? getAutomaticLayouts(key, candidate) : {};
+    const projected = entries.map((entry) => {
+      const entryKeyValue = entryKey(entry);
+      if (entryKeyValue === key) {
+        return { ...entry, layout: candidate };
+      }
+      return automatic[entryKeyValue] ? { ...entry, layout: automatic[entryKeyValue] } : entry;
+    });
+    const current = projected.find((entry) => entryKey(entry) === key);
+    if (!current) {
+      return true;
+    }
+    const currentObject = current.bed.elementType === "object" ? current.bed.source : null;
+    if (currentObject?.objectType === "plant_sack" && (currentObject.containerBedId || currentObject.containerObjectId)) {
+      const parent = projected.find((entry) => isDirectContainerRelationship(current.bed, entry.bed));
+      if (!parent) {
+        return true;
+      }
+    }
+    return projected.some((other) => {
+      if (entryKey(other) === key) {
+        return false;
+      }
+      const currentIsChild = isDirectContainerRelationship(current.bed, other.bed);
+      const otherIsChild = isDirectContainerRelationship(other.bed, current.bed);
+      if (currentIsChild && !isLayoutInside(current.layout, other.layout)) {
+        return true;
+      }
+      if (otherIsChild && !isLayoutInside(other.layout, current.layout)) {
+        return true;
+      }
+      return !currentIsChild && !otherIsChild && rectanglesOverlap(other.layout, current.layout);
+    });
   }
 
   function startDrag(
@@ -186,7 +266,7 @@ export function BedPlan({
     entry: GardenPlanEntry,
     mode: DragState["mode"],
   ) {
-    const saveHandler = entry.bed.elementType === "bed" ? onLayoutChange : onPathLayoutChange;
+    const saveHandler = getSaveHandler(entry);
     if (!saveHandler || interactionDisabled || layoutSavingId || event.button !== 0 || dragRef.current || creationRef.current) {
       return;
     }
@@ -225,6 +305,7 @@ export function BedPlan({
       centerY,
       startAngle,
       origin: entry.layout,
+      originLayouts: Object.fromEntries(entries.map((item) => [entryKey(item), item.layout])),
       current: entry.layout,
       cellWidth,
       rowHeight,
@@ -317,7 +398,7 @@ export function BedPlan({
     }
     drag.current = candidate;
     drag.moved = drag.moved || !layoutsEqual(candidate, drag.origin);
-    setDrafts((current) => ({ ...current, [drag.key]: candidate }));
+    setDrafts((current) => ({ ...current, ...getAutomaticLayouts(drag.key, candidate), [drag.key]: candidate }));
   }
 
   async function finishDrag(event: ReactPointerEvent<HTMLButtonElement>, commit: boolean) {
@@ -330,6 +411,7 @@ export function BedPlan({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
+    const automaticKeys = Object.keys(getAutomaticLayouts(drag.key, drag.current));
     dragRef.current = null;
     setGuides([]);
     setActiveLabel(null);
@@ -340,7 +422,11 @@ export function BedPlan({
     if (!commit) {
       setRotationBlockedId(null);
     }
-    const saveHandler = drag.elementType === "bed" ? onLayoutChange : onPathLayoutChange;
+    const saveHandler = drag.elementType === "bed"
+      ? onLayoutChange
+      : drag.elementType === "path"
+        ? onPathLayoutChange
+        : onObjectLayoutChange;
     const shouldSave = commit
       && Boolean(saveHandler)
       && drag.moved
@@ -353,14 +439,17 @@ export function BedPlan({
     } finally {
       setDrafts((current) => {
         const next = { ...current };
-        delete next[drag.key];
+        for (const key of [drag.key, ...automaticKeys]) {
+          delete next[key];
+        }
         return next;
       });
     }
   }
 
   async function commitRotation(entry: GardenPlanEntry) {
-    if (entry.bed.elementType !== "bed" || !onLayoutChange || layoutSavingId || interactionDisabled) {
+    const saveHandler = getSaveHandler(entry);
+    if (entry.bed.elementType === "path" || !saveHandler || layoutSavingId || interactionDisabled) {
       return;
     }
     const key = entryKey(entry);
@@ -370,14 +459,14 @@ export function BedPlan({
       setRotationBlockedId(key);
       return;
     }
-    if (hasCollision(candidate, key)) {
+    if (hasCollision(candidate, key, false)) {
       setRotationBlockedId(null);
       setCollisionId(key);
       return;
     }
     setRotationBlockedId(null);
     setCollisionId(null);
-    await onLayoutChange(entry.bed.source.id, candidate);
+    await saveHandler(entry.bed.source.id, candidate);
   }
 
   function startCreation(event: ReactPointerEvent<HTMLDivElement>) {
@@ -622,15 +711,16 @@ export function BedPlan({
               const element = entry.bed;
               const bed = element.elementType === "bed" ? element.source : null;
               const path = element.elementType === "path" ? element.source : null;
+              const object = element.elementType === "object" ? element.source : null;
               const id = element.source.id;
               const name = element.source.name;
               const key = entryKey(entry);
               const selected = isSelected(entry);
-              const saveHandler = bed ? onLayoutChange : onPathLayoutChange;
+              const saveHandler = getSaveHandler(entry);
               const interactive = Boolean(saveHandler) && !interactionDisabled && !layoutSavingId;
               const plantCount = bed?.plants.length ?? 0;
               const footprint = getLayoutFootprint(entry.layout);
-              const smallBed = Boolean(bed && (footprint.layoutWidth === 1 || footprint.layoutHeight === 1));
+              const smallBed = Boolean((bed || object) && (footprint.layoutWidth === 1 || footprint.layoutHeight === 1));
               const showHandles = selected && interactive && !smallBed;
               return (
                 <div
@@ -670,7 +760,9 @@ export function BedPlan({
                     aria-pressed={selected}
                     aria-label={bed
                       ? `Beet ${bedNumbers.get(id)}, ${name}, ${plantCount} ${plantCount === 1 ? "Pflanze" : "Pflanzen"}`
-                      : `Weg ${name}`}
+                      : path
+                        ? `Weg ${name}`
+                        : `${getGardenObjectLabel(object?.objectType)} ${name}`}
                     className={cn(
                       "group relative block h-full w-full min-w-0 rounded-[8px] text-left",
                       interactive && (selected ? "cursor-grab active:cursor-grabbing" : "cursor-grab"),
@@ -701,6 +793,15 @@ export function BedPlan({
                           selected && "ring-2 ring-forest ring-offset-2",
                         )}
                       />
+                    ) : object ? (
+                      <GardenObjectSurface
+                        object={object}
+                        layout={entry.layout}
+                        className={cn(
+                          "transition-shadow group-hover:ring-2 group-hover:ring-line",
+                          selected && "ring-2 ring-forest ring-offset-2",
+                        )}
+                      />
                     ) : null}
                     {bed && !showHandles && !smallBed && (
                       <span className={cn(
@@ -717,14 +818,16 @@ export function BedPlan({
                     )}
                     <span className="sr-only">{bed
                       ? `Pflanzen: ${bed.plants.map((plant) => plant.name).join(", ") || "keine"}`
-                      : `Weg mit Belag ${path?.surface ?? ""}`}</span>
+                      : path
+                        ? `Weg mit Belag ${path.surface}`
+                        : `${getGardenObjectLabel(object?.objectType)}${object?.volumeLiters !== null && object ? ` mit ${object.volumeLiters} Litern` : ""}`}</span>
                   </button>
                   {showHandles && (
                     <>
                       <span className="pointer-events-none absolute right-1 top-1 z-30 hidden h-8 w-8 items-center justify-center rounded-full border border-line bg-white/90 text-forest shadow-sm sm:flex" title="Zum Verschieben die Elementfläche ziehen">
                         <Move className="h-4 w-4" aria-hidden="true" />
                       </span>
-                      {bed && (
+                      {(bed || object) && (
                         <button
                           type="button"
                           className="absolute left-1 top-1 z-30 flex h-12 w-12 cursor-alias items-center justify-center rounded-full border border-line bg-white text-forest shadow-sm touch-none hover:bg-sage-light disabled:opacity-50"
@@ -750,7 +853,7 @@ export function BedPlan({
                       <button
                         type="button"
                         className="absolute bottom-1 right-1 z-30 flex h-12 w-12 cursor-nwse-resize items-center justify-center rounded-full border border-line bg-white text-forest shadow-sm touch-none hover:bg-sage-light disabled:opacity-50"
-                        aria-label={bed ? `${name} vergrößern oder verkleinern` : `Weg ${name} vergrößern oder verkleinern`}
+                        aria-label={bed || object ? `${name} vergrößern oder verkleinern` : `Weg ${name} vergrößern oder verkleinern`}
                         title="Elementgröße ändern"
                         disabled={Boolean(layoutSavingId)}
                         onPointerDown={(event) => startDrag(event, entry, "resize")}
@@ -813,7 +916,7 @@ export function BedPlan({
       )}
       {rotationBlockedId && (
         <p role="alert" className="mt-3 rounded-[8px] bg-terracotta-light p-3 text-sm text-terracotta-dark">
-          Die Drehung wurde nicht gespeichert, weil das gedrehte Beet nicht vollständig in das Raster passt.
+          Die Drehung wurde nicht gespeichert, weil das gedrehte Element nicht vollständig in das Raster passt.
         </p>
       )}
       {creationError && <p role="alert" className="mt-3 rounded-[8px] bg-terracotta-light p-3 text-sm text-terracotta-dark">{creationError}</p>}
@@ -824,6 +927,7 @@ export function BedPlan({
             const element = entry.bed;
             const bed = element.elementType === "bed" ? element.source : null;
             const path = element.elementType === "path" ? element.source : null;
+            const object = element.elementType === "object" ? element.source : null;
             const id = element.source.id;
             const selected = isSelected(entry);
             return (
@@ -838,10 +942,18 @@ export function BedPlan({
                   aria-pressed={selected}
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-xs">
-                    {bed ? bedNumbers.get(id) : <Route className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {bed
+                      ? bedNumbers.get(id)
+                      : path
+                        ? <Route className="h-3.5 w-3.5" aria-hidden="true" />
+                        : <span aria-hidden="true">{getGardenObjectIcon(object?.objectType)}</span>}
                   </span>
                   <span className="min-w-0 flex-1 break-words">{element.source.name}</span>
-                  <span className="shrink-0 text-xs text-muted">{bed ? `${bed.plants.length} Pflanzen` : path?.surface}</span>
+                  <span className="shrink-0 text-xs text-muted">{bed
+                    ? `${bed.plants.length} Pflanzen`
+                    : path
+                      ? path.surface
+                      : getGardenObjectLabel(object?.objectType)}</span>
                 </button>
               </li>
             );

@@ -251,6 +251,52 @@ describe("restoreBackup", () => {
     expect(state.plants.filter((plant) => plant.locationType === "topf")).toHaveLength(1);
   });
 
+  it("stellt Objekte und ihre Behälter-Referenzen idempotent wieder her", async () => {
+    const { db, state } = createFakeDb();
+    const backup = validBackup();
+    backup.paths.push(
+      {
+        name: "Gewächshaus",
+        objectType: "greenhouse",
+        color: "#7FB3B0",
+        volumeLiters: null,
+        containerBedId: null,
+        containerObjectId: null,
+        layoutX: 4,
+        layoutY: 0,
+        layoutWidth: 4,
+        layoutHeight: 3,
+        rotation: 0,
+        container: null,
+      },
+      {
+        name: "Kräutersack",
+        objectType: "plant_sack",
+        color: "#A98455",
+        volumeLiters: 40,
+        containerBedId: null,
+        containerObjectId: null,
+        layoutX: 5,
+        layoutY: 1,
+        layoutWidth: 1,
+        layoutHeight: 1,
+        rotation: 0,
+        container: { object: 1 },
+      },
+    );
+
+    const first = await restoreBackup(db, auth, backup, false);
+    expect(first.inserted.paths).toBe(3);
+    const greenhouse = state.paths.find((path) => path.objectType === "greenhouse");
+    const sack = state.paths.find((path) => path.objectType === "plant_sack");
+    expect(sack).toMatchObject({ volumeLiters: 40, containerObjectId: greenhouse?.id });
+
+    const second = await restoreBackup(db, auth, backup, false);
+    expect(second.inserted.paths).toBe(0);
+    expect(second.skippedDuplicates.paths).toBe(3);
+    expect(state.paths).toHaveLength(3);
+  });
+
   it("übernimmt Einstellungen nur auf ausdrücklichen Wunsch", async () => {
     const { db, state } = createFakeDb();
     const result = await restoreBackup(db, auth, validBackup(), true);

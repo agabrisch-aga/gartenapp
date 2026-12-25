@@ -12,10 +12,12 @@ import {
   getLayoutSize,
   isBedLayout,
   type BedLayout,
+  type BedLayoutValues,
 } from "./bed-layout";
 import { GRID_CELL_SIZE_CM, getGardenGrid } from "./garden-grid";
 import { PLANT_LOCATION_TYPES } from "./plant-locations";
 import { JOURNAL_ENTRY_TYPES, normalizeJournalTags } from "./journal-entries";
+import { GARDEN_OBJECT_TYPES, requiresGardenObjectVolume } from "./garden-objects";
 
 export const idSchema = z.string().uuid("Ungültige ID.");
 export const idRequestSchema = z.object({ id: idSchema });
@@ -120,6 +122,90 @@ export const pathUpdateSchema = z.object({
   ...layoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT),
 }).partial().extend({ id: idSchema }).superRefine(validateBedLayout);
 
+const gardenObjectShape = {
+  objectType: z.enum(GARDEN_OBJECT_TYPES),
+  name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Farbe muss ein Hex-Wert sein."),
+  volumeLiters: z.number().finite().positive("Das Volumen muss größer als 0 sein.").max(1000000, "Das Volumen ist zu groß.").optional().nullable(),
+  containerBedId: z.string().uuid("Ungültige Beet-ID.").optional().nullable(),
+  containerObjectId: z.string().uuid("Ungültige Gewächshaus-ID.").optional().nullable(),
+  ...bedLayoutShape,
+};
+
+function validateGardenObject(
+  data: BedLayoutValues & {
+    objectType: string;
+    volumeLiters?: number | null;
+    containerBedId?: string | null;
+    containerObjectId?: string | null;
+  },
+  context: z.RefinementCtx,
+) {
+  validateBedLayout(data, context);
+  if (requiresGardenObjectVolume(data.objectType) && (data.volumeLiters === null || data.volumeLiters === undefined)) {
+    context.addIssue({
+      code: "custom",
+      message: "Bitte das Volumen in Litern angeben.",
+      path: ["volumeLiters"],
+    });
+  }
+  if (!requiresGardenObjectVolume(data.objectType) && data.volumeLiters !== null && data.volumeLiters !== undefined) {
+    context.addIssue({
+      code: "custom",
+      message: "Für diesen Objekttyp ist kein Volumen vorgesehen.",
+      path: ["volumeLiters"],
+    });
+  }
+  if (data.containerBedId && data.containerObjectId) {
+    context.addIssue({
+      code: "custom",
+      message: "Ein Pflanzsack kann nur einem Behälter zugeordnet werden.",
+      path: ["containerObjectId"],
+    });
+  }
+  if (data.objectType !== "plant_sack" && (data.containerBedId || data.containerObjectId)) {
+    context.addIssue({
+      code: "custom",
+      message: "Nur Pflanzsäcke können einem Beet oder Gewächshaus zugeordnet werden.",
+      path: ["containerBedId"],
+    });
+  }
+  if (data.objectType === "plant_sack" && (data.containerBedId || data.containerObjectId) && !isBedLayout(data)) {
+    context.addIssue({
+      code: "custom",
+      message: "Für einen zugeordneten Pflanzsack werden Position und Größe benötigt.",
+      path: ["layoutX"],
+    });
+  }
+}
+
+export const gardenObjectSchema = z.object(gardenObjectShape).superRefine(validateGardenObject);
+
+export const gardenObjectInputSchema = z.object({
+  ...gardenObjectShape,
+  elementType: z.literal("object"),
+}).superRefine(validateGardenObject);
+
+export const gardenObjectUpdateSchema = z.object({
+  ...gardenObjectShape,
+  elementType: z.literal("object"),
+  id: idSchema,
+}).superRefine(validateGardenObject);
+
+export const pathElementInputSchema = z.object({
+  ...pathShape,
+  ...layoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT),
+  elementType: z.literal("path"),
+}).superRefine(validateBedLayout);
+
+export const pathElementUpdateSchema = z.object({
+  ...pathShape,
+  ...layoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT),
+}).partial().extend({ id: idSchema, elementType: z.literal("path") }).superRefine(validateBedLayout);
+
+export const gardenElementInputSchema = z.union([pathElementInputSchema, gardenObjectInputSchema]);
+export const gardenElementUpdateSchema = z.union([pathElementUpdateSchema, gardenObjectUpdateSchema]);
+
 function requiredLayoutShape(minimumWidth: number, maximumHeight: number) {
   return {
     layoutX: z.number().int().min(0).max(MAX_GRID_COLUMNS - 1),
@@ -142,6 +228,14 @@ export const gardenLayoutAssignmentSchema = z.discriminatedUnion("elementType", 
     elementType: z.literal("path"),
     id: idSchema,
     layout: z.object(requiredLayoutShape(PATH_MIN_WIDTH, PATH_MAX_HEIGHT)).superRefine(validateBedLayout),
+  }),
+  z.object({
+    elementType: z.literal("object"),
+    id: idSchema,
+    layout: z.object({
+      ...requiredLayoutShape(BED_MIN_WIDTH, BED_MAX_HEIGHT),
+      rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+    }).superRefine(validateBedLayout),
   }),
 ]);
 
@@ -351,6 +445,10 @@ export const gardenElementRestoreSchema = z.union([
   z.object({
     elementType: z.literal("path"),
     element: z.intersection(pathInputSchema, z.object({ id: idSchema })),
+  }),
+  z.object({
+    elementType: z.literal("object"),
+    element: z.intersection(gardenObjectSchema, z.object({ id: idSchema })),
   }),
 ]).superRefine((data, context) => {
   if (!isBedLayout(data.element)) {

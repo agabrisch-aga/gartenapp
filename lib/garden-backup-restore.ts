@@ -87,6 +87,7 @@ export async function restoreBackup(
   const gardenId = auth.garden.id;
   const bedIdsByName = new Map(snapshot.bedRows.map((bed) => [normalizeGardenPlanText(bed.name), bed.id]));
   const pathIdsByName = new Map(snapshot.pathRows.map((path) => [normalizeGardenPlanText(path.name), path.id]));
+  const pathIds = new Map<number, string>();
   const bedIds = new Map<number, string>();
   const plantIds = new Map<string, string>();
   const plantIdsByKey = new Map<string, string>();
@@ -138,15 +139,83 @@ export async function restoreBackup(
     inserted.beds += 1;
   }
 
-  for (const path of backup.paths) {
-    const normalized = normalizeGardenPlanText(path.name);
-    if (pathIdsByName.has(normalized)) {
-      skipped.paths += 1;
-      continue;
+  const visitingPaths = new Set<number>();
+  const insertPath = async (index: number): Promise<string> => {
+    const knownId = pathIds.get(index);
+    if (knownId) {
+      return knownId;
     }
-    await db.insert(gardenPaths).values({ ...path, gardenId });
-    pathIdsByName.set(normalized, "created");
+    if (visitingPaths.has(index)) {
+      throw new BackupRequestError("Zyklische Behälter-Referenz im Backup.", 409);
+    }
+    const path = backup.paths[index];
+    if (!path) {
+      throw new BackupRequestError("Eine Behälter-Referenz ist ungültig.", 409);
+    }
+    visitingPaths.add(index);
+    const normalized = normalizeGardenPlanText(path.name);
+    const existingId = pathIdsByName.get(normalized);
+    if (existingId) {
+      pathIds.set(index, existingId);
+      visitingPaths.delete(index);
+      skipped.paths += 1;
+      return existingId;
+    }
+
+    let containerBedId: string | null = null;
+    let containerObjectId: string | null = null;
+    if ("objectType" in path && path.container) {
+      if ("bed" in path.container) {
+        const parentId = bedIds.get(path.container.bed);
+        if (!parentId) {
+          throw new BackupRequestError("Eine Beet-Behälterreferenz konnte nicht aufgelöst werden.", 409);
+        }
+        containerBedId = parentId;
+      } else {
+        containerObjectId = await insertPath(path.container.object);
+      }
+    }
+
+    const [created] = await db.insert(gardenPaths).values("objectType" in path ? {
+      gardenId,
+      name: path.name,
+      surface: "erde",
+      objectType: path.objectType,
+      volumeLiters: path.volumeLiters,
+      containerBedId,
+      containerObjectId,
+      color: path.color,
+      layoutX: path.layoutX,
+      layoutY: path.layoutY,
+      layoutWidth: path.layoutWidth,
+      layoutHeight: path.layoutHeight,
+      rotation: path.rotation ?? 0,
+    } : {
+      gardenId,
+      name: path.name,
+      surface: path.surface,
+      objectType: "path",
+      volumeLiters: null,
+      containerBedId: null,
+      containerObjectId: null,
+      color: "#D7CDBB",
+      layoutX: path.layoutX,
+      layoutY: path.layoutY,
+      layoutWidth: path.layoutWidth,
+      layoutHeight: path.layoutHeight,
+      rotation: 0,
+    }).returning({ id: gardenPaths.id });
+    if (!created) {
+      throw new Error("Element konnte nicht wiederhergestellt werden.");
+    }
+    pathIds.set(index, created.id);
+    pathIdsByName.set(normalized, created.id);
+    visitingPaths.delete(index);
     inserted.paths += 1;
+    return created.id;
+  };
+  for (const index of backup.paths.keys()) {
+    await insertPath(index);
   }
 
   const seedIdsByKey = new Map(snapshot.seedRows.map((item) => [

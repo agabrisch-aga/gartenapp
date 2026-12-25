@@ -5,12 +5,14 @@ import {
   getLayoutFootprint,
   layoutsEqual,
   moveBedLayout,
+  readBedLayout,
   rectanglesOverlap,
   type BedLayout,
   type BedLayoutSource,
 } from "./bed-layout";
+import { isDirectContainerRelationship, isLayoutInside, type GardenContainerElement } from "./garden-containers";
 
-export type GardenElementType = "bed" | "path";
+export type GardenElementType = "bed" | "path" | "object";
 
 export type GardenLayoutAssignment = {
   elementType: GardenElementType;
@@ -18,10 +20,8 @@ export type GardenLayoutAssignment = {
   layout: BedLayout;
 };
 
-export type EditorLayoutEntry = {
+export type EditorLayoutEntry = GardenContainerElement & {
   key: string;
-  elementType: GardenElementType;
-  id: string;
   name: string;
   createdAt: string;
   layout: BedLayout;
@@ -77,13 +77,33 @@ export function createArrangementSuggestion(
   maximumColumns = BED_GRID_COLUMNS,
 ): GardenLayoutAssignment[] {
   const occupied: BedLayout[] = [];
-  return [...entries].sort(compareEntries).map((entry) => {
+  const assignments = [...entries].sort(compareEntries).map((entry) => {
     const footprint = getLayoutFootprint(entry.layout);
     const position = findFootprintPosition(occupied, footprint.layoutWidth, footprint.layoutHeight, maximumRows, maximumColumns);
     const layout = { ...entry.layout, layoutX: position.x, layoutY: position.y };
     occupied.push(layout);
     return { elementType: entry.elementType, id: entry.id, layout };
   });
+  for (const child of entries) {
+    const parent = entries.find((candidate) => isDirectContainerRelationship(child, candidate));
+    if (!parent) {
+      continue;
+    }
+    const parentAssignment = assignments.find((assignment) => assignment.id === parent.id && assignment.elementType === parent.elementType);
+    if (!parentAssignment) {
+      continue;
+    }
+    const deltaX = parentAssignment.layout.layoutX - parent.layout.layoutX;
+    const deltaY = parentAssignment.layout.layoutY - parent.layout.layoutY;
+    const childAssignment = assignments.find((assignment) => assignment.id === child.id && assignment.elementType === child.elementType);
+    const layout = moveBedLayout(child.layout, deltaX, deltaY, maximumRows, maximumColumns);
+    if (childAssignment) {
+      childAssignment.layout = layout;
+    } else {
+      assignments.push({ elementType: child.elementType, id: child.id, layout });
+    }
+  }
+  return assignments;
 }
 
 export function findNearestAvailableLayout(
@@ -207,9 +227,20 @@ export function snapLayoutToNeighbors(
   return { layout, guides };
 }
 
-export type GardenLayoutItem = BedLayoutSource & {
-  elementType: GardenElementType;
-};
+export type GardenLayoutItem = BedLayoutSource & GardenContainerElement;
+
+export function mergeGardenLayoutItemValues<T extends GardenLayoutItem>(
+  items: readonly T[],
+  elementType: GardenElementType,
+  elementId: string,
+  values: object,
+): T[] {
+  return items.map((item) => (
+    item.id === elementId && item.elementType === elementType
+      ? Object.assign({}, item, values, { id: item.id, elementType: item.elementType })
+      : item
+  ));
+}
 
 export function resolveGardenLayoutAssignments<T extends GardenLayoutItem>(
   items: readonly T[],
@@ -218,7 +249,41 @@ export function resolveGardenLayoutAssignments<T extends GardenLayoutItem>(
   maximumColumns = BED_GRID_COLUMNS,
 ): T[] {
   const resolved = items.map((item) => ({ ...item }));
+  const expanded = assignments.map((assignment) => ({ ...assignment }));
   for (const assignment of assignments) {
+    const container = items.find((item) => item.id === assignment.id && item.elementType === assignment.elementType);
+    const containerLayout = readBedLayout(container);
+    if (!container || !containerLayout) {
+      continue;
+    }
+    const deltaX = assignment.layout.layoutX - containerLayout.layoutX;
+    const deltaY = assignment.layout.layoutY - containerLayout.layoutY;
+    if (deltaX === 0 && deltaY === 0) {
+      continue;
+    }
+    for (const child of items) {
+      if (!isDirectContainerRelationship(child, container)) {
+        continue;
+      }
+      const childLayout = readBedLayout(child);
+      if (!childLayout) {
+        continue;
+      }
+      const existingIndex = expanded.findIndex((item) => item.id === child.id && item.elementType === child.elementType);
+      const existing = expanded[existingIndex];
+      if (existing && !layoutsEqual(existing.layout, childLayout)) {
+        continue;
+      }
+      const moved = moveBedLayout(childLayout, deltaX, deltaY, maximumRows, maximumColumns);
+      if (existing) {
+        expanded[existingIndex] = { ...existing, layout: moved };
+      } else {
+        expanded.push({ elementType: child.elementType, id: child.id, layout: moved });
+      }
+    }
+  }
+
+  for (const assignment of expanded) {
     const item = resolved.find((candidate) => candidate.id === assignment.id && candidate.elementType === assignment.elementType);
     if (!item) {
       throw new Error("Ein zu aktualisierendes Element wurde nicht gefunden.");
@@ -229,11 +294,29 @@ export function resolveGardenLayoutAssignments<T extends GardenLayoutItem>(
     }
     Object.assign(item, assignment.layout);
   }
+
+  for (const item of resolved) {
+    if (item.objectType !== "plant_sack" || (!item.containerBedId && !item.containerObjectId)) {
+      continue;
+    }
+    const parent = resolved.find((candidate) => isDirectContainerRelationship(item, candidate));
+    const childLayout = readBedLayout(item);
+    const parentLayout = readBedLayout(parent);
+    if (!parent || !childLayout || !parentLayout || !isLayoutInside(childLayout, parentLayout)) {
+      throw new Error("Ein Pflanzsack muss vollständig innerhalb seines Beets oder Gewächshauses liegen.");
+    }
+  }
+
   const entries = getLayoutEntries(resolved, maximumRows, maximumColumns);
   for (let index = 0; index < entries.length; index += 1) {
     for (const other of entries.slice(index + 1)) {
-      if (rectanglesOverlap(entries[index].layout, other.layout)) {
-        throw new Error("Beete und Wege dürfen sich nicht überlappen.");
+      if (!rectanglesOverlap(entries[index].layout, other.layout)) {
+        continue;
+      }
+      const related = isDirectContainerRelationship(entries[index].bed, other.bed)
+        || isDirectContainerRelationship(other.bed, entries[index].bed);
+      if (!related) {
+        throw new Error("Gartenelemente dürfen sich nicht überlappen.");
       }
     }
   }

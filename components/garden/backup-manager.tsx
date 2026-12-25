@@ -11,7 +11,7 @@ import type { BackupCounts, BackupPreview, GardenBackup } from "@/lib/garden-bac
 
 const countLabels: Array<{ key: keyof BackupCounts; label: string }> = [
   { key: "beds", label: "Beete" },
-  { key: "paths", label: "Wege" },
+  { key: "paths", label: "Wege & Objekte" },
   { key: "plants", label: "Pflanzen" },
   { key: "reminders", label: "Erinnerungen" },
   { key: "journalEntries", label: "Tagebuch" },
@@ -125,7 +125,7 @@ export function BackupManager() {
           <div>
             <h2 className="font-serif text-2xl font-semibold text-forest">Backup herunterladen</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-              Die JSON-Datei enthält Garten-Einstellungen, Beete, Wege, Pflanzen, Erinnerungen, Tagebuch, Ernten, Saatgut und Foto-Metadaten.
+              Die JSON-Datei enthält Garten-Einstellungen, Beete, Wege und weitere Objekte, Pflanzen, Erinnerungen, Tagebuch, Ernten, Saatgut und Foto-Metadaten.
             </p>
           </div>
           <a

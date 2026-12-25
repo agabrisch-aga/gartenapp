@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { beds, gardenPaths } from "@/db/schema";
 import { AuthError } from "@/lib/auth-error";
+import { layoutsEqual, readBedLayout } from "@/lib/bed-layout";
 import { getDb } from "@/lib/db";
 import { requireGarden } from "@/lib/garden-access";
 import { getGardenLayoutItems } from "@/lib/garden-layout-server";
@@ -18,28 +19,35 @@ export async function PUT(request: NextRequest) {
     await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.garden.id}))`);
       const items = await getGardenLayoutItems(auth.garden.id, tx);
+      let resolved: Awaited<ReturnType<typeof getGardenLayoutItems>>;
       try {
-        resolveGardenLayoutAssignments(items, body.layouts, auth.garden.gridRows, auth.garden.gridColumns);
+        resolved = resolveGardenLayoutAssignments(items, body.layouts, auth.garden.gridRows, auth.garden.gridColumns);
       } catch (error) {
         throw new AuthError(409, error instanceof Error ? error.message : "Die Anordnung ist nicht gültig.");
       }
       const timestamp = new Date().toISOString();
-      for (const assignment of body.layouts) {
-        if (assignment.elementType === "bed") {
+      for (const item of resolved) {
+        const original = items.find((candidate) => candidate.id === item.id && candidate.elementType === item.elementType);
+        const before = readBedLayout(original);
+        const after = readBedLayout(item);
+        if (!original || !after || (before && layoutsEqual(before, after))) {
+          continue;
+        }
+        if (item.elementType === "bed") {
           const updated = await tx.update(beds).set({
-            ...assignment.layout,
+            ...after,
             updatedAt: timestamp,
-          }).where(and(eq(beds.id, assignment.id), eq(beds.gardenId, auth.garden.id))).returning({ id: beds.id });
+          }).where(and(eq(beds.id, item.id), eq(beds.gardenId, auth.garden.id))).returning({ id: beds.id });
           if (!updated[0]) {
             throw new AuthError(404, "Beet nicht gefunden.");
           }
         } else {
           const updated = await tx.update(gardenPaths).set({
-            ...assignment.layout,
+            ...after,
             updatedAt: timestamp,
-          }).where(and(eq(gardenPaths.id, assignment.id), eq(gardenPaths.gardenId, auth.garden.id))).returning({ id: gardenPaths.id });
+          }).where(and(eq(gardenPaths.id, item.id), eq(gardenPaths.gardenId, auth.garden.id))).returning({ id: gardenPaths.id });
           if (!updated[0]) {
-            throw new AuthError(404, "Weg nicht gefunden.");
+            throw new AuthError(404, "Element nicht gefunden.");
           }
         }
       }
