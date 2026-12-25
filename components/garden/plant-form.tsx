@@ -15,6 +15,7 @@ import { formatMonthRange, getMonthRangeDates } from "@/lib/garden-calendar";
 import { compareBeds } from "@/lib/garden-view";
 import { getGardenPlanEntries } from "@/lib/garden-plan-layout";
 import { getPlantEmoji, PLANT_EMOJI_OPTIONS, suggestPlantEmoji } from "@/lib/plant-emoji";
+import { PLANT_LOCATION_LABELS, PLANT_LOCATION_TYPES } from "@/lib/plant-locations";
 import { findPlantLibraryEntry, type LibraryPlant } from "@/lib/plant-library";
 import { cn } from "@/lib/utils";
 import { plantInputSchema } from "@/lib/validations";
@@ -28,6 +29,7 @@ type PlantFormValue = {
   variety: string;
   emoji: string;
   bedId: string;
+  locationType: string;
   planted: string;
   harvestStart: string;
   harvestEnd: string;
@@ -73,6 +75,7 @@ export function PlantForm({
     variety: plant?.variety ?? "",
     emoji: plant ? getPlantEmoji(plant) : "🌱",
     bedId: plant?.bedId ?? initialBedId ?? "",
+    locationType: plant?.locationType ?? (initialBedId || beds.length > 0 ? "beet" : "topf"),
     planted: plant?.planted ?? today(),
     harvestStart: plant?.harvestStart ?? "",
     harvestEnd: plant?.harvestEnd ?? "",
@@ -92,7 +95,7 @@ export function PlantForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const sortedBeds = [...beds].sort(compareBeds);
-  const selectedBed = beds.find((bed) => bed.id === form.bedId) ?? null;
+  const selectedBed = form.locationType === "beet" ? beds.find((bed) => bed.id === form.bedId) ?? null : null;
   const selectedBedEntry = getGardenPlanEntries(beds, paths, gridRows, gridColumns)
     .find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === form.bedId);
   const libraryPlant = findPlantLibraryEntry(form.name);
@@ -107,6 +110,14 @@ export function PlantForm({
       setEmojiTouched(true);
     }
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function updateLocationType(locationType: string) {
+    setForm((current) => ({
+      ...current,
+      locationType,
+      bedId: locationType === "beet" ? current.bedId || initialBedId || "" : "",
+    }));
   }
 
   function selectSeed(seedId: string) {
@@ -169,6 +180,7 @@ export function PlantForm({
     event.preventDefault();
     const parsed = plantInputSchema.safeParse({
       ...form,
+      bedId: form.locationType === "beet" ? form.bedId : null,
       seedId: form.seedId || null,
       category: form.category || null,
       variety: form.variety || null,
@@ -185,7 +197,7 @@ export function PlantForm({
         errors[field] ??= issue.message;
       }
       setFieldErrors(errors);
-      setError(parsed.error.issues.find((issue) => !["name", "bedId", "planted"].includes(String(issue.path[0])))?.message ?? null);
+      setError(parsed.error.issues.find((issue) => !["name", "bedId", "locationType", "planted"].includes(String(issue.path[0])))?.message ?? null);
       return;
     }
 
@@ -222,13 +234,7 @@ export function PlantForm({
 
   return (
     <FormDrawer open title={plant ? "Pflanze bearbeiten" : "Pflanze hinzufügen"} description="Die wichtigsten Angaben zuerst, Details bei Bedarf." dirty={dirty} onClose={onClose}>
-      {sortedBeds.length === 0 ? (
-        <div>
-          <p className="text-sm text-muted">Lege zuerst ein Beet an, bevor du eine Pflanze hinzufügst.</p>
-          <Button className="mt-5" variant="secondary" onClick={onClose}>Schließen</Button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5">
           <fieldset disabled={saving || deleting} className="space-y-5">
             <div>
               <SeedSearchPicker
@@ -281,14 +287,31 @@ export function PlantForm({
               </div>
               {fieldErrors.emoji && <FieldError id="plant-emoji-error" message={fieldErrors.emoji} />}
             </div>
-            <div>
-              <Field label="Beet">
-                <Select value={form.bedId} onChange={(event) => updateForm("bedId", event.target.value)} required aria-invalid={Boolean(fieldErrors.bedId)} aria-describedby={fieldErrors.bedId ? "plant-bed-error" : undefined}>
-                  <option value="">Beet auswählen</option>
-                  {sortedBeds.map((bed) => <option key={bed.id} value={bed.id}>{bed.name}</option>)}
-                </Select>
-              </Field>
-              <FieldError id="plant-bed-error" message={fieldErrors.bedId} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Field label="Standort">
+                  <Select value={form.locationType} onChange={(event) => updateLocationType(event.target.value)} aria-invalid={Boolean(fieldErrors.locationType)}>
+                    {PLANT_LOCATION_TYPES.map((locationType) => (
+                      <option key={locationType} value={locationType}>{PLANT_LOCATION_LABELS[locationType]}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <FieldError id="plant-location-error" message={fieldErrors.locationType} />
+              </div>
+              {form.locationType === "beet" ? (
+                <div>
+                  <Field label="Beet">
+                    <Select value={form.bedId} onChange={(event) => updateForm("bedId", event.target.value)} required aria-invalid={Boolean(fieldErrors.bedId)} aria-describedby={fieldErrors.bedId ? "plant-bed-error" : undefined}>
+                      <option value="">Beet auswählen</option>
+                      {sortedBeds.map((bed) => <option key={bed.id} value={bed.id}>{bed.name}</option>)}
+                    </Select>
+                  </Field>
+                  <FieldError id="plant-bed-error" message={fieldErrors.bedId} />
+                  {sortedBeds.length === 0 && <p className="mt-1 text-xs text-muted">Lege ein Beet an oder wähle Frühbeet, Topf oder Anzucht.</p>}
+                </div>
+              ) : (
+                <p className="self-end pb-3 text-xs leading-5 text-muted">Die Pflanze wird ohne Beetzuordnung gespeichert.</p>
+              )}
             </div>
             {selectedBed && (
               <SiteRecommendations
@@ -368,8 +391,7 @@ export function PlantForm({
               </Button>
             </div>
           )}
-        </form>
-      )}
+      </form>
     </FormDrawer>
   );
 }

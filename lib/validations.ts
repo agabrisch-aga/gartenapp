@@ -14,6 +14,7 @@ import {
   type BedLayout,
 } from "./bed-layout";
 import { GRID_CELL_SIZE_CM, getGardenGrid } from "./garden-grid";
+import { PLANT_LOCATION_TYPES } from "./plant-locations";
 
 export const idSchema = z.string().uuid("Ungültige ID.");
 export const idRequestSchema = z.object({ id: idSchema });
@@ -281,7 +282,8 @@ export const gardenLocationSchema = z.object({
 const plantShape = {
   name: z.string().trim().min(1, "Name ist erforderlich.").max(100, "Name ist zu lang."),
   emoji: z.string().trim().min(1, "Emoji ist erforderlich.").max(8, "Emoji ist zu lang."),
-  bedId: z.string().min(1, "Bitte ein Beet auswählen.").uuid("Ungültige Beet-ID."),
+  bedId: z.string().min(1, "Bitte ein Beet auswählen.").uuid("Ungültige Beet-ID.").optional().nullable(),
+  locationType: z.enum(PLANT_LOCATION_TYPES),
   planted: dateSchema,
   harvestStart: optionalDateSchema,
   harvestEnd: optionalDateSchema,
@@ -294,13 +296,40 @@ const plantShape = {
   variety: varietySchema,
   seedId: z.string().uuid("Ungültige Saatgut-ID.").optional().nullable(),
 };
+
+function validatePlantLocation(
+  data: { bedId?: string | null; locationType: string },
+  context: z.RefinementCtx,
+) {
+  if (data.locationType === "beet" && !data.bedId) {
+    context.addIssue({
+      code: "custom",
+      message: "Bitte ein Beet auswählen.",
+      path: ["bedId"],
+    });
+  }
+  if (data.locationType !== "beet" && data.bedId) {
+    context.addIssue({
+      code: "custom",
+      message: "Pflanzen ohne Beet dürfen keine Beet-ID haben.",
+      path: ["bedId"],
+    });
+  }
+}
+
+export const plantLocationSchema = z.object({
+  bedId: plantShape.bedId,
+  locationType: plantShape.locationType,
+}).superRefine(validatePlantLocation);
+
 const plantSchema = z.object(plantShape);
 
 export const plantInputSchema = plantSchema.extend({
   emoji: plantShape.emoji.default("🌱"),
   waterNeeds: plantShape.waterNeeds.default("mittel"),
   status: plantShape.status.default("gepflanzt"),
-});
+  locationType: plantShape.locationType.default("beet"),
+}).superRefine(validatePlantLocation);
 
 export const gardenElementRestoreSchema = z.union([
   z.object({

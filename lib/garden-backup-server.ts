@@ -4,6 +4,7 @@ import {
   gardenPaths,
   harvestEntries,
   journalEntries,
+  plants,
   reminders,
   seeds,
 } from "../db/schema";
@@ -13,6 +14,7 @@ import {
   createPlantKey,
   createSeedKey,
   gardenBackupSchema,
+  type BackupPlantRef,
   type ExistingBackupData,
   type GardenBackup,
 } from "./garden-backup";
@@ -23,6 +25,7 @@ import type {
   HarvestEntry,
   JournalEntry,
   Photo,
+  Plant,
   Reminder,
   Seed,
 } from "../types";
@@ -37,6 +40,7 @@ function byCreated<T extends { id: string; createdAt: string }>(items: T[]) {
 export function buildGardenBackup(input: {
   garden: BackupGarden;
   beds: BedWithPlants[];
+  plants: Plant[];
   paths: GardenPath[];
   reminders: Reminder[];
   journalEntries: JournalEntry[];
@@ -46,12 +50,15 @@ export function buildGardenBackup(input: {
   exportedAt: string;
 }): GardenBackup {
   const sortedBeds = byCreated(input.beds).map((bed) => ({ ...bed, plants: byCreated(bed.plants) }));
+  const allPlants = byCreated(input.plants);
+  const unbeddedPlants = allPlants.filter((plant) => plant.locationType !== "beet");
   const sortedSeeds = byCreated(input.seeds);
   const seedRefs = new Map(sortedSeeds.map((seed, index) => [seed.id, index]));
-  const plantRefs = new Map<string, { bed: number; plant: number }>();
+  const plantRefs = new Map<string, BackupPlantRef>();
   sortedBeds.forEach((bed, bedIndex) => {
     bed.plants.forEach((plant, plantIndex) => plantRefs.set(plant.id, { bed: bedIndex, plant: plantIndex }));
   });
+  unbeddedPlants.forEach((plant, plantIndex) => plantRefs.set(plant.id, { unbedded: plantIndex }));
   const refFor = (plantId: string | null) => {
     if (plantId === null) {
       return null;
@@ -80,6 +87,23 @@ export function buildGardenBackup(input: {
     return ref;
   };
 
+  const backupPlant = (plant: Plant) => ({
+    name: plant.name,
+    emoji: plant.emoji,
+    planted: plant.planted,
+    harvestStart: plant.harvestStart,
+    harvestEnd: plant.harvestEnd,
+    waterNeeds: plant.waterNeeds,
+    status: plant.status,
+    sunNeed: plant.sunNeed,
+    spacing: plant.spacing,
+    companion: plant.companion,
+    category: plant.category,
+    variety: plant.variety,
+    seed: seedRefFor(plant.seedId),
+    locationType: plant.locationType,
+  });
+
   return gardenBackupSchema.parse({
     format: "gartenapp-backup",
     version: 1,
@@ -106,22 +130,9 @@ export function buildGardenBackup(input: {
       sunExposure: bed.sunExposure,
       soilMoisture: bed.soilMoisture,
       soilType: bed.soilType,
-      plants: bed.plants.map((plant) => ({
-        name: plant.name,
-        emoji: plant.emoji,
-        planted: plant.planted,
-        harvestStart: plant.harvestStart,
-        harvestEnd: plant.harvestEnd,
-        waterNeeds: plant.waterNeeds,
-        status: plant.status,
-        sunNeed: plant.sunNeed,
-        spacing: plant.spacing,
-        companion: plant.companion,
-        category: plant.category,
-        variety: plant.variety,
-        seed: seedRefFor(plant.seedId),
-      })),
+      plants: bed.plants.map(backupPlant),
     })),
+    unbeddedPlants: unbeddedPlants.map(backupPlant),
     paths: byCreated(input.paths).map((path) => ({
       name: path.name,
       surface: path.surface,
@@ -170,8 +181,9 @@ export function buildGardenBackup(input: {
 
 export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gridRows: number, gridColumns = BED_GRID_COLUMNS) {
   const gardenId = garden.id;
-  const [bedRows, pathRows, reminderRows, journalRows, harvestRows, seedRows] = await Promise.all([
+  const [bedRows, plantRows, pathRows, reminderRows, journalRows, harvestRows, seedRows] = await Promise.all([
     db.query.beds.findMany({ where: eq(beds.gardenId, gardenId), with: { plants: true } }),
+    db.select().from(plants).where(eq(plants.gardenId, gardenId)),
     db.select().from(gardenPaths).where(eq(gardenPaths.gardenId, gardenId)),
     db.select().from(reminders).where(eq(reminders.gardenId, gardenId)),
     db.select().from(journalEntries).where(eq(journalEntries.gardenId, gardenId)),
@@ -179,10 +191,13 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
     db.select().from(seeds).where(eq(seeds.gardenId, gardenId)),
   ]);
   const plantKeys = new Map<string, string>();
-  for (const bed of bedRows) {
-    for (const plant of bed.plants) {
-      plantKeys.set(plant.id, createPlantKey(bed.name, plant.name, plant.planted, plant.category, plant.variety));
+  const bedNames = new Map(bedRows.map((bed) => [bed.id, bed.name]));
+  for (const plant of plantRows) {
+    const location = plant.bedId ? bedNames.get(plant.bedId) : plant.locationType;
+    if (!location) {
+      throw new Error("Eine vorhandene Pflanzenreferenz ist inkonsistent.");
     }
+    plantKeys.set(plant.id, createPlantKey(location, plant.name, plant.planted, plant.category, plant.variety));
   }
   const plantKeyFor = (plantId: string | null) => {
     if (plantId === null) {
@@ -224,6 +239,14 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
       name: bed.name,
       plants: bed.plants.map((plant) => ({ id: plant.id, name: plant.name, planted: plant.planted, category: plant.category, variety: plant.variety })),
     })),
+    unbeddedPlants: plantRows.filter((plant) => plant.locationType !== "beet").map((plant) => ({
+      id: plant.id,
+      name: plant.name,
+      planted: plant.planted,
+      category: plant.category,
+      variety: plant.variety,
+      locationType: plant.locationType,
+    })),
     paths: pathRows.map((path) => ({ id: path.id, name: path.name })),
     reminders: reminderRows.map((reminder) => ({ title: reminder.title, date: reminder.date, type: reminder.type })),
     journalEntries: journalRows.map((entry) => ({
@@ -246,5 +269,5 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
     ], gridRows, gridColumns).map((entry) => entry.layout),
   };
 
-  return { existing, bedRows, pathRows, reminderRows, journalRows, harvestRows, seedRows };
+  return { existing, bedRows, plantRows, pathRows, reminderRows, journalRows, harvestRows, seedRows };
 }

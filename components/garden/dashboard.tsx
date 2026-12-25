@@ -14,6 +14,7 @@ import { Panel } from "@/components/ui/panel";
 import { apiRequest } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
 import { getDueReminders, getLatestPhotoByPlant } from "@/lib/garden-view";
+import { getPlantLocationLabel } from "@/lib/plant-locations";
 import { totalHarvestQuantity } from "@/lib/harvest-stats";
 import { getSeasonInfo } from "@/lib/season";
 import { useResource } from "@/lib/use-resource";
@@ -248,7 +249,7 @@ export function Dashboard() {
               <Link key={plant.id} href={`/beete?ansicht=pflanzen&pflanze=${encodeURIComponent(plant.id)}`} className="group min-w-0 border-b border-line pb-4">
                 <PlantPhoto plant={plant} photo={latestPhotos.get(plant.id)} className="aspect-[16/9] rounded-[10px]" imageClassName="transition-transform group-hover:scale-[1.02]" />
                 <h3 className="mt-3 break-words font-serif text-[22px] font-semibold leading-7 text-forest">{plant.name}</h3>
-                <p className="mt-1 text-sm text-muted">{plant.bed.name}</p>
+                <p className="mt-1 text-sm text-muted">{getPlantLocationLabel(plant)}</p>
                 <p className="mt-1 text-sm text-muted">{plant.sunNeed ? `Sonne: ${plant.sunNeed}` : `Wasser: ${plant.waterNeeds}`}</p>
               </Link>
             ))}

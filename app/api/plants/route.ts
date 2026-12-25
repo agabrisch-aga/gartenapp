@@ -4,7 +4,12 @@ import { plants } from "@/db/schema";
 import { getDb } from "@/lib/db";
 import { assertGardenBed, assertGardenSeed, requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
-import { idRequestSchema, plantInputSchema, plantUpdateSchema } from "@/lib/validations";
+import {
+  idRequestSchema,
+  plantInputSchema,
+  plantLocationSchema,
+  plantUpdateSchema,
+} from "@/lib/validations";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +31,9 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const data = plantInputSchema.parse(await request.json());
-    await assertGardenBed(auth.garden.id, data.bedId);
+    if (data.locationType === "beet" && data.bedId) {
+      await assertGardenBed(auth.garden.id, data.bedId);
+    }
     await assertGardenSeed(auth.garden.id, data.seedId ?? null);
     const [plant] = await getDb().insert(plants).values({ ...data, gardenId: auth.garden.id }).returning();
     return NextResponse.json(plant, { status: 201 });
@@ -39,21 +46,30 @@ export async function PUT(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const { id, ...data } = plantUpdateSchema.parse(await request.json());
-    if (data.bedId) {
-      await assertGardenBed(auth.garden.id, data.bedId);
+    const db = getDb();
+    const [existing] = await db
+      .select()
+      .from(plants)
+      .where(and(eq(plants.id, id), eq(plants.gardenId, auth.garden.id)))
+      .limit(1);
+    if (!existing) {
+      return NextResponse.json({ error: "Pflanze nicht gefunden." }, { status: 404 });
     }
-    if (data.seedId) {
+
+    const merged = { ...existing, ...data };
+    plantLocationSchema.parse(merged);
+    if (merged.locationType === "beet" && merged.bedId) {
+      await assertGardenBed(auth.garden.id, merged.bedId);
+    }
+    if (data.seedId !== undefined) {
       await assertGardenSeed(auth.garden.id, data.seedId);
     }
-    const [plant] = await getDb()
+    const [plant] = await db
       .update(plants)
       .set({ ...data, updatedAt: new Date().toISOString() })
       .where(and(eq(plants.id, id), eq(plants.gardenId, auth.garden.id)))
       .returning();
 
-    if (!plant) {
-      return NextResponse.json({ error: "Pflanze nicht gefunden." }, { status: 404 });
-    }
     return NextResponse.json(plant);
   } catch (error) {
     return errorResponse(error);

@@ -68,6 +68,7 @@ function proposalBeds(plan: PhotoPlan): BedWithPlants[] {
       name: plant.name,
       emoji: plant.emoji,
       bedId: element.id,
+      locationType: "beet",
       planted: "2026-01-01",
       harvestStart: null,
       harvestEnd: null,

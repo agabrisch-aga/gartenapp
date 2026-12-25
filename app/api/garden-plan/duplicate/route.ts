@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
         const [copied] = await tx.insert(plants).values({
           gardenId: auth.garden.id,
           bedId: created.id,
+          locationType: "beet",
           name: plant.name,
           emoji: plant.emoji,
           planted: plant.planted,

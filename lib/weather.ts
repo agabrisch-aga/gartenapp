@@ -1,4 +1,5 @@
 import { findPlantLibraryEntry } from "./plant-library";
+import { getPlantLocationLabel } from "./plant-locations";
 
 export type CurrentWeather = {
   temperature: number;
@@ -44,7 +45,8 @@ export type WateringPlant = {
     id: string;
     name: string;
     soilMoisture: string | null;
-  };
+  } | null;
+  locationType?: string | null;
 };
 
 export type BedWateringRecommendation = WateringRecommendation & {
@@ -57,7 +59,8 @@ export type BedWateringRecommendation = WateringRecommendation & {
 export type WeatherPlant = {
   id: string;
   name: string;
-  bed: { name: string };
+  bed: { name: string } | null;
+  locationType?: string | null;
 };
 
 const waterNeedRank: Record<string, number> = { niedrig: 0, mittel: 1, hoch: 2 };
@@ -150,9 +153,12 @@ export function getBedWateringRecommendations(
   plants: WateringPlant[],
   daily: DailyForecast[],
 ): BedWateringRecommendation[] {
-  const groups = new Map<string, { bed: WateringPlant["bed"]; plants: WateringPlant[] }>();
+  const groups = new Map<string, { bed: NonNullable<WateringPlant["bed"]>; plants: WateringPlant[] }>();
 
   for (const plant of plants) {
+    if (!plant.bed) {
+      continue;
+    }
     const group = groups.get(plant.bed.id) ?? { bed: plant.bed, plants: [] };
     group.plants.push(plant);
     groups.set(plant.bed.id, group);
@@ -221,5 +227,5 @@ export function getFrostWarningPlantLabels(warning: WeatherWarning, plants: Weat
 
   return [...new Set(plants
     .filter((plant) => findPlantLibraryEntry(plant.name)?.frostSensitive)
-    .map((plant) => `${plant.name} (${plant.bed.name})`))];
+    .map((plant) => `${plant.name} (${getPlantLocationLabel(plant)})`))];
 }

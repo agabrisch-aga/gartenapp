@@ -20,6 +20,7 @@ import {
 } from "./validations";
 import { GRID_CELL_SIZE_CM } from "./garden-grid";
 import { convertLegacyGardenLayouts } from "./grid-conversion";
+import { PLANT_LOCATION_TYPES } from "./plant-locations";
 
 const backupDateSchema = z
   .string()
@@ -36,6 +37,7 @@ const backupGardenSchema = z.intersection(
 
 const backupPlantSchema = gardenPlanPlantSchema.extend({
   seed: z.number().int().nonnegative().optional().nullable(),
+  locationType: z.enum(PLANT_LOCATION_TYPES).default("beet"),
 });
 
 const backupBedSchema = z.intersection(
@@ -47,10 +49,15 @@ const backupReminderSchema = gardenPlanReminderSchema.extend({
   done: z.boolean().default(false),
 });
 
-const plantRefSchema = z.object({
-  bed: z.number().int().nonnegative(),
-  plant: z.number().int().nonnegative(),
-});
+const plantRefSchema = z.union([
+  z.object({
+    bed: z.number().int().nonnegative(),
+    plant: z.number().int().nonnegative(),
+  }),
+  z.object({
+    unbedded: z.number().int().nonnegative(),
+  }),
+]);
 
 const backupJournalSchema = z.object({
   plant: plantRefSchema.nullable(),
@@ -81,6 +88,7 @@ export const gardenBackupSchema = z.object({
   exportedAt: z.string().datetime(),
   garden: backupGardenSchema,
   beds: z.array(backupBedSchema).max(100),
+  unbeddedPlants: z.array(backupPlantSchema).max(500).default([]),
   paths: z.array(pathInputSchema).max(100),
   reminders: z.array(backupReminderSchema).max(1000),
   journalEntries: z.array(backupJournalSchema).max(5000),
@@ -108,7 +116,10 @@ export const gardenBackupSchema = z.object({
     if (ref === null) {
       return;
     }
-    if (!backup.beds[ref.bed]?.plants[ref.plant]) {
+    const valid = "unbedded" in ref
+      ? Boolean(backup.unbeddedPlants[ref.unbedded])
+      : Boolean(backup.beds[ref.bed]?.plants[ref.plant]);
+    if (!valid) {
       context.addIssue({
         code: "custom",
         message: "Die Pflanzenreferenz ist ungültig.",
@@ -130,6 +141,13 @@ export const gardenBackupSchema = z.object({
   backup.photos.forEach((entry, index) => checkRef(entry.plant, ["photos", index, "plant"]));
   backup.beds.forEach((bed, bedIndex) => {
     bed.plants.forEach((plant, plantIndex) => {
+      if (plant.locationType !== "beet") {
+        context.addIssue({
+          code: "custom",
+          message: "Nur Beet-Pflanzen können in einer Beetliste gespeichert werden.",
+          path: ["beds", bedIndex, "plants", plantIndex, "locationType"],
+        });
+      }
       if (plant.seed !== null && plant.seed !== undefined && !backup.seeds[plant.seed]) {
         context.addIssue({
           code: "custom",
@@ -138,6 +156,22 @@ export const gardenBackupSchema = z.object({
         });
       }
     });
+  });
+  backup.unbeddedPlants.forEach((plant, plantIndex) => {
+    if (plant.locationType === "beet") {
+      context.addIssue({
+        code: "custom",
+        message: "Beet-Pflanzen müssen einer Beetliste zugeordnet werden.",
+        path: ["unbeddedPlants", plantIndex, "locationType"],
+      });
+    }
+    if (plant.seed !== null && plant.seed !== undefined && !backup.seeds[plant.seed]) {
+      context.addIssue({
+        code: "custom",
+        message: "Die Saatgut-Referenz ist ungültig.",
+        path: ["unbeddedPlants", plantIndex, "seed"],
+      });
+    }
   });
 });
 
@@ -190,6 +224,14 @@ export type ExistingBackupData = {
     name: string;
     plants: Array<{ id: string; name: string; planted: string; category?: string | null; variety?: string | null }>;
   }>;
+  unbeddedPlants: Array<{
+    id: string;
+    name: string;
+    planted: string;
+    category?: string | null;
+    variety?: string | null;
+    locationType: string;
+  }>;
   paths: Array<{ id: string; name: string }>;
   reminders: Array<{ title: string; date: string; type: string }>;
   journalEntries: Array<{ date: string; title: string; content: string; plantKey: string | null; seedKey?: string | null }>;
@@ -235,12 +277,23 @@ export function getBackupPlantKey(backup: GardenBackup, ref: BackupPlantRef | nu
   if (ref === null) {
     return null;
   }
+  if ("unbedded" in ref) {
+    const plant = backup.unbeddedPlants[ref.unbedded];
+    if (!plant) {
+      throw new Error("Ungültige Pflanzenreferenz im Backup.");
+    }
+    return createPlantKey(plant.locationType, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
+  }
   const bed = backup.beds[ref.bed];
   const plant = bed?.plants[ref.plant];
   if (!bed || !plant) {
     throw new Error("Ungültige Pflanzenreferenz im Backup.");
   }
   return createPlantKey(bed.name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
+}
+
+export function getBackupPlantRefKey(ref: BackupPlantRef) {
+  return "unbedded" in ref ? `unbedded:${ref.unbedded}` : `${ref.bed}:${ref.plant}`;
 }
 
 export function getBackupSeedKey(backup: GardenBackup, ref: number | null | undefined) {
@@ -337,6 +390,28 @@ export function createBackupPreview(
           filePlants.add(key);
         }
       }
+    }
+  }
+
+  const existingUnbeddedKeys = new Set(existing.unbeddedPlants.map((plant) =>
+    createPlantKey(plant.locationType, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null),
+  ));
+  const unbeddedOccurrences = new Map<string, number>();
+  for (const plant of existing.unbeddedPlants) {
+    const key = createPlantKey(plant.locationType, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
+    unbeddedOccurrences.set(key, (unbeddedOccurrences.get(key) ?? 0) + 1);
+  }
+  const fileUnbeddedKeys = new Set<string>();
+  for (const plant of backup.unbeddedPlants) {
+    const key = createPlantKey(plant.locationType, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
+    if ((unbeddedOccurrences.get(key) ?? 0) > 1) {
+      ambiguousNames.add(`${plant.locationType} / ${plant.name} (${plant.planted})`);
+    }
+    if (existingUnbeddedKeys.has(key) || fileUnbeddedKeys.has(key)) {
+      duplicates.plants += 1;
+    } else {
+      insert.plants += 1;
+      fileUnbeddedKeys.add(key);
     }
   }
 
