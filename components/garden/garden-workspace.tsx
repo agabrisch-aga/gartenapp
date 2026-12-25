@@ -35,6 +35,7 @@ import {
   type GardenFormSaveResult,
 } from "@/lib/garden-plan-history";
 import { getPlantEmoji } from "@/lib/plant-emoji";
+import { getPlantLocationLabel, PLANT_LOCATION_LABELS, PLANT_LOCATION_TYPES } from "@/lib/plant-locations";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants, GardenPath, PhotoWithPlant, PlantWithBed } from "@/types";
@@ -320,7 +321,7 @@ export function GardenWorkspace() {
       return;
     }
     setLayoutSuggestion(null);
-    setLocalForm({ type: "plant", id: plant?.id, bedId: bedId ?? plant?.bedId });
+    setLocalForm({ type: "plant", id: plant?.id, bedId: bedId ?? plant?.bedId ?? undefined });
   }
 
   function handleGardenSettingsSaved() {
@@ -351,7 +352,7 @@ export function GardenWorkspace() {
           <h1 className="mt-2 break-words font-serif text-4xl font-semibold leading-10 text-forest sm:text-5xl sm:leading-[56px]">Beete & Pflanzen</h1>
           <p className="mt-2 max-w-2xl text-muted">Dein Gartenplan und alle Pflanzen an einem Ort.</p>
         </div>
-        <Button onClick={() => openPlant()} disabled={bedList.length === 0}>
+        <Button onClick={() => openPlant()}>
           <Plus className="h-4 w-4" aria-hidden="true" /> Pflanze hinzufügen
         </Button>
       </header>
@@ -589,16 +590,19 @@ export function GardenWorkspace() {
             <Field label="Pflanzen durchsuchen">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
-                <Input type="search" value={query} onChange={(event) => updateQuery({ suche: event.target.value || null }, true)} placeholder="Name, Beet oder Begleitpflanze" className="pl-9" />
+                <Input type="search" value={query} onChange={(event) => updateQuery({ suche: event.target.value || null }, true)} placeholder="Name, Standort oder Begleitpflanze" className="pl-9" />
               </div>
             </Field>
-            <Field label="Beetfilter">
+            <Field label="Standortfilter">
               <Select value={bedFilter} onChange={(event) => updateQuery({ beetfilter: event.target.value || null }, true)}>
-                <option value="">Alle Beete</option>
+                <option value="">Alle Standorte</option>
                 {bedList.map((bed) => <option key={bed.id} value={bed.id}>{bed.name}</option>)}
+                {PLANT_LOCATION_TYPES.filter((locationType) => locationType !== "beet").map((locationType) => (
+                  <option key={locationType} value={locationType}>{PLANT_LOCATION_LABELS[locationType]}</option>
+                ))}
               </Select>
             </Field>
-            <Button onClick={() => openPlant()} disabled={bedList.length === 0}><Plus className="h-4 w-4" aria-hidden="true" /> Pflanze</Button>
+            <Button onClick={() => openPlant()}><Plus className="h-4 w-4" aria-hidden="true" /> Pflanze</Button>
           </div>
 
           {selectedPlant && (
@@ -607,7 +611,7 @@ export function GardenWorkspace() {
               <div className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs text-muted">{selectedPlant.bed.name}</p>
+                    <p className="text-xs text-muted">{getPlantLocationLabel(selectedPlant)}</p>
                     <h2 className="mt-1 break-words font-serif text-3xl font-semibold text-forest">{selectedPlant.name}</h2>
                   </div>
                   <button type="button" onClick={() => updateQuery({ pflanze: null }, true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-muted hover:text-forest" aria-label="Pflanzendetails schließen"><X className="h-4 w-4" aria-hidden="true" /></button>
@@ -636,13 +640,13 @@ export function GardenWorkspace() {
           {plantList.length === 0 ? (
             <Panel className="py-10 text-center">
               <h2 className="font-serif text-2xl font-semibold text-forest">Noch keine Pflanzen</h2>
-              <p className="mt-2 text-muted">Füge deinem ersten Beet eine Pflanze hinzu.</p>
-              <Button className="mt-5" onClick={() => openPlant()} disabled={bedList.length === 0}>Erste Pflanze anlegen</Button>
+              <p className="mt-2 text-muted">Lege deine erste Pflanze an – im Beet, Frühbeet, Topf oder in Anzucht.</p>
+              <Button className="mt-5" onClick={() => openPlant()}>Erste Pflanze anlegen</Button>
             </Panel>
           ) : filteredPlants.length === 0 ? (
             <Panel className="py-10 text-center">
               <h2 className="font-serif text-2xl font-semibold text-forest">Keine Pflanzen gefunden</h2>
-              <p className="mt-2 text-muted">Passe Suche oder Beetfilter an.</p>
+              <p className="mt-2 text-muted">Passe Suche oder Standortfilter an.</p>
               <Button className="mt-5" variant="secondary" onClick={() => updateQuery({ suche: null, beetfilter: null }, true)}>Filter zurücksetzen</Button>
             </Panel>
           ) : (
@@ -653,7 +657,7 @@ export function GardenWorkspace() {
                     <PlantPhoto plant={plant} photo={latestPhotos.get(plant.id)} className="aspect-[4/3]" imageClassName="transition-transform group-hover:scale-[1.02]" />
                     <div className="px-4 pt-4">
                       <h2 className="break-words font-serif text-[22px] font-semibold leading-7 text-forest">{plant.name}</h2>
-                      <p className="mt-1 text-sm text-muted">{plant.bed.name}</p>
+                      <p className="mt-1 text-sm text-muted">{getPlantLocationLabel(plant)}</p>
                       {(plant.category || plant.variety) && <p className="mt-1 text-sm text-muted">{[plant.category, plant.variety ? `Sorte: ${plant.variety}` : null].filter(Boolean).join(" · ")}</p>}
                       <p className="mt-2 text-sm text-muted">{plant.sunNeed ? `Sonne: ${plant.sunNeed}` : `Wasser: ${plant.waterNeeds}`}</p>
                     </div>

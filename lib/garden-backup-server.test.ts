@@ -20,6 +20,7 @@ const plant = {
   name: "Tomate",
   emoji: "🍅",
   bedId: "bed-1",
+  locationType: "beet",
   planted: "2026-04-01",
   harvestStart: null,
   harvestEnd: null,
@@ -66,6 +67,7 @@ describe("buildGardenBackup", () => {
     const input = {
       garden,
       beds: [bed],
+      plants: [plant],
       paths: [path],
       reminders: [reminder],
       journalEntries: [journal, seedJournal],
@@ -90,5 +92,52 @@ describe("buildGardenBackup", () => {
     expect(backup.photos[0]).not.toHaveProperty("url");
     expect(JSON.stringify(backup)).not.toContain("data:image");
     expect(JSON.stringify(backup)).not.toContain("geheim");
+  });
+
+  it("exportiert Pflanzen ohne Beet und ihre Referenzen", () => {
+    const potPlant = {
+      ...plant,
+      id: "plant-pot",
+      name: "Basilikum",
+      bedId: null,
+      locationType: "topf",
+      seedId: null,
+    } as BedWithPlants["plants"][number];
+    const journal = {
+      id: "journal-pot",
+      gardenId: "garden-1",
+      plantId: potPlant.id,
+      seedId: null,
+      date: "2026-06-02",
+      title: "Topf kontrolliert",
+      content: "Wurzeln gesund",
+      mood: null,
+      createdAt: timestamp,
+    } as JournalEntry;
+    const harvest = {
+      id: "harvest-pot",
+      gardenId: "garden-1",
+      plantId: potPlant.id,
+      date: "2026-07-01",
+      quantity: 1,
+      notes: null,
+      createdAt: timestamp,
+    } as HarvestEntry;
+    const backup = buildGardenBackup({
+      garden,
+      beds: [],
+      plants: [potPlant],
+      paths: [],
+      reminders: [],
+      journalEntries: [journal],
+      harvestEntries: [harvest],
+      seeds: [],
+      photos: [],
+      exportedAt: "2026-12-24T12:00:00.000Z",
+    });
+
+    expect(backup.unbeddedPlants[0]).toMatchObject({ name: "Basilikum", locationType: "topf" });
+    expect(backup.journalEntries[0].plant).toEqual({ unbedded: 0 });
+    expect(backup.harvestEntries[0].plant).toEqual({ unbedded: 0 });
   });
 });

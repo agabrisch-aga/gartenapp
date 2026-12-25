@@ -6,6 +6,7 @@ import {
   harvestEntries,
   journalEntries,
   photos,
+  plants,
   reminders,
   seeds,
 } from "@/db/schema";
@@ -21,8 +22,9 @@ export async function GET() {
     const auth = await requireGarden();
     const db = getDb();
     const gardenId = auth.garden.id;
-    const [bedRows, pathRows, reminderRows, journalRows, harvestRows, seedRows, photoRows] = await Promise.all([
+    const [bedRows, plantRows, pathRows, reminderRows, journalRows, harvestRows, seedRows, photoRows] = await Promise.all([
       db.query.beds.findMany({ where: eq(beds.gardenId, gardenId), with: { plants: true } }),
+      db.select().from(plants).where(eq(plants.gardenId, gardenId)),
       db.select().from(gardenPaths).where(eq(gardenPaths.gardenId, gardenId)),
       db.select().from(reminders).where(eq(reminders.gardenId, gardenId)),
       db.select().from(journalEntries).where(eq(journalEntries.gardenId, gardenId)),
@@ -34,6 +36,7 @@ export async function GET() {
     const backup = buildGardenBackup({
       garden: auth.garden,
       beds: bedRows,
+      plants: plantRows,
       paths: pathRows,
       reminders: reminderRows,
       journalEntries: journalRows,

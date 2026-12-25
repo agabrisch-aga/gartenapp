@@ -18,6 +18,7 @@ type Row = { id: string; [key: string]: unknown };
 type BedRow = Row & { plants: Row[] };
 type State = {
   beds: BedRow[];
+  plants: Row[];
   paths: Row[];
   reminders: Row[];
   journalEntries: Row[];
@@ -27,7 +28,7 @@ type State = {
 };
 
 function emptyState(): State {
-  return { beds: [], paths: [], reminders: [], journalEntries: [], harvestEntries: [], seeds: [], gardenUpdates: [] };
+  return { beds: [], plants: [], paths: [], reminders: [], journalEntries: [], harvestEntries: [], seeds: [], gardenUpdates: [] };
 }
 
 function createFakeDb(initial: Partial<State> = {}) {
@@ -45,6 +46,7 @@ function createFakeDb(initial: Partial<State> = {}) {
   };
   const rowsFor = (table: unknown): Row[] => {
     if (table === beds) return state.beds;
+    if (table === plants) return state.plants;
     if (table === gardenPaths) return state.paths;
     if (table === reminders) return state.reminders;
     if (table === journalEntries) return state.journalEntries;
@@ -64,9 +66,12 @@ function createFakeDb(initial: Partial<State> = {}) {
         if (table === beds) {
           state.beds.push({ ...row, plants: [] });
         } else if (table === plants) {
-          const bed = state.beds.find((item) => item.id === values.bedId);
-          if (!bed) throw new Error("Beet für Pflanze fehlt");
-          bed.plants.push(row);
+          state.plants.push(row);
+          if (values.bedId) {
+            const bed = state.beds.find((item) => item.id === values.bedId);
+            if (!bed) throw new Error("Beet für Pflanze fehlt");
+            bed.plants.push(row);
+          }
         } else {
           rowsFor(table).push(row);
         }
@@ -175,6 +180,45 @@ describe("restoreBackup", () => {
     expect(second.inserted.journalEntries).toBe(0);
     expect(second.skippedDuplicates.journalEntries).toBe(1);
     expect(state.journalEntries).toHaveLength(1);
+  });
+
+  it("stellt Pflanzen ohne Beet und ihre Referenzen idempotent wieder her", async () => {
+    const { db, state } = createFakeDb();
+    const backup = validBackup();
+    backup.unbeddedPlants.push({
+      name: "Basilikum",
+      emoji: "🌿",
+      planted: "2026-04-01",
+      waterNeeds: "mittel",
+      status: "gepflanzt",
+      locationType: "topf",
+    });
+    backup.journalEntries.push({
+      plant: { unbedded: 0 },
+      date: "2026-06-03",
+      title: "Topf kontrolliert",
+      content: "Neues Blatt",
+      mood: null,
+    });
+    backup.harvestEntries.push({
+      plant: { unbedded: 0 },
+      date: "2026-07-02",
+      quantity: 1,
+      notes: null,
+    });
+
+    const first = await restoreBackup(db, auth, backup, false);
+    const potPlant = state.plants.find((plant) => plant.locationType === "topf");
+    expect(first.inserted.plants).toBe(2);
+    expect(potPlant).toMatchObject({ name: "Basilikum", bedId: null, locationType: "topf" });
+    expect(state.journalEntries.some((entry) => entry.plantId === potPlant?.id)).toBe(true);
+    expect(state.harvestEntries.some((entry) => entry.plantId === potPlant?.id)).toBe(true);
+
+    const second = await restoreBackup(db, auth, backup, false);
+    expect(second.inserted.plants).toBe(0);
+    expect(second.inserted.journalEntries).toBe(0);
+    expect(second.inserted.harvestEntries).toBe(0);
+    expect(state.plants.filter((plant) => plant.locationType === "topf")).toHaveLength(1);
   });
 
   it("übernimmt Einstellungen nur auf ausdrücklichen Wunsch", async () => {

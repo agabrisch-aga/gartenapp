@@ -82,6 +82,7 @@ function emptyExisting(): ExistingBackupData {
       locationLon: null,
     },
     beds: [],
+    unbeddedPlants: [],
     paths: [],
     reminders: [],
     journalEntries: [],
@@ -107,6 +108,14 @@ function identicalExisting(backup: GardenBackup): ExistingBackupData {
       id: `bed-${bedIndex}`,
       name: bed.name,
       plants: bed.plants.map((plant, plantIndex) => ({ id: `plant-${bedIndex}-${plantIndex}`, name: plant.name, planted: plant.planted, category: plant.category, variety: plant.variety })),
+    })),
+    unbeddedPlants: backup.unbeddedPlants.map((plant, plantIndex) => ({
+      id: `unbedded-${plantIndex}`,
+      name: plant.name,
+      planted: plant.planted,
+      category: plant.category,
+      variety: plant.variety,
+      locationType: plant.locationType,
     })),
     paths: backup.paths.map((path, index) => ({ id: `path-${index}`, name: path.name })),
     reminders: backup.reminders.map((item) => ({ title: item.title, date: item.date, type: item.type })),
@@ -273,5 +282,34 @@ describe("backup preview", () => {
     const preview = createBackupPreview(different, existing, 48, 24);
     expect(preview.insert.journalEntries).toBe(1);
     expect(preview.duplicates.journalEntries).toBe(0);
+  });
+
+  it("berücksichtigt Pflanzen ohne Beet und ihre Tagebuch-Referenzen", () => {
+    const backup = validBackup();
+    backup.unbeddedPlants.push({
+      name: "Basilikum",
+      emoji: "🌿",
+      planted: "2026-04-01",
+      waterNeeds: "mittel",
+      status: "gepflanzt",
+      locationType: "topf",
+    });
+    backup.journalEntries.push({
+      plant: { unbedded: 0 },
+      date: "2026-06-03",
+      title: "Topf kontrolliert",
+      content: "Neues Blatt",
+      mood: null,
+    });
+
+    const inserted = createBackupPreview(backup, emptyExisting(), 48, 24);
+    expect(inserted.insert.plants).toBe(2);
+    expect(inserted.insert.journalEntries).toBe(2);
+    expect(getBackupPlantKey(backup, { unbedded: 0 })).toContain("topf");
+
+    const duplicated = createBackupPreview(backup, identicalExisting(backup), 48, 24);
+    expect(duplicated.insert.plants).toBe(0);
+    expect(duplicated.duplicates.plants).toBe(2);
+    expect(duplicated.duplicates.journalEntries).toBe(2);
   });
 });

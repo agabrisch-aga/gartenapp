@@ -20,6 +20,7 @@ import {
   createReminderKey,
   createSeedKey,
   getBackupPlantKey,
+  getBackupPlantRefKey,
   getBackupSeedKey,
   normalizeGardenBackup,
   type BackupCounts,
@@ -98,6 +99,13 @@ export async function restoreBackup(
       plantIdsByKey.set(key, plant.id);
     }
     plantKeysByBed.set(bed.id, keys);
+  }
+
+  const unbeddedPlantKeys = new Set<string>();
+  for (const plant of snapshot.existing.unbeddedPlants) {
+    const key = createPlantKey(plant.locationType, plant.name, plant.planted, plant.category, plant.variety);
+    unbeddedPlantKeys.add(key);
+    plantIdsByKey.set(key, plant.id);
   }
 
   for (const [index, bed] of backup.beds.entries()) {
@@ -188,6 +196,7 @@ export async function restoreBackup(
       const [created] = await db.insert(plants).values({
         gardenId,
         bedId,
+        locationType: plant.locationType,
         name: plant.name,
         emoji: plant.emoji,
         planted: plant.planted,
@@ -212,6 +221,48 @@ export async function restoreBackup(
     }
   }
 
+  for (const [plantIndex, plant] of backup.unbeddedPlants.entries()) {
+    const key = createPlantKey(plant.locationType, plant.name, plant.planted, plant.category, plant.variety);
+    const refKey = getBackupPlantRefKey({ unbedded: plantIndex });
+    if (unbeddedPlantKeys.has(key)) {
+      skipped.plants += 1;
+      const existingPlantId = plantIdsByKey.get(key);
+      if (existingPlantId) {
+        plantIds.set(refKey, existingPlantId);
+      }
+      continue;
+    }
+    const seedId = plant.seed === null || plant.seed === undefined ? null : seedIds.get(plant.seed);
+    if (plant.seed !== null && plant.seed !== undefined && !seedId) {
+      throw new Error("Eine Saatgut-Referenz konnte nicht aufgelöst werden.");
+    }
+    const [created] = await db.insert(plants).values({
+      gardenId,
+      bedId: null,
+      locationType: plant.locationType,
+      name: plant.name,
+      emoji: plant.emoji,
+      planted: plant.planted,
+      harvestStart: plant.harvestStart ?? null,
+      harvestEnd: plant.harvestEnd ?? null,
+      waterNeeds: plant.waterNeeds,
+      status: plant.status,
+      sunNeed: plant.sunNeed ?? null,
+      spacing: plant.spacing ?? null,
+      companion: plant.companion ?? null,
+      category: plant.category ?? null,
+      variety: plant.variety ?? null,
+      seedId,
+    }).returning({ id: plants.id });
+    if (!created) {
+      throw new Error("Pflanze konnte nicht wiederhergestellt werden.");
+    }
+    plantIds.set(refKey, created.id);
+    plantIdsByKey.set(key, created.id);
+    unbeddedPlantKeys.add(key);
+    inserted.plants += 1;
+  }
+
   const reminderKeys = new Set(snapshot.reminderRows.map((item) => createReminderKey(item.title, item.date, item.type)));
   for (const reminder of backup.reminders) {
     const key = createReminderKey(reminder.title, reminder.date, reminder.type);
@@ -233,7 +284,7 @@ export async function restoreBackup(
       skipped.journalEntries += 1;
       continue;
     }
-    const plantId = entry.plant ? plantIds.get(`${entry.plant.bed}:${entry.plant.plant}`) : null;
+    const plantId = entry.plant ? plantIds.get(getBackupPlantRefKey(entry.plant)) : null;
     if (entry.plant && !plantId) {
       throw new Error("Eine Tagebuch-Pflanzenreferenz konnte nicht aufgelöst werden.");
     }
@@ -262,7 +313,7 @@ export async function restoreBackup(
       skipped.harvestEntries += 1;
       continue;
     }
-    const plantId = plantIds.get(`${entry.plant.bed}:${entry.plant.plant}`);
+    const plantId = plantIds.get(getBackupPlantRefKey(entry.plant));
     if (!plantId) {
       throw new Error("Eine Ernte-Pflanzenreferenz konnte nicht aufgelöst werden.");
     }

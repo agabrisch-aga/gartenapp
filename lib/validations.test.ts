@@ -376,6 +376,25 @@ describe("plantInputSchema", () => {
     expect(result.emoji).toBe("🌱");
     expect(result.waterNeeds).toBe("mittel");
     expect(result.status).toBe("gepflanzt");
+    expect(result.locationType).toBe("beet");
+  });
+
+  it("akzeptiert Frühbeet, Topf und Anzucht ohne Beet-ID", () => {
+    for (const locationType of ["fruehbeet", "topf", "anzucht"] as const) {
+      expect(plantInputSchema.parse({
+        name: "Tomate",
+        bedId: null,
+        locationType,
+        planted: "2026-04-01",
+      })).toMatchObject({ bedId: null, locationType });
+      expect(plantInputSchema.safeParse({
+        name: "Tomate",
+        bedId,
+        locationType,
+        planted: "2026-04-01",
+      }).success).toBe(false);
+    }
+    expect(plantInputSchema.safeParse({ name: "Tomate", bedId: null, planted: "2026-04-01" }).success).toBe(false);
   });
 
   it("lehnt Datumsangaben im falschen Format ab", () => {

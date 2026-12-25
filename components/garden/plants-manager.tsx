@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { apiRequest } from "@/lib/client-api";
 import { formatDate, today } from "@/lib/dates";
+import { getPlantLocationLabel, PLANT_LOCATION_LABELS, PLANT_LOCATION_TYPES } from "@/lib/plant-locations";
 import { useResource } from "@/lib/use-resource";
 import { plantInputSchema } from "@/lib/validations";
 import type { Bed, PlantWithBed } from "@/types";
@@ -14,6 +15,7 @@ type PlantForm = {
   name: string;
   emoji: string;
   bedId: string;
+  locationType: string;
   planted: string;
   harvestStart: string;
   harvestEnd: string;
@@ -29,6 +31,7 @@ function createEmptyForm(): PlantForm {
     name: "",
     emoji: "🌱",
     bedId: "",
+    locationType: "beet",
     planted: today(),
     harvestStart: "",
     harvestEnd: "",
@@ -70,10 +73,15 @@ export function PlantsManager() {
     setFormError(null);
   }
 
+  function updateLocationType(locationType: string) {
+    setForm((current) => ({ ...current, locationType, bedId: locationType === "beet" ? current.bedId : "" }));
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = plantInputSchema.safeParse({
       ...form,
+      bedId: form.locationType === "beet" ? form.bedId : null,
       harvestStart: form.harvestStart || null,
       harvestEnd: form.harvestEnd || null,
       sunNeed: form.sunNeed || null,
@@ -109,7 +117,8 @@ export function PlantsManager() {
     setForm({
       name: plant.name,
       emoji: plant.emoji,
-      bedId: plant.bedId,
+      bedId: plant.bedId ?? "",
+      locationType: plant.locationType,
       planted: plant.planted,
       harvestStart: plant.harvestStart ?? "",
       harvestEnd: plant.harvestEnd ?? "",
@@ -145,7 +154,7 @@ export function PlantsManager() {
       <div>
         <h3 className="text-lg font-semibold text-forest">Pflanzen</h3>
         <p className="text-sm text-muted">
-          Ordne Pflanzen einem Beet zu und halte Ernte- und Pflegeangaben fest.
+          Ordne Pflanzen einem Standort zu und halte Ernte- und Pflegeangaben fest.
         </p>
       </div>
 
@@ -168,19 +177,23 @@ export function PlantsManager() {
               maxLength={8}
             />
           </Field>
-          <Field label="Beet">
-            <Select
-              value={form.bedId}
-              onChange={(event) => updateForm("bedId", event.target.value)}
-            >
-              <option value="">Beet auswählen</option>
-              {beds?.map((bed) => (
-                <option key={bed.id} value={bed.id}>
-                  {bed.name}
-                </option>
+          <Field label="Standort">
+            <Select value={form.locationType} onChange={(event) => updateLocationType(event.target.value)}>
+              {PLANT_LOCATION_TYPES.map((locationType) => (
+                <option key={locationType} value={locationType}>{PLANT_LOCATION_LABELS[locationType]}</option>
               ))}
             </Select>
           </Field>
+          {form.locationType === "beet" && (
+            <Field label="Beet">
+              <Select value={form.bedId} onChange={(event) => updateForm("bedId", event.target.value)}>
+                <option value="">Beet auswählen</option>
+                {beds?.map((bed) => (
+                  <option key={bed.id} value={bed.id}>{bed.name}</option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Field label="Pflanzdatum">
             <Input
               type="date"
@@ -245,7 +258,7 @@ export function PlantsManager() {
           </Field>
         </div>
         <div className="mt-4 flex gap-2 max-sm:flex-col max-sm:[&>*]:w-full">
-          <Button type="submit" disabled={saving || !beds || beds.length === 0}>
+          <Button type="submit" disabled={saving}>
             {saving ? "Speichern …" : editingId ? "Aktualisieren" : "Pflanze hinzufügen"}
           </Button>
           {editingId && (
@@ -255,9 +268,9 @@ export function PlantsManager() {
           )}
         </div>
         {formError && <p className="mt-3 text-sm text-terracotta">{formError}</p>}
-        {!loading && beds?.length === 0 && (
-          <p className="mt-3 text-sm text-terracotta">
-            Lege zuerst ein Beet an, bevor du Pflanzen hinzufügst.
+        {!loading && beds?.length === 0 && form.locationType === "beet" && (
+          <p className="mt-3 text-sm text-muted">
+            Lege für den Standort Beet zuerst ein Beet an oder wähle Frühbeet, Topf oder Anzucht.
           </p>
         )}
       </form>
@@ -282,7 +295,7 @@ export function PlantsManager() {
                 <div>
                   <h4 className="font-semibold text-forest">{plant.name}</h4>
                   <p className="text-sm text-muted">
-                    {plant.bed.name} · gepflanzt am {formatDate(plant.planted)}
+                    {getPlantLocationLabel(plant)} · gepflanzt am {formatDate(plant.planted)}
                   </p>
                 </div>
               </div>

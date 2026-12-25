@@ -1,4 +1,5 @@
 import type { Bed, PhotoWithPlant, PlantWithBed, Reminder } from "@/types";
+import { getPlantLocationLabel, getPlantLocationTypeLabel, isPlantLocationType } from "./plant-locations";
 
 export function compareBeds(
   a: Pick<Bed, "id" | "name" | "createdAt">,
@@ -35,12 +36,16 @@ export function getLatestPhotoByPlant(photos: PhotoWithPlant[]) {
 export function filterPlants(plants: PlantWithBed[], query: string, bedId: string) {
   const terms = query.trim().toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
   return plants.filter((plant) => {
-    if (bedId && plant.bedId !== bedId) {
+    if (bedId && isPlantLocationType(bedId) && plant.locationType !== bedId) {
+      return false;
+    }
+    if (bedId && !isPlantLocationType(bedId) && plant.bedId !== bedId) {
       return false;
     }
     const haystack = [
       plant.name,
-      plant.bed.name,
+      getPlantLocationLabel(plant),
+      getPlantLocationTypeLabel(plant.locationType),
       plant.companion,
       plant.sunNeed,
       plant.spacing,

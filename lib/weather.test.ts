@@ -79,6 +79,13 @@ describe("getBedWateringRecommendations", () => {
     expect(result[0].plantNames).toEqual(["Salat", "Gurke"]);
     expect(result[1]).toMatchObject({ bedName: "Beet B", level: "normal" });
   });
+
+  it("lässt Pflanzen ohne Beet bei Beet-Empfehlungen aus", () => {
+    const result = getBedWateringRecommendations([
+      { id: "1", name: "Minze", waterNeeds: "hoch", bed: null, locationType: "topf" },
+    ], warmDryDays);
+    expect(result).toEqual([]);
+  });
 });
 
 describe("getWeatherWarnings", () => {
@@ -110,5 +117,14 @@ describe("getWeatherWarnings", () => {
       "Basilikum (Beet B)",
     ]);
     expect(getFrostWarningPlantLabels(heat, plants)).toEqual([]);
+  });
+
+  it("nennt bei Frost auch den Standort ohne Beet", () => {
+    const [frost] = getWeatherWarnings([
+      { date: "2026-05-21", tempMax: 10, tempMin: -2, precipitation: 0, windMax: 10 },
+    ]);
+    expect(getFrostWarningPlantLabels(frost, [
+      { id: "1", name: "Tomate", bed: null, locationType: "fruehbeet" },
+    ])).toEqual(["Tomate (Frühbeet)"]);
   });
 });

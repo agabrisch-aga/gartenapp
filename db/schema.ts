@@ -134,8 +134,8 @@ export const plants = pgTable("plants", {
   name: text("name").notNull(),
   emoji: text("emoji").notNull().default("🌱"),
   bedId: text("bed_id")
-    .notNull()
     .references(() => beds.id, { onDelete: "cascade" }),
+  locationType: text("location_type").notNull().default("beet"),
   planted: date("planted", { mode: "string" }).notNull(),
   harvestStart: date("harvest_start", { mode: "string" }),
   harvestEnd: date("harvest_end", { mode: "string" }),

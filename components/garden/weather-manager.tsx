@@ -149,7 +149,7 @@ function WeatherDashboard({ location }: { location: Location }) {
                   {plantsError} Gieß-Empfehlungen sind vorübergehend nicht verfügbar.
                 </p>
               ) : recommendations.length === 0 ? (
-                <p className="text-sm text-muted">Noch keine Pflanzen angelegt.</p>
+                <p className="text-sm text-muted">Noch keine Pflanzen in Beeten für Gieß-Empfehlungen.</p>
               ) : (
                 <ul className="space-y-3">
                   {recommendations.map((recommendation) => (
