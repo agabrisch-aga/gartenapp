@@ -371,6 +371,7 @@ export const reminderUpdateSchema = reminderSchema.partial().extend({ id: idSche
 
 export const journalInputSchema = z.object({
   plantId: z.string().uuid("Ungültige Pflanzen-ID.").optional().nullable(),
+  seedId: z.string().uuid("Ungültige Saatgut-ID.").optional().nullable(),
   date: dateSchema,
   title: z.string().trim().min(1, "Titel ist erforderlich.").max(100, "Titel ist zu lang."),
   content: z.string().trim().min(1, "Inhalt ist erforderlich."),

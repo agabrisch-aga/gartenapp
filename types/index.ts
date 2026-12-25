@@ -23,7 +23,7 @@ export type Photo = typeof photos.$inferSelect;
 
 export type BedWithPlants = Bed & { plants: Plant[] };
 export type PlantWithBed = Plant & { bed: Bed };
-export type JournalEntryWithPlant = JournalEntry & { plant: Plant | null };
+export type JournalEntryWithPlant = JournalEntry & { plant: Plant | null; seed: Seed | null };
 export type HarvestEntryWithPlant = HarvestEntry & { plant: Plant };
 export type PhotoWithPlant = Photo & { plant: Plant | null };
 

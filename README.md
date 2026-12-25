@@ -11,7 +11,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Wege im gemeinsamen Raster mit festen 25-cm-Feldern, variabler Spalten- und Zeilenzahl sowie gemeinsamer Kollisionsprüfung
 - Regelbasierte Pflanzenempfehlungen für Sonne, Bodenfeuchte, Bodenart und Pflanzabstand
 - Foto-Planassistent mit Mistral, ausdrücklicher Einwilligung, korrigierbarer Vorschau und kontrolliertem Import
-- Pflanz-Tagebuch
+- Pflanz-Tagebuch mit Suche über Beetpflanzen und Saatgut
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
 - Gartenkalender mit Aussaat-, Pflanz- und Ernte-Empfehlungen sowie separaten eigenen Pflanzdaten
 - Ausgewählte Kalender-Erinnerungen mit transaktionaler Duplikatprüfung
@@ -59,6 +59,8 @@ Die Migration `0011_fixed_grid_cell.sql` ergänzt die gespeicherten Spalten- und
 Saatgut und Pflanzen besitzen optionale Felder für **Kategorie** und **Sorte**. Das Kategorie-Dropdown verwendet vorhandene Werte aus Saatgut und Pflanzen; der unterste Eintrag **„＋ Kategorie hinzufügen“** nimmt einen neuen Wert direkt im Formular auf. Doppelte Kategorien werden unabhängig von Groß-/Kleinschreibung zusammengeführt. Eine Kategorie existiert dauerhaft, sobald sie an einem gespeicherten Saatgut oder einer Pflanze verwendet wird.
 
 Im Pflanzenformular lässt sich vorhandenes Saatgut optional verknüpfen. Die Auswahl übernimmt Name, Kategorie und Sorte sowie bei noch unverändertem Symbol ein passendes Emoji. Das Lösen der Verknüpfung löscht bereits eingegebene Werte nicht. Beim Löschen von Saatgut bleiben verknüpfte Pflanzen erhalten und ihre Saatgut-Referenz wird datenbankseitig auf `null` gesetzt. Die Migration `0012_seed_variety_category.sql` ergänzt die nullable Felder und den Fremdschlüssel; sie muss vor dem Deployment dieser Version auf der Zieldatenbank angewendet werden.
+
+Im Pflanz-Tagebuch durchsucht ein gemeinsames Suchfeld Beetpflanzen und Saatgut nach Name, Sorte, Kategorie und Lagerort. Statt einer langen Auswahlliste werden höchstens acht Treffer angezeigt; jeder Treffer ist als **Pflanze** oder **Saatgut** gekennzeichnet. Die Saatgut-Verknüpfung wird zusammen mit dem Tagebucheintrag gespeichert und in Backup und Wiederherstellung berücksichtigt. Die Migration `0013_journal_seed.sql` ergänzt das nullable Feld `seed_id` und setzt die Referenz beim Löschen von Saatgut auf `null`.
 
 ## Standortempfehlungen und Foto-Assistent
 
