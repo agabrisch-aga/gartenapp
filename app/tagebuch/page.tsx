@@ -6,8 +6,8 @@ export default function TagebuchPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Notizen & Beobachtungen"
-        title="Pflanz-Tagebuch"
-        description="Dokumentiere Pflanzaktionen, Beobachtungen und kleine Gartenmomente."
+        title="Tagebuch & Erfahrungen"
+        description="Dokumentiere Gartenmomente oder sammle zeitloses Wissen zu deinen Pflanzen – mit oder ohne Datum."
       />
       <JournalManager />
     </div>

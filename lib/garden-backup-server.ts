@@ -155,6 +155,8 @@ export function buildGardenBackup(input: {
       title: entry.title,
       content: entry.content,
       mood: entry.mood,
+      entryType: entry.entryType,
+      tags: entry.tags,
     })),
     harvestEntries: byCreated(input.harvestEntries).map((entry) => ({
       plant: requiredRef(entry.plantId),
@@ -255,6 +257,8 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
       content: entry.content,
       plantKey: plantKeyFor(entry.plantId),
       seedKey: seedKeyFor(entry.seedId),
+      entryType: entry.entryType,
+      tags: entry.tags,
     })),
     harvestEntries: harvestRows.map((entry) => ({
       date: entry.date,

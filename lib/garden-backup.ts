@@ -16,11 +16,13 @@ import {
   gardenBackupSettingsSchema,
   gardenLocationSchema,
   getGardenLayoutRowsError,
+  journalTagsSchema,
   pathInputSchema,
 } from "./validations";
 import { GRID_CELL_SIZE_CM } from "./garden-grid";
 import { convertLegacyGardenLayouts } from "./grid-conversion";
 import { PLANT_LOCATION_TYPES } from "./plant-locations";
+import { JOURNAL_ENTRY_TYPES, normalizeJournalTags } from "./journal-entries";
 
 const backupDateSchema = z
   .string()
@@ -62,10 +64,12 @@ const plantRefSchema = z.union([
 const backupJournalSchema = z.object({
   plant: plantRefSchema.nullable(),
   seed: z.number().int().nonnegative().optional().nullable(),
-  date: backupDateSchema,
-  title: z.string().trim().min(1).max(200),
+  date: backupDateSchema.optional().nullable(),
+  title: z.string().trim().min(1).max(200).optional().nullable(),
   content: z.string().trim().min(1).max(10000),
   mood: z.string().trim().max(50).nullable(),
+  entryType: z.enum(JOURNAL_ENTRY_TYPES).default("notiz"),
+  tags: journalTagsSchema.default([]),
 });
 
 const backupHarvestSchema = z.object({
@@ -234,7 +238,15 @@ export type ExistingBackupData = {
   }>;
   paths: Array<{ id: string; name: string }>;
   reminders: Array<{ title: string; date: string; type: string }>;
-  journalEntries: Array<{ date: string; title: string; content: string; plantKey: string | null; seedKey?: string | null }>;
+  journalEntries: Array<{
+    date: string | null;
+    title: string | null;
+    content: string;
+    plantKey: string | null;
+    seedKey?: string | null;
+    entryType?: string | null;
+    tags?: string[];
+  }>;
   harvestEntries: Array<{ date: string; quantity: number; notes: string | null; plantKey: string | null }>;
   seeds: Array<{ name: string; expiry: string | null; location: string | null; category?: string | null; variety?: string | null }>;
   layouts: BedLayout[];
@@ -265,8 +277,25 @@ export function createSeedKey(name: string, expiry: string | null, location: str
   return JSON.stringify([normalizeGardenPlanText(name), expiry ?? "", normalizeGardenPlanText(location), normalizeGardenPlanText(category), normalizeGardenPlanText(variety)]);
 }
 
-export function createJournalKey(date: string, title: string, plantKey: string | null, content: string, seedKey: string | null = null) {
-  return JSON.stringify([date, normalizeGardenPlanText(title), plantKey ?? "", normalizeGardenPlanText(content), seedKey ?? ""]);
+export function createJournalKey(
+  date: string | null,
+  title: string | null,
+  plantKey: string | null,
+  content: string,
+  seedKey: string | null = null,
+  entryType = "notiz",
+  tags: readonly string[] = [],
+) {
+  const normalizedTags = normalizeJournalTags(tags).map((tag) => normalizeGardenPlanText(tag)).sort();
+  return JSON.stringify([
+    date ?? "",
+    normalizeGardenPlanText(title),
+    plantKey ?? "",
+    normalizeGardenPlanText(content),
+    seedKey ?? "",
+    entryType,
+    normalizedTags,
+  ]);
 }
 
 export function createHarvestKey(date: string, plantKey: string | null, quantity: number, notes: string | null) {
@@ -452,10 +481,26 @@ export function createBackupPreview(
     }
   }
 
-  const existingJournal = new Set(existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content, item.seedKey ?? null)));
+  const existingJournal = new Set(existing.journalEntries.map((item) => createJournalKey(
+    item.date,
+    item.title,
+    item.plantKey,
+    item.content,
+    item.seedKey ?? null,
+    item.entryType ?? "notiz",
+    item.tags ?? [],
+  )));
   const fileJournal = new Set<string>();
   for (const entry of backup.journalEntries) {
-    const key = createJournalKey(entry.date, entry.title, getBackupPlantKey(backup, entry.plant), entry.content, getBackupSeedKey(backup, entry.seed));
+    const key = createJournalKey(
+      entry.date ?? null,
+      entry.title ?? null,
+      getBackupPlantKey(backup, entry.plant),
+      entry.content,
+      getBackupSeedKey(backup, entry.seed),
+      entry.entryType,
+      entry.tags,
+    );
     if (existingJournal.has(key) || fileJournal.has(key)) {
       duplicates.journalEntries += 1;
     } else {

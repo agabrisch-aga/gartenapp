@@ -182,6 +182,34 @@ describe("restoreBackup", () => {
     expect(state.journalEntries).toHaveLength(1);
   });
 
+  it("stellt undatierte Erfahrungen mit Typ und Tags idempotent wieder her", async () => {
+    const { db, state } = createFakeDb();
+    const backup = validBackup();
+    backup.journalEntries[0] = {
+      plant: null,
+      seed: null,
+      date: null,
+      title: null,
+      content: "Habanero keimt langsam",
+      mood: null,
+      entryType: "erfahrung",
+      tags: ["Keimung", "Schärfe"],
+    };
+
+    await restoreBackup(db, auth, backup, false);
+    expect(state.journalEntries[0]).toMatchObject({
+      date: null,
+      title: null,
+      entryType: "erfahrung",
+      tags: ["Keimung", "Schärfe"],
+    });
+
+    const second = await restoreBackup(db, auth, backup, false);
+    expect(second.inserted.journalEntries).toBe(0);
+    expect(second.skippedDuplicates.journalEntries).toBe(1);
+    expect(state.journalEntries).toHaveLength(1);
+  });
+
   it("stellt Pflanzen ohne Beet und ihre Referenzen idempotent wieder her", async () => {
     const { db, state } = createFakeDb();
     const backup = validBackup();
@@ -199,6 +227,8 @@ describe("restoreBackup", () => {
       title: "Topf kontrolliert",
       content: "Neues Blatt",
       mood: null,
+      entryType: "notiz",
+      tags: [],
     });
     backup.harvestEntries.push({
       plant: { unbedded: 0 },

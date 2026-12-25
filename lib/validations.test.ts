@@ -11,6 +11,7 @@ import {
   googleCalendarDisconnectSchema,
   googleCalendarSelectionSchema,
   journalInputSchema,
+  journalUpdateSchema,
   pathInputSchema,
   plantInputSchema,
   reminderInputSchema,
@@ -481,6 +482,42 @@ describe("journalInputSchema", () => {
 
     expect(result.seedId).toBe(seedId);
     expect(journalInputSchema.safeParse({ ...result, seedId: "keine-uuid" }).success).toBe(false);
+  });
+
+  it("akzeptiert Erfahrungen ohne Datum und Titel und normalisiert Tags", () => {
+    const result = journalInputSchema.parse({
+      date: "",
+      title: "",
+      content: "Habanero keimt langsam",
+      entryType: "erfahrung",
+      tags: [" #Keimung ", "keimung", "Schärfe"],
+    });
+
+    expect(result).toMatchObject({
+      date: null,
+      title: null,
+      entryType: "erfahrung",
+      tags: ["Keimung", "Schärfe"],
+    });
+    expect(journalInputSchema.parse({ content: "Kurze Notiz" })).toMatchObject({ entryType: "notiz", tags: [] });
+  });
+
+  it("begrenzt Tags und lehnt ungültige Eintragstypen ab", () => {
+    expect(journalInputSchema.safeParse({
+      content: "Zu viele Tags",
+      tags: Array.from({ length: 9 }, (_, index) => `tag-${index}`),
+    }).success).toBe(false);
+    expect(journalInputSchema.safeParse({ content: "Unbekannt", entryType: "unknown" }).success).toBe(false);
+  });
+
+  it("lässt partielle Updates ohne Standards und unveränderte Felder zu", () => {
+    expect(journalUpdateSchema.parse({ id })).toEqual({ id });
+    expect(journalUpdateSchema.parse({ id, date: "", title: "", tags: ["#Topf"] })).toEqual({
+      id,
+      date: null,
+      title: null,
+      tags: ["Topf"],
+    });
   });
 });
 

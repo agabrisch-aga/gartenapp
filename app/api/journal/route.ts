@@ -14,7 +14,7 @@ export async function GET() {
     const result = await getDb().query.journalEntries.findMany({
       where: eq(journalEntries.gardenId, auth.garden.id),
       with: { plant: true, seed: true },
-      orderBy: [desc(journalEntries.date), desc(journalEntries.createdAt)],
+      orderBy: [desc(journalEntries.createdAt)],
     });
     return NextResponse.json(result);
   } catch (error) {

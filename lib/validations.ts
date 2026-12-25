@@ -15,6 +15,7 @@ import {
 } from "./bed-layout";
 import { GRID_CELL_SIZE_CM, getGardenGrid } from "./garden-grid";
 import { PLANT_LOCATION_TYPES } from "./plant-locations";
+import { JOURNAL_ENTRY_TYPES, normalizeJournalTags } from "./journal-entries";
 
 export const idSchema = z.string().uuid("Ungültige ID.");
 export const idRequestSchema = z.object({ id: idSchema });
@@ -406,16 +407,35 @@ export const googleCalendarDisconnectSchema = z.object({
   deleteEvents: z.boolean().default(false),
 });
 
-export const journalInputSchema = z.object({
+const journalDateSchema = z.preprocess(
+  (value) => value === "" ? null : value,
+  dateSchema.optional().nullable(),
+);
+const journalTitleSchema = z.preprocess(
+  (value) => value === "" ? null : value,
+  z.string().trim().min(1, "Titel darf nicht leer sein.").max(100, "Titel ist zu lang.").optional().nullable(),
+);
+export const journalTagsSchema = z.array(z.string())
+  .transform(normalizeJournalTags)
+  .pipe(z.array(z.string().trim().min(1, "Tag darf nicht leer sein.").max(30, "Ein Tag ist zu lang.")).max(8, "Höchstens 8 Tags sind erlaubt."));
+
+const journalShape = {
   plantId: z.string().uuid("Ungültige Pflanzen-ID.").optional().nullable(),
   seedId: z.string().uuid("Ungültige Saatgut-ID.").optional().nullable(),
-  date: dateSchema,
-  title: z.string().trim().min(1, "Titel ist erforderlich.").max(100, "Titel ist zu lang."),
-  content: z.string().trim().min(1, "Inhalt ist erforderlich."),
+  date: journalDateSchema,
+  title: journalTitleSchema,
+  content: z.string().trim().min(1, "Inhalt ist erforderlich.").max(10000, "Inhalt ist zu lang."),
   mood: z.string().trim().max(50, "Stimmung ist zu lang.").optional().nullable(),
+  entryType: z.enum(JOURNAL_ENTRY_TYPES),
+  tags: journalTagsSchema,
+};
+
+export const journalInputSchema = z.object(journalShape).extend({
+  entryType: journalShape.entryType.default("notiz"),
+  tags: journalShape.tags.default([]),
 });
 
-export const journalUpdateSchema = journalInputSchema.partial().extend({ id: idSchema });
+export const journalUpdateSchema = z.object(journalShape).partial().extend({ id: idSchema });
 
 export const harvestInputSchema = z.object({
   plantId: z.string().uuid("Bitte eine Pflanze auswählen."),

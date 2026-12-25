@@ -12,7 +12,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Wege im gemeinsamen Raster mit festen 25-cm-Feldern, variabler Spalten- und Zeilenzahl sowie gemeinsamer Kollisionsprüfung
 - Regelbasierte Pflanzenempfehlungen für Sonne, Bodenfeuchte, Bodenart und Pflanzabstand
 - Foto-Planassistent mit Mistral, ausdrücklicher Einwilligung, korrigierbarer Vorschau und kontrolliertem Import
-- Pflanz-Tagebuch mit Suche über Beetpflanzen und Saatgut
+- Pflanz-Tagebuch mit Chronik, zeitlosen Erfahrungen, Eintragstypen, Tags sowie Suche und Filtern
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
 - Ein-Wege-Synchronisation der Erinnerungen zu Google Calendar mit OAuth, Kalender auswahl und manuellem Sync
 - Gartenkalender mit Aussaat-, Pflanz- und Ernte-Empfehlungen sowie separaten eigenen Pflanzdaten
@@ -69,6 +69,8 @@ Saatgut und Pflanzen besitzen optionale Felder für **Kategorie** und **Sorte**.
 Im Pflanzenformular findet eine Live-Suche vorhandenes Saatgut schon während der Eingabe, zum Beispiel „Black Cherry“ bei „bla“. Prefix-Treffer werden bevorzugt und höchstens acht Vorschläge angezeigt. Die Auswahl übernimmt Name, Kategorie und Sorte sowie bei noch unverändertem Symbol ein passendes Emoji. Das Lösen der Verknüpfung löscht bereits eingegebene Werte nicht. Beim Löschen von Saatgut bleiben verknüpfte Pflanzen erhalten und ihre Saatgut-Referenz wird datenbankseitig auf `null` gesetzt. Die Migration `0012_seed_variety_category.sql` ergänzt die nullable Felder und den Fremdschlüssel; sie muss vor dem Deployment dieser Version auf der Zieldatenbank angewendet werden.
 
 Im Pflanz-Tagebuch durchsucht ein gemeinsames Suchfeld Beetpflanzen und Saatgut nach Name, Sorte, Kategorie und Lagerort. Statt einer langen Auswahlliste werden höchstens acht Treffer angezeigt; jeder Treffer ist als **Pflanze** oder **Saatgut** gekennzeichnet. Die Saatgut-Verknüpfung wird zusammen mit dem Tagebucheintrag gespeichert und in Backup und Wiederherstellung berücksichtigt. Die Migration `0013_journal_seed.sql` ergänzt das nullable Feld `seed_id` und setzt die Referenz beim Löschen von Saatgut auf `null`.
+
+Das Tagebuch unterstützt neben der datierten **Chronik** auch zeitlose **Erfahrungen & Wissen**. Nur der Notiztext ist erforderlich; Datum und Titel dürfen leer bleiben. Fehlt der Titel, entsteht eine Überschrift aus Eintragstyp und verknüpfter Pflanze, beispielsweise **„Erfahrung zu Habanero“**. Einträge können als Notiz, Erfahrung, Beobachtung, Pflege, Problem oder Erfolg klassifiziert und mit höchstens acht Tags versehen werden. Die Listenansicht bietet zusätzlich eine Volltextsuche über Titel, Inhalt, Pflanzen, Saatgut und Tags sowie Filter nach Ansicht und Eintragstyp. Datum, Titel, Typ und Tags bleiben in Backup und Wiederherstellung erhalten; ältere Backups erhalten beim Lesen die Standards **Notiz** und eine leere Tag-Liste. Die Migration `0016_journal_experiences.sql` lockert Datum und Titel zu nullable Feldern und ergänzt `entry_type` sowie `tags`; sie muss vor dem Deployment dieser Version angewendet werden.
 
 ## Standortempfehlungen und Foto-Assistent
 
