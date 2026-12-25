@@ -1,6 +1,6 @@
 import { findPlantLibraryEntry, type MonthRange } from "./plant-library";
 
-export type CalendarCategory = "aussaat" | "pflanzung" | "ernte";
+export type CalendarCategory = "aussaat" | "pflanzung" | "ernte" | "pflege";
 export type CalendarEventSource = "empfehlung" | "eingetragen" | "geerntet";
 
 export type CalendarEvent = {
@@ -9,6 +9,9 @@ export type CalendarEvent = {
   source: CalendarEventSource;
   title: string;
   plantName: string;
+  plantId?: string;
+  harvestEntryId?: string;
+  reminderId?: string;
 };
 
 export type CalendarReminderCandidate = {
@@ -34,6 +37,13 @@ export type CalendarHarvestEntry = {
   date: string;
   quantity: number;
   plant: { name: string };
+};
+
+export type CalendarReminder = {
+  id: string;
+  title: string;
+  date: string;
+  type: string;
 };
 
 type RecommendationStage = {
@@ -79,22 +89,30 @@ export function formatMonthRange(range: MonthRange) {
   return range.start === range.end ? start : `${start}–${end}`;
 }
 
-function isDateInMonthRange(date: string, range: MonthRange) {
+function isMonthStartInRange(date: string, range: MonthRange) {
   const month = Number(date.slice(5, 7));
-  return month >= range.start && month <= range.end;
+  return date.endsWith("-01") && month >= range.start && month <= range.end;
 }
 
 function hasHarvestOn(plant: CalendarPlant, date: string) {
-  if (plant.harvestStart && plant.harvestEnd) {
-    return plant.harvestStart <= date && date <= plant.harvestEnd;
-  }
   return date === plant.harvestStart || date === plant.harvestEnd;
+}
+
+function getReminderCategory(type: string): CalendarCategory {
+  if (type === "samen") {
+    return "aussaat";
+  }
+  if (type === "ernte") {
+    return "ernte";
+  }
+  return "pflege";
 }
 
 export function getCalendarEventsForDate(
   date: string,
   plants: CalendarPlant[],
   harvestEntries: CalendarHarvestEntry[],
+  reminders: CalendarReminder[] = [],
 ): CalendarEvent[] {
   const events: CalendarEvent[] = [];
 
@@ -103,7 +121,7 @@ export function getCalendarEventsForDate(
     if (guide) {
       for (const stage of recommendationStages) {
         const range = guide[stage.key];
-        if (range && isDateInMonthRange(date, range)) {
+        if (range && isMonthStartInRange(date, range)) {
           events.push({
             id: `${plant.id}:${stage.key}:${date}`,
             category: stage.category,
@@ -122,6 +140,7 @@ export function getCalendarEventsForDate(
         source: "eingetragen",
         title: calendarTitle(plant.name, "Pflanzdatum eingetragen"),
         plantName: plant.name,
+        plantId: plant.id,
       });
     }
 
@@ -132,6 +151,7 @@ export function getCalendarEventsForDate(
         source: "eingetragen",
         title: calendarTitle(plant.name, "eingetragener Erntezeitraum"),
         plantName: plant.name,
+        plantId: plant.id,
       });
     }
   }
@@ -144,6 +164,20 @@ export function getCalendarEventsForDate(
         source: "geerntet",
         title: calendarTitle(entry.plant.name, `${entry.quantity.toFixed(1)} kg geerntet`),
         plantName: entry.plant.name,
+        harvestEntryId: entry.id,
+      });
+    }
+  }
+
+  for (const reminder of reminders) {
+    if (reminder.date === date) {
+      events.push({
+        id: `${reminder.id}:reminder:${date}`,
+        category: getReminderCategory(reminder.type),
+        source: "eingetragen",
+        title: reminder.title,
+        plantName: reminder.title,
+        reminderId: reminder.id,
       });
     }
   }
@@ -227,13 +261,14 @@ export function getCalendarReminderCandidates(month: string, plants: CalendarPla
         continue;
       }
       const dates = getMonthRangeDates(year, range);
-      if (!dates.start.startsWith(month)) {
+      const monthStart = `${month}-01`;
+      if (monthStart < dates.start || monthStart > dates.end) {
         continue;
       }
       add({
-        id: `${plant.id}:${stage.key}:${dates.start}`,
+        id: `${plant.id}:${stage.key}:${monthStart}`,
         title: calendarTitle(plant.name, stage.action),
-        date: dates.start,
+        date: monthStart,
         type: stage.reminderType,
         priority: "normal",
         plantName: plant.name,
