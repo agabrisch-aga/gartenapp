@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, Camera, Copy, Pencil, Plus, Redo2, Route, Search, Undo2, WandSparkles, X } from "lucide-react";
+import { ArrowUpRight, Boxes, Camera, Copy, Pencil, Plus, Redo2, Route, Search, Undo2, WandSparkles, X } from "lucide-react";
 import { useReducer, useState } from "react";
 import { BedForm } from "@/components/garden/bed-form";
 import { BedPlan } from "@/components/garden/bed-plan";
+import { GardenObjectForm } from "@/components/garden/garden-object-form";
 import { GardenSettings } from "@/components/garden/garden-settings";
 import { PathForm } from "@/components/garden/path-form";
 import { PlantForm } from "@/components/garden/plant-form";
@@ -20,11 +21,13 @@ import { layoutsEqual, type BedLayout } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
 import { filterPlants, getLatestPhotoByPlant } from "@/lib/garden-view";
+import { getGardenObjectIcon, getGardenObjectLabel, type GardenObjectType } from "@/lib/garden-objects";
 import { formatGridLength, getGardenPlanLists } from "@/lib/garden-plan-layout";
 import {
   createArrangementSuggestion,
   haveLayoutAssignmentsChanged,
   type EditorLayoutEntry,
+  type GardenElementType,
   type GardenLayoutAssignment,
 } from "@/lib/garden-plan-editor";
 import {
@@ -42,9 +45,10 @@ import type { BedWithPlants, GardenPath, PhotoWithPlant, PlantWithBed } from "@/
 import type { GardenElementRestore } from "@/lib/validations";
 
 type LocalForm = {
-  type: "bed" | "plant" | "path";
+  type: "bed" | "plant" | "path" | "object";
   id?: string;
   bedId?: string;
+  objectType?: GardenObjectType;
   initialLayout?: BedLayout;
 };
 
@@ -67,6 +71,7 @@ export function GardenWorkspace() {
   const view = searchParams.get("ansicht") === "pflanzen" ? "pflanzen" : "plan";
   const selectedBedId = searchParams.get("beet");
   const selectedPathId = searchParams.get("weg");
+  const selectedObjectId = searchParams.get("objekt");
   const selectedPlantId = searchParams.get("pflanze");
   const query = searchParams.get("suche") ?? "";
   const bedFilter = searchParams.get("beetfilter") ?? "";
@@ -79,21 +84,33 @@ export function GardenWorkspace() {
   const planLists = getGardenPlanLists(beds.data ?? [], paths.data ?? [], authGarden?.gridRows, authGarden?.gridColumns);
   const bedList = planLists.beds;
   const pathList = planLists.paths;
+  const objectList = planLists.objects;
+  const elementList = planLists.elements;
   const plantList = plants.data ?? [];
   const latestPhotos = getLatestPhotoByPlant(photos.data ?? []);
   const selectedBed = bedList.find((bed) => bed.id === selectedBedId) ?? null;
   const selectedPath = pathList.find((path) => path.id === selectedPathId) ?? null;
+  const selectedObject = objectList.find((object) => object.id === selectedObjectId) ?? null;
   const selectedPathEntry = planLists.entries.find((entry) => entry.bed.elementType === "path" && entry.bed.source.id === selectedPathId);
+  const selectedObjectEntry = planLists.entries.find((entry) => entry.bed.elementType === "object" && entry.bed.source.id === selectedObjectId);
+  const selectedContainerName = selectedObject?.containerBedId
+    ? bedList.find((bed) => bed.id === selectedObject.containerBedId)?.name ?? null
+    : selectedObject?.containerObjectId
+      ? objectList.find((object) => object.id === selectedObject.containerObjectId)?.name ?? null
+      : null;
   const selectedBedEntry = planLists.entries.find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === selectedBedId);
   const selectedPlant = plantList.find((plant) => plant.id === selectedPlantId) ?? null;
   const invalidBed = Boolean(selectedBedId && !loading && !selectedBed);
   const invalidPath = Boolean(selectedPathId && !loading && !selectedPath);
+  const invalidObject = Boolean(selectedObjectId && !loading && !selectedObject);
   const invalidPlant = Boolean(selectedPlantId && !loading && !selectedPlant);
   const queryForm: LocalForm | null = newEntry === "beet"
     ? { type: "bed" }
     : newEntry === "weg"
       ? { type: "path" }
-      : newEntry === "pflanze"
+      : newEntry === "objekt"
+        ? { type: "object" }
+        : newEntry === "pflanze"
         ? { type: "plant", bedId: selectedBed?.id ?? undefined }
         : null;
   const activeForm = localForm ?? queryForm;
@@ -102,6 +119,9 @@ export function GardenWorkspace() {
     : null;
   const editingPath = activeForm?.type === "path" && activeForm.id
     ? pathList.find((path) => path.id === activeForm.id) ?? null
+    : null;
+  const editingObject = activeForm?.type === "object" && activeForm.id
+    ? objectList.find((object) => object.id === activeForm.id) ?? null
     : null;
   const editingPlant = activeForm?.type === "plant" && activeForm.id
     ? plantList.find((plant) => plant.id === activeForm.id) ?? null
@@ -144,7 +164,7 @@ export function GardenWorkspace() {
     }));
   }
 
-  async function saveLayout(elementType: "bed" | "path", elementId: string, layout: BedLayout) {
+  async function saveLayout(elementType: GardenElementType, elementId: string, layout: BedLayout) {
     const current = planLists.entries.find((entry) => entry.bed.elementType === elementType && entry.bed.source.id === elementId);
     if (!current || layoutsEqual(current.layout, layout)) {
       return;
@@ -162,7 +182,7 @@ export function GardenWorkspace() {
       dispatchHistory({
         type: "record",
         command: createLayoutHistoryCommand(
-          elementType === "bed" ? "Beet angeordnet" : "Weg angeordnet",
+          elementType === "bed" ? "Beet angeordnet" : elementType === "path" ? "Weg angeordnet" : "Objekt angeordnet",
           before,
           after,
         ),
@@ -183,6 +203,10 @@ export function GardenWorkspace() {
     await saveLayout("path", pathId, layout);
   }
 
+  async function saveObjectLayout(objectId: string, layout: BedLayout) {
+    await saveLayout("object", objectId, layout);
+  }
+
   async function runHistory(direction: "undo" | "redo") {
     const command = direction === "undo"
       ? history.commands[history.index - 1]
@@ -197,8 +221,8 @@ export function GardenWorkspace() {
       await (direction === "undo" ? command.undo() : command.redo());
       await reloadAll();
       dispatchHistory({ type: direction });
-      if (command.elementId && direction === "undo" && (selectedBedId === command.elementId || selectedPathId === command.elementId)) {
-        updateQuery({ beet: null, weg: null, pflanze: null }, true);
+      if (command.elementId && direction === "undo" && (selectedBedId === command.elementId || selectedPathId === command.elementId || selectedObjectId === command.elementId)) {
+        updateQuery({ beet: null, weg: null, objekt: null, pflanze: null }, true);
       }
     } catch (caught) {
       setLayoutError(caught instanceof Error ? caught.message : "Der Verlaufsschritt konnte nicht angewendet werden.");
@@ -208,7 +232,7 @@ export function GardenWorkspace() {
     }
   }
 
-  async function duplicateElement(elementType: "bed" | "path", elementId: string) {
+  async function duplicateElement(elementType: GardenElementType, elementId: string) {
     if (historyBusy || layoutSavingId) {
       return;
     }
@@ -223,9 +247,11 @@ export function GardenWorkspace() {
         command: createElementHistoryCommand("Element dupliziert", result),
       });
       if (result.elementType === "bed") {
-        updateQuery({ ansicht: "plan", beet: result.element.id, weg: null, pflanze: null, neu: null });
+        updateQuery({ ansicht: "plan", beet: result.element.id, weg: null, objekt: null, pflanze: null, neu: null });
+      } else if (result.elementType === "path") {
+        updateQuery({ ansicht: "plan", weg: result.element.id, beet: null, objekt: null, pflanze: null, neu: null });
       } else {
-        updateQuery({ ansicht: "plan", weg: result.element.id, beet: null, pflanze: null, neu: null });
+        updateQuery({ ansicht: "plan", objekt: result.element.id, beet: null, weg: null, pflanze: null, neu: null });
       }
     } catch (caught) {
       setLayoutError(caught instanceof Error ? caught.message : "Das Element konnte nicht dupliziert werden.");
@@ -256,6 +282,7 @@ export function GardenWorkspace() {
 
   function suggestArrangement() {
     const entries: EditorLayoutEntry[] = planLists.entries.map((entry) => ({
+      ...entry.bed,
       key: `${entry.bed.elementType}:${entry.bed.source.id}`,
       elementType: entry.bed.elementType,
       id: entry.bed.source.id,
@@ -314,6 +341,14 @@ export function GardenWorkspace() {
     }
     setLayoutSuggestion(null);
     setLocalForm({ type: "path", id: path?.id, initialLayout });
+  }
+
+  function openObject(object?: GardenPath, initialLayout?: BedLayout, objectType?: GardenObjectType) {
+    if (historyBusy || layoutSavingId) {
+      return;
+    }
+    setLayoutSuggestion(null);
+    setLocalForm({ type: "object", id: object?.id, initialLayout, objectType });
   }
 
   function openPlant(plant?: PlantWithBed, bedId?: string) {
@@ -386,6 +421,12 @@ export function GardenWorkspace() {
           <Link href="/beete?ansicht=plan" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Auswahl aufheben</Link>
         </div>
       )}
+      {invalidObject && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-terracotta/30 bg-terracotta-light p-4 text-sm text-terracotta-dark">
+          <p>Das ausgewählte Objekt wurde nicht gefunden. Die Übersicht bleibt geöffnet.</p>
+          <Link href="/beete?ansicht=plan" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Auswahl aufheben</Link>
+        </div>
+      )}
       {invalidPlant && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-terracotta/30 bg-terracotta-light p-4 text-sm text-terracotta-dark">
           <p>Die ausgewählte Pflanze wurde nicht gefunden.</p>
@@ -396,7 +437,7 @@ export function GardenWorkspace() {
       {view === "plan" && <GardenSettings onSaved={handleGardenSettingsSaved} />}
 
       {view === "plan" ? (
-        bedList.length === 0 && pathList.length === 0 ? (
+        bedList.length === 0 && pathList.length === 0 && objectList.length === 0 ? (
           <div className="space-y-5">
             {history.commands.length > 0 && (
               <div className="flex flex-wrap gap-2" aria-label="Gartenplan-Verlauf">
@@ -421,11 +462,12 @@ export function GardenWorkspace() {
             {layoutError && <p role="alert" className="rounded-[10px] border border-terracotta/30 bg-terracotta-light p-3 text-sm text-terracotta-dark">{layoutError}</p>}
             {(layoutSavingId || historyBusy) && <p role="status" className="text-sm text-muted">{historyBusy ? "Verlaufsschritt wird angewendet …" : "Gartenplan wird gespeichert …"}</p>}
             <Panel className="py-10 text-center">
-              <h2 className="font-serif text-3xl font-semibold text-forest">Dein erstes Beet</h2>
-              <p className="mx-auto mt-3 max-w-md text-muted">Lege ein Beet an, ziehe eine Fläche im Raster auf oder importiere einen vorhandenen Gartenplan.</p>
+              <h2 className="font-serif text-3xl font-semibold text-forest">Dein Gartenplan</h2>
+              <p className="mx-auto mt-3 max-w-md text-muted">Lege Beete, Wege oder weitere Objekte an, ziehe eine Fläche im Raster auf oder importiere einen vorhandenen Gartenplan.</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen</Button>
                 <Button variant="secondary" onClick={() => openPath()}><Route className="h-4 w-4" aria-hidden="true" /> Weg anlegen</Button>
+                <Button variant="secondary" onClick={() => openObject()}><Boxes className="h-4 w-4" aria-hidden="true" /> Objekt anlegen</Button>
                 <Button variant="secondary" onClick={() => router.push("/beete/foto")}><Camera className="h-4 w-4" aria-hidden="true" /> Plan aus Foto</Button>
                 <Link href="/import" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-forest hover:underline">Plan importieren <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
               </div>
@@ -469,6 +511,7 @@ export function GardenWorkspace() {
                 </Button>
                 <Button variant="secondary" onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet</Button>
                 <Button variant="secondary" onClick={() => openPath()}><Route className="h-4 w-4" aria-hidden="true" /> Weg</Button>
+                <Button variant="secondary" onClick={() => openObject()}><Boxes className="h-4 w-4" aria-hidden="true" /> Objekt</Button>
                 <Button variant="secondary" onClick={() => router.push("/beete/foto")}><Camera className="h-4 w-4" aria-hidden="true" /> Foto</Button>
               </div>
             </div>
@@ -489,11 +532,13 @@ export function GardenWorkspace() {
             <div className="grid items-start gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_340px]">
               <BedPlan
                 beds={bedList}
-                paths={pathList}
+                paths={elementList}
                 selectedBedId={selectedBed?.id}
                 selectedPathId={selectedPath?.id}
-                onSelect={(bedId) => updateQuery({ ansicht: "plan", beet: bedId, weg: null, pflanze: null, neu: null })}
-                onSelectPath={(pathId) => updateQuery({ ansicht: "plan", weg: pathId, beet: null, pflanze: null, neu: null })}
+                selectedObjectId={selectedObject?.id}
+                onSelect={(bedId) => updateQuery({ ansicht: "plan", beet: bedId, weg: null, objekt: null, pflanze: null, neu: null })}
+                onSelectPath={(pathId) => updateQuery({ ansicht: "plan", weg: pathId, beet: null, objekt: null, pflanze: null, neu: null })}
+                onSelectObject={(objectId) => updateQuery({ ansicht: "plan", objekt: objectId, beet: null, weg: null, pflanze: null, neu: null })}
                 compactList
                 interactionDisabled={historyBusy || Boolean(layoutSuggestion)}
                 layoutSavingId={layoutSavingId}
@@ -504,11 +549,37 @@ export function GardenWorkspace() {
                 layoutOverrides={layoutSuggestion ? Object.fromEntries(layoutSuggestion.map((assignment) => [`${assignment.elementType}:${assignment.id}`, assignment.layout])) : undefined}
                 onLayoutChange={saveBedLayout}
                 onPathLayoutChange={savePathLayout}
+                onObjectLayoutChange={saveObjectLayout}
                 onCreateArea={setQuickCreateLayout}
-                onClearSelection={() => updateQuery({ beet: null, weg: null, pflanze: null }, true)}
+                onClearSelection={() => updateQuery({ beet: null, weg: null, objekt: null, pflanze: null }, true)}
               />
               <aside className="rounded-[10px] border border-line bg-white p-5 min-[960px]:sticky min-[960px]:top-4" aria-label="Beetdetails">
-                {selectedPath ? (
+                {selectedObject ? (
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="text-2xl" aria-hidden="true">{getGardenObjectIcon(selectedObject.objectType)}</span>
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted">{getGardenObjectLabel(selectedObject.objectType)}</p>
+                          <h2 className="break-words font-serif text-2xl font-semibold text-forest">{selectedObject.name}</h2>
+                        </div>
+                      </div>
+                      <Link href="/beete?ansicht=plan" aria-label="Objektauswahl schließen" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-forest"><X className="h-4 w-4" aria-hidden="true" /></Link>
+                    </div>
+                    {selectedObjectEntry && (
+                      <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
+                        {selectedObject.volumeLiters !== null && <div><dt className="text-muted">Volumen</dt><dd className="mt-1 font-medium">{selectedObject.volumeLiters.toLocaleString("de-DE")} Liter</dd></div>}
+                        <div><dt className="text-muted">Breite</dt><dd className="mt-1 font-medium">{formatGridLength(selectedObjectEntry.layout.layoutWidth, authGarden?.gridCellSizeCm)}</dd></div>
+                        <div><dt className="text-muted">Höhe</dt><dd className="mt-1 font-medium">{formatGridLength(selectedObjectEntry.layout.layoutHeight, authGarden?.gridCellSizeCm)}</dd></div>
+                        {selectedContainerName && <div className="col-span-2"><dt className="text-muted">Behälter</dt><dd className="mt-1 font-medium">{selectedContainerName}</dd></div>}
+                      </dl>
+                    )}
+                    <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
+                      <Button variant="secondary" onClick={() => openObject(selectedObject)}><Pencil className="h-4 w-4" aria-hidden="true" /> Bearbeiten</Button>
+                      <Button variant="secondary" onClick={() => void duplicateElement("object", selectedObject.id)} disabled={Boolean(layoutSavingId || historyBusy)}><Copy className="h-4 w-4" aria-hidden="true" /> Duplizieren</Button>
+                    </div>
+                  </div>
+                ) : selectedPath ? (
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
@@ -577,7 +648,7 @@ export function GardenWorkspace() {
                 ) : (
                   <div className="py-8 text-center">
                     <p className="font-serif text-xl font-semibold text-forest">Element auswählen</p>
-                    <p className="mt-2 text-sm leading-6 text-muted">Wähle ein Beet oder einen Weg im Plan oder in der kompakten Liste.</p>
+                    <p className="mt-2 text-sm leading-6 text-muted">Wähle ein Beet, einen Weg oder ein Objekt im Plan oder in der kompakten Liste.</p>
                   </div>
                 )}
               </aside>
@@ -678,7 +749,7 @@ export function GardenWorkspace() {
           key={editingBed?.id ?? "new-bed"}
           bed={editingBed}
           beds={bedList}
-          paths={pathList}
+          paths={elementList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
           gridColumns={authGarden?.gridColumns}
@@ -692,7 +763,22 @@ export function GardenWorkspace() {
           key={editingPath?.id ?? "new-path"}
           path={editingPath}
           beds={bedList}
-          paths={pathList}
+          paths={elementList}
+          gridCellSizeCm={authGarden?.gridCellSizeCm}
+          gridRows={authGarden?.gridRows}
+          gridColumns={authGarden?.gridColumns}
+          initialLayout={activeForm.initialLayout}
+          onClose={closeForm}
+          onSaved={handleFormSaved}
+        />
+      )}
+      {activeForm?.type === "object" && (
+        <GardenObjectForm
+          key={editingObject?.id ?? `new-object-${activeForm.objectType ?? "greenhouse"}`}
+          object={editingObject}
+          initialObjectType={activeForm.objectType}
+          beds={bedList}
+          paths={elementList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
           gridColumns={authGarden?.gridColumns}
@@ -705,7 +791,7 @@ export function GardenWorkspace() {
         <PlantForm
           key={editingPlant?.id ?? `new-plant-${activeForm.bedId ?? "none"}`}
           beds={bedList}
-          paths={pathList}
+          paths={elementList}
           gridCellSizeCm={authGarden?.gridCellSizeCm}
           gridRows={authGarden?.gridRows}
           gridColumns={authGarden?.gridColumns}
@@ -724,8 +810,10 @@ export function GardenWorkspace() {
           setQuickCreateLayout(null);
           if (elementType === "bed") {
             openBed(undefined, layout);
-          } else {
+          } else if (elementType === "path") {
             openPath(undefined, layout);
+          } else {
+            openObject(undefined, layout);
           }
         }}
       />

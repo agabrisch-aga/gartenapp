@@ -5,6 +5,7 @@ import {
   calendarReminderImportSchema,
   gardenElementRestoreSchema,
   gardenLayoutsRequestSchema,
+  gardenObjectInputSchema,
   gardenLocationSchema,
   gardenSettingsSchema,
   getGardenLayoutRowsError,
@@ -451,6 +452,43 @@ describe("reminderInputSchema", () => {
     expect(calendarReminderImportSchema.parse({
       items: [{ title: "Tomate säen", date: "2026-05-01", type: "samen" }],
     }).items[0]).toMatchObject({ done: false, priority: "normal" });
+  });
+});
+
+describe("gardenObjectInputSchema", () => {
+  const plantSack = {
+    elementType: "object",
+    objectType: "plant_sack",
+    name: "Kräutersack",
+    color: "#A98455",
+    volumeLiters: 40,
+    containerBedId: bedId,
+    containerObjectId: null,
+    layoutX: 1,
+    layoutY: 1,
+    layoutWidth: 1,
+    layoutHeight: 1,
+    rotation: 0,
+  };
+
+  it("akzeptiert Liter-Objekte und optionale Behälter", () => {
+    expect(gardenObjectInputSchema.parse(plantSack)).toMatchObject({
+      objectType: "plant_sack",
+      volumeLiters: 40,
+      containerBedId: bedId,
+    });
+    expect(gardenObjectInputSchema.safeParse({ ...plantSack, volumeLiters: null }).success).toBe(false);
+  });
+
+  it("lehnt unpassende Volumen- und Behälterkombinationen ab", () => {
+    expect(gardenObjectInputSchema.safeParse({
+      ...plantSack,
+      objectType: "greenhouse",
+      containerBedId: null,
+      volumeLiters: 100,
+    }).success).toBe(false);
+    expect(gardenObjectInputSchema.safeParse({ ...plantSack, containerObjectId: id }).success).toBe(false);
+    expect(gardenObjectInputSchema.safeParse({ ...plantSack, objectType: "pot" }).success).toBe(false);
   });
 });
 

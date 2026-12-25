@@ -7,6 +7,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - E-Mail/Passwort-Login mit privatem Garten pro Benutzer und verschlüsselter serverseitiger API-Key-Ablage
 - Dashboard mit Kennzahlen und offenen Erinnerungen
 - Beete und Pflanzen verwalten
+- Gartenobjekte: Gewächshaus, Pflanzsack, Topf, Komposthaufen und Tonne mit Maß- oder Literangaben
 - Pflanzenstandorte Beet, Frühbeet, Topf und Anzucht, optional ohne Beetzuordnung
 - Erkennbare Pflanzensymbole im Beet sowie direkt verschiebbare, größenveränderbare und drehbare Beete mit Schnellanlage, Duplikaten, Undo/Redo und Anordnungsvorschau
 - Wege im gemeinsamen Raster mit festen 25-cm-Feldern, variabler Spalten- und Zeilenzahl sowie gemeinsamer Kollisionsprüfung
@@ -61,6 +62,14 @@ Die Migration `0011_fixed_grid_cell.sql` ergänzt die gespeicherten Spalten- und
 Pflanzen können neben einem Gartenbeet auch im **Frühbeet**, im **Topf** oder in **Anzucht** angelegt werden. Nur der Standort **Beet** erfordert eine Beet-ID; die anderen Standorte speichern bewusst keine Beetzuordnung und erscheinen nicht im Gartenraster. Ohne vorhandene Beete ist **Topf** beim Anlegen vorausgewählt. Pflanzenlisten, Details, Suche und Standortfilter zeigen die jeweilige Herkunft an. Beet-basierte Gieß-Empfehlungen berücksichtigen weiterhin nur Pflanzen mit tatsächlichem Beet, während Frostwarnungen auch Pflanzen ohne Beet mit ihrem Standort nennen.
 
 Die Migration `0015_plant_locations.sql` ergänzt `location_type`, lockert `bed_id` zu einem nullable Feld und sichert die Kombination aus Standort und Beet-ID mit einer Check-Constraint. Backup und Restore verwenden für Pflanzen ohne Beet die zusätzliche Liste `unbeddedPlants`; auch Tagebuch-, Ernte- und Foto-Referenzen dieser Pflanzen bleiben erhalten. Ältere Backups ohne diese Liste bleiben kompatibel.
+
+### Weitere Gartenobjekte
+
+Der Gartenplan unterstützt neben Beeten und Wegen auch **Gewächshäuser**, **Pflanzsäcke**, **Töpfe**, **Komposthaufen** und **Tonnen**. Alle Objekte verwenden das gemeinsame 25-cm-Raster und lassen sich verschieben, in der Größe ändern, drehen, duplizieren und über Undo/Redo verändern. Pflanzsack, Topf und Tonne besitzen ein Pflicht-Volumen in Litern; Gewächshaus und Komposthaufen werden über ihre Rastermaße beschrieben. Literangaben werden nicht in eine geschätzte Grundfläche umgerechnet—die Position und Größe wird separat im Raster festgelegt. Ein Pflanzsack startet standardmäßig mit genau einem Rasterfeld (25 × 25 cm).
+
+Ein Pflanzsack kann freistehend oder fest einem Beet beziehungsweise Gewächshaus zugeordnet werden. Dabei muss er vollständig innerhalb des Behälters liegen. Beim Verschieben des Behälters wandert er automatisch mit, auch bei numerischen Positionsänderungen und in Undo/Redo. Die automatische kompakte Anordnung erhält die relative Position innerhalb des Behälters. Behälter mit zugeordneten Pflanzsäcken können nicht gelöscht werden, solange die Verknüpfung besteht. Objekttyp, Volumen, Farbe, Drehung und Behälter-Referenzen bleiben in Backup und Restore erhalten.
+
+Die Migration `0017_garden_objects.sql` ergänzt die Objekt- und Volumenfelder sowie die Behälter-Verknüpfungen an der bestehenden Nicht-Beet-Tabelle und muss vor dem Deployment angewendet werden. Ältere Wege und Backups bleiben kompatibel.
 
 ## Saatgut, Sorten und Kategorien
 

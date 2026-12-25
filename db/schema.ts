@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { boolean, date, doublePrecision, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, integer, pgTable, text, timestamp, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 function primaryId() {
   return text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
@@ -120,10 +120,16 @@ export const gardenPaths = pgTable("garden_paths", {
   gardenId: gardenId(),
   name: text("name").notNull(),
   surface: text("surface").notNull().default("erde"),
+  objectType: text("object_type").notNull().default("path"),
+  volumeLiters: doublePrecision("volume_liters"),
+  containerBedId: text("container_bed_id").references(() => beds.id, { onDelete: "cascade" }),
+  containerObjectId: text("container_object_id").references((): AnyPgColumn => gardenPaths.id, { onDelete: "cascade" }),
+  color: text("color").notNull().default("#D7CDBB"),
   layoutX: integer("layout_x"),
   layoutY: integer("layout_y"),
   layoutWidth: integer("layout_width"),
   layoutHeight: integer("layout_height"),
+  rotation: integer("rotation").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

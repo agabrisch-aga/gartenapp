@@ -7,6 +7,7 @@ import {
   type BedLayoutSource,
 } from "./bed-layout";
 import { formatCentimeters } from "./garden-grid";
+import { getGardenElementDefaultLayout, isGardenObjectType } from "./garden-objects";
 import type { BedWithPlants, GardenPath } from "@/types";
 
 export type GardenPlanElement = BedLayoutSource & ({
@@ -14,6 +15,9 @@ export type GardenPlanElement = BedLayoutSource & ({
   source: BedWithPlants;
 } | {
   elementType: "path";
+  source: GardenPath;
+} | {
+  elementType: "object";
   source: GardenPath;
 });
 
@@ -40,13 +44,18 @@ export function getGardenPlanEntries(
       defaultLayoutWidth: BED_DEFAULT_WIDTH,
       defaultLayoutHeight: BED_DEFAULT_HEIGHT,
     })),
-    ...paths.map((path) => ({
-      ...path,
-      elementType: "path" as const,
-      source: path,
-      defaultLayoutWidth: 2,
-      defaultLayoutHeight: 1,
-    })),
+    ...paths.map((path): GardenPlanElement => {
+      const defaults = getGardenElementDefaultLayout(path.objectType);
+      const base = {
+        ...path,
+        source: path,
+        defaultLayoutWidth: defaults.width,
+        defaultLayoutHeight: defaults.height,
+      };
+      return isGardenObjectType(path.objectType)
+        ? { ...base, elementType: "object" }
+        : { ...base, elementType: "path" };
+    }),
   ];
   return getLayoutEntries(items, maximumRows, maximumColumns);
 }
@@ -62,6 +71,8 @@ export function getGardenPlanLists(
     entries,
     beds: entries.flatMap((entry) => entry.bed.elementType === "bed" ? [entry.bed.source] : []),
     paths: entries.flatMap((entry) => entry.bed.elementType === "path" ? [entry.bed.source] : []),
+    objects: entries.flatMap((entry) => entry.bed.elementType === "object" ? [entry.bed.source] : []),
+    elements: entries.flatMap((entry) => entry.bed.elementType === "bed" ? [] : [entry.bed.source]),
   };
 }
 

@@ -19,6 +19,7 @@ import {
   type GardenBackup,
 } from "./garden-backup";
 import { BED_GRID_COLUMNS, getLayoutEntries } from "./bed-layout";
+import { getGardenElementDefaultLayout, isGardenObjectType } from "./garden-objects";
 import type {
   BedWithPlants,
   GardenPath,
@@ -53,6 +54,9 @@ export function buildGardenBackup(input: {
   const allPlants = byCreated(input.plants);
   const unbeddedPlants = allPlants.filter((plant) => plant.locationType !== "beet");
   const sortedSeeds = byCreated(input.seeds);
+  const sortedPaths = byCreated(input.paths);
+  const bedRefs = new Map(sortedBeds.map((bed, index) => [bed.id, index]));
+  const pathRefs = new Map(sortedPaths.map((path, index) => [path.id, index]));
   const seedRefs = new Map(sortedSeeds.map((seed, index) => [seed.id, index]));
   const plantRefs = new Map<string, BackupPlantRef>();
   sortedBeds.forEach((bed, bedIndex) => {
@@ -133,14 +137,46 @@ export function buildGardenBackup(input: {
       plants: bed.plants.map(backupPlant),
     })),
     unbeddedPlants: unbeddedPlants.map(backupPlant),
-    paths: byCreated(input.paths).map((path) => ({
-      name: path.name,
-      surface: path.surface,
-      layoutX: path.layoutX,
-      layoutY: path.layoutY,
-      layoutWidth: path.layoutWidth,
-      layoutHeight: path.layoutHeight,
-    })),
+    paths: sortedPaths.map((path) => {
+      if (!isGardenObjectType(path.objectType)) {
+        return {
+          name: path.name,
+          surface: path.surface,
+          layoutX: path.layoutX,
+          layoutY: path.layoutY,
+          layoutWidth: path.layoutWidth,
+          layoutHeight: path.layoutHeight,
+        };
+      }
+      let container: { bed: number } | { object: number } | null = null;
+      if (path.containerBedId) {
+        const reference = bedRefs.get(path.containerBedId);
+        if (reference === undefined) {
+          throw new Error("Eine Behälter-Referenz konnte nicht exportiert werden.");
+        }
+        container = { bed: reference };
+      } else if (path.containerObjectId) {
+        const reference = pathRefs.get(path.containerObjectId);
+        if (reference === undefined) {
+          throw new Error("Eine Behälter-Referenz konnte nicht exportiert werden.");
+        }
+        container = { object: reference };
+      }
+      return {
+        name: path.name,
+        objectType: path.objectType,
+        color: path.color,
+        volumeLiters: path.volumeLiters,
+        containerBedId: null,
+        containerObjectId: null,
+        layoutX: path.layoutX,
+        layoutY: path.layoutY,
+        layoutWidth: path.layoutWidth,
+        layoutHeight: path.layoutHeight,
+        rotation: path.rotation,
+        container,
+      };
+    }),
     reminders: byCreated(input.reminders).map((reminder) => ({
       title: reminder.title,
       date: reminder.date,
@@ -225,6 +261,18 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
     }
     return key;
   };
+  const pathNames = new Map(pathRows.map((path) => [path.id, path.name]));
+  const layoutItems = [
+    ...bedRows.map((bed) => ({ ...bed, elementType: "bed" as const, defaultLayoutWidth: 4, defaultLayoutHeight: 2 })),
+    ...pathRows.map((path) => {
+      const defaults = getGardenElementDefaultLayout(path.objectType);
+      const base = { ...path, defaultLayoutWidth: defaults.width, defaultLayoutHeight: defaults.height };
+      return isGardenObjectType(path.objectType)
+        ? { ...base, elementType: "object" as const }
+        : { ...base, elementType: "path" as const };
+    }),
+  ];
+  const layoutEntries = getLayoutEntries(layoutItems, gridRows, gridColumns);
   const existing: ExistingBackupData = {
     garden: {
       gridCellSizeCm: garden.manualGridCellSizeCm,
@@ -267,10 +315,30 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
       plantKey: plantKeyFor(entry.plantId),
     })),
     seeds: seedRows.map((seed) => ({ name: seed.name, expiry: seed.expiry, location: seed.location, category: seed.category, variety: seed.variety })),
-    layouts: getLayoutEntries([
-      ...bedRows.map((bed) => ({ ...bed, defaultLayoutWidth: 4, defaultLayoutHeight: 2 })),
-      ...pathRows.map((path) => ({ ...path, defaultLayoutWidth: 2, defaultLayoutHeight: 1 })),
-    ], gridRows, gridColumns).map((entry) => entry.layout),
+    layouts: layoutEntries.map((entry) => entry.layout),
+    layoutElements: layoutEntries.map((entry) => {
+      if (entry.bed.elementType === "bed") {
+        return {
+          layout: entry.layout,
+          element: { elementType: "bed" as const, id: entry.bed.id, name: entry.bed.name },
+        };
+      }
+      const path = entry.bed;
+      return {
+        layout: entry.layout,
+        element: {
+          elementType: path.elementType,
+          id: path.id,
+          name: path.name,
+          objectType: path.objectType,
+          containerName: path.containerBedId
+            ? bedNames.get(path.containerBedId) ?? null
+            : path.containerObjectId
+              ? pathNames.get(path.containerObjectId) ?? null
+              : null,
+        },
+      };
+    }),
   };
 
   return { existing, bedRows, plantRows, pathRows, reminderRows, journalRows, harvestRows, seedRows };

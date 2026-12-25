@@ -6,6 +6,7 @@ import { readBedLayout } from "@/lib/bed-layout";
 import { getDb } from "@/lib/db";
 import { assertGardenSeed, requireGarden } from "@/lib/garden-access";
 import { getGardenLayoutItems } from "@/lib/garden-layout-server";
+import { getGardenElementDefaultLayout } from "@/lib/garden-objects";
 import { resolveGardenLayoutAssignments } from "@/lib/garden-plan-editor";
 import { errorResponse } from "@/lib/http";
 import { gardenElementRestoreSchema } from "@/lib/validations";
@@ -36,12 +37,15 @@ export async function POST(request: NextRequest) {
       }
 
       const items = await getGardenLayoutItems(auth.garden.id, tx);
+      const defaults = body.elementType === "bed"
+        ? { width: 4, height: 2 }
+        : getGardenElementDefaultLayout(body.elementType === "object" ? body.element.objectType : "path");
       const candidate = {
         ...body.element,
         elementType: body.elementType,
         createdAt: new Date().toISOString(),
-        defaultLayoutWidth: body.elementType === "bed" ? 4 : 2,
-        defaultLayoutHeight: body.elementType === "bed" ? 2 : 1,
+        defaultLayoutWidth: defaults.width,
+        defaultLayoutHeight: defaults.height,
       };
       const candidateLayout = readBedLayout(body.element);
       try {
@@ -55,8 +59,21 @@ export async function POST(request: NextRequest) {
         throw new AuthError(409, error instanceof Error ? error.message : "Das Element konnte nicht platziert werden.");
       }
 
+      if (body.elementType === "object") {
+        await tx.insert(gardenPaths).values({ ...body.element, surface: "erde", gardenId: auth.garden.id });
+        return;
+      }
       if (body.elementType === "path") {
-        await tx.insert(gardenPaths).values({ ...body.element, gardenId: auth.garden.id });
+        await tx.insert(gardenPaths).values({
+          ...body.element,
+          objectType: "path",
+          volumeLiters: null,
+          containerBedId: null,
+          containerObjectId: null,
+          color: "#D7CDBB",
+          rotation: 0,
+          gardenId: auth.garden.id,
+        });
         return;
       }
       await tx.insert(beds).values({ ...body.element, gardenId: auth.garden.id });
@@ -84,7 +101,18 @@ export async function DELETE(request: NextRequest) {
         and(eq(table.id, body.element.id), eq(table.gardenId, auth.garden.id)),
       );
       if (!existing[0]) {
-        throw new AuthError(404, body.elementType === "bed" ? "Beet nicht gefunden." : "Weg nicht gefunden.");
+        throw new AuthError(404, "Element nicht gefunden.");
+      }
+      const containerChildren = await tx.select({ id: gardenPaths.id }).from(gardenPaths).where(
+        and(
+          eq(gardenPaths.gardenId, auth.garden.id),
+          body.elementType === "bed"
+            ? eq(gardenPaths.containerBedId, body.element.id)
+            : eq(gardenPaths.containerObjectId, body.element.id),
+        ),
+      ).limit(1);
+      if (containerChildren[0]) {
+        throw new AuthError(409, "Zuerst die zugeordneten Pflanzsäcke entfernen.");
       }
 
       if (body.elementType === "bed") {
@@ -116,7 +144,7 @@ export async function DELETE(request: NextRequest) {
         and(eq(table.id, body.element.id), eq(table.gardenId, auth.garden.id)),
       ).returning({ id: table.id });
       if (!deleted[0]) {
-        throw new AuthError(404, body.elementType === "bed" ? "Beet nicht gefunden." : "Weg nicht gefunden.");
+        throw new AuthError(404, "Element nicht gefunden.");
       }
     });
     return NextResponse.json({ success: true });

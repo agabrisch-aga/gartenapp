@@ -1,9 +1,9 @@
 import { and, asc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
-import { beds } from "@/db/schema";
+import { beds, gardenPaths } from "@/db/schema";
 import { isBedLayout } from "@/lib/bed-layout";
 import { requireGarden } from "@/lib/garden-access";
-import { hasGardenLayoutConflict } from "@/lib/garden-layout-server";
+import { hasGardenLayoutConflict, updateGardenElementLayout } from "@/lib/garden-layout-server";
 import { getDb } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
 import { bedInputSchema, bedUpdateSchema, getGardenLayoutRowsError, idRequestSchema } from "@/lib/validations";
@@ -11,7 +11,7 @@ import { bedInputSchema, bedUpdateSchema, getGardenLayoutRowsError, idRequestSch
 export const dynamic = "force-dynamic";
 
 function layoutConflictResponse() {
-  return NextResponse.json({ error: "Beete und Wege dürfen sich nicht überlappen." }, { status: 409 });
+  return NextResponse.json({ error: "Gartenelemente dürfen sich nicht überlappen." }, { status: 409 });
 }
 
 export async function GET() {
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     if (rowsError) {
       return NextResponse.json({ error: rowsError }, { status: 400 });
     }
-    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, undefined, auth.garden.gridRows, auth.garden.gridColumns)) {
+    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, undefined, auth.garden.gridRows, auth.garden.gridColumns, { elementType: "bed", id: "new" })) {
       return layoutConflictResponse();
     }
     const [bed] = await getDb().insert(beds).values({ ...data, gardenId: auth.garden.id }).returning();
@@ -54,8 +54,9 @@ export async function PUT(request: NextRequest) {
     if (rowsError) {
       return NextResponse.json({ error: rowsError }, { status: 400 });
     }
-    if (isBedLayout(data) && await hasGardenLayoutConflict(auth.garden.id, data, { elementType: "bed", id }, auth.garden.gridRows, auth.garden.gridColumns)) {
-      return layoutConflictResponse();
+    if (isBedLayout(data)) {
+      const bed = await updateGardenElementLayout(auth.garden.id, "bed", id, data, data, auth.garden.gridRows, auth.garden.gridColumns);
+      return NextResponse.json(bed);
     }
     const [bed] = await getDb()
       .update(beds)
@@ -76,6 +77,10 @@ export async function DELETE(request: NextRequest) {
   try {
     const auth = await requireGarden(request);
     const { id } = idRequestSchema.parse(await request.json());
+    const [containerChild] = await getDb().select({ id: gardenPaths.id }).from(gardenPaths).where(and(eq(gardenPaths.gardenId, auth.garden.id), eq(gardenPaths.containerBedId, id))).limit(1);
+    if (containerChild) {
+      return NextResponse.json({ error: "Zuerst die zugeordneten Pflanzsäcke entfernen." }, { status: 409 });
+    }
     const [deleted] = await getDb()
       .delete(beds)
       .where(and(eq(beds.id, id), eq(beds.gardenId, auth.garden.id)))
