@@ -13,6 +13,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Foto-Planassistent mit Mistral, ausdrücklicher Einwilligung, korrigierbarer Vorschau und kontrolliertem Import
 - Pflanz-Tagebuch mit Suche über Beetpflanzen und Saatgut
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
+- Ein-Wege-Synchronisation der Erinnerungen zu Google Calendar mit OAuth, Kalender auswahl und manuellem Sync
 - Gartenkalender mit Aussaat-, Pflanz- und Ernte-Empfehlungen sowie separaten eigenen Pflanzdaten
 - Ausgewählte Kalender-Erinnerungen mit transaktionaler Duplikatprüfung
 - Ernte-Einträge und Ernte-Statistiken nach Monat und Pflanze
@@ -68,9 +69,24 @@ Beete können Sonnenverhältnisse, Bodenfeuchte und optional eine Bodenart speic
 
 Unter **Beete & Pflanzen → Plan aus Foto** kann ein JPEG-, PNG- oder WebP-Bild bis 5 MB hochgeladen werden. Erst nach ausdrücklicher Einwilligung wird es zur Analyse an Mistral übertragen; es wird nicht dauerhaft gespeichert. Die Antwort muss einem strikten Schema entsprechen und wird bei ungültigen oder überlappenden Elementen verworfen. In der Vorschau lassen sich Elemente abwählen, Namen, Rasterwerte und Pflanzen korrigieren. Erst der separate Import legt ausgewählte Elemente transaktional an. Vorhandene Beet- und Wegnamen werden wiederverwendet, Pflanzen-Duplikate übersprungen und nichts gelöscht oder überschrieben. Die Analyse besitzt ein instanz-lokales Rate-Limit von fünf Anfragen pro 15 Minuten.
 
+## Google Calendar
+
+Unter **Erinnerungen → Google Calendar** lassen sich alle Garten-Erinnerungen einseitig als ganztägige Termine in Google Calendar übertragen. Der manuelle Sync erstellt fehlende Termine, aktualisiert vorhandene Termine und löscht Google-Termine, deren Erinnerung in der App nicht mehr vorhanden ist. Erledigte Erinnerungen bleiben mit entsprechend gekennzeichneter Beschreibung erhalten. Da es sich um ganztägige Termine handelt, ist keine Zeitzonenumrechnung erforderlich.
+
+Für die Einrichtung in der Google Cloud Console:
+
+1. Ein Projekt erstellen und die **Google Calendar API** aktivieren.
+2. Den **OAuth-Zustimmungsbildschirm** konfigurieren und die eigenen Google-Konten als Testnutzer freigeben, solange die App sich im Testmodus befindet.
+3. Unter **Anmeldedaten** einen OAuth-Client vom Typ **Webapplication** erstellen.
+4. Als autorisierte Weiterleitungs-URI exakt `https://<deine-domain>/api/google-calendar/callback` eintragen. Für lokale Entwicklung gilt `http://localhost:3000/api/google-calendar/callback`.
+5. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` und `GOOGLE_REDIRECT_URI` in der Serverumgebung setzen und die App neu starten. Die Werte stehen nicht im Repository.
+6. Vor der ersten Nutzung die Migration `0014_google_calendar.sql` mit `npm run db:migrate` anwenden.
+
+Die App fordert nur die Scopes `calendar.readonly` und `calendar.events` an. Der Refresh-Token wird mit `API_KEY_ENCRYPTION_KEY` verschlüsselt gespeichert und nie an den Browser zurückgegeben. Unter **Erinnerungen** werden Google-Konto verbunden, ein beschreibbarer Zielkalender ausgewählt und der Sync manuell gestartet. Beim Kalenderwechsel werden alte Sync-Termine nach Bestätigung entfernt. Beim Trennen kann gewählt werden, ob die übertragenen Termine in Google erhalten bleiben oder ebenfalls gelöscht werden.
+
 ## Backup & Export
 
-Unter **Mehr → Backup & Export** lässt sich ein versioniertes JSON-Backup (`gartenapp-backup`, Version 1) herunterladen. Es enthält Garten-Einstellungen, Beete und Layouts, Wege, Pflanzen, Erinnerungen, Tagebuch, Ernten, Saatgut und Foto-Metadaten. Base64-Bilddateien, Passwörter, Sitzungen und API-Keys werden nicht exportiert; die Datei kann trotzdem persönliche Garten-, Tagebuch- und Standortdaten enthalten.
+Unter **Mehr → Backup & Export** lässt sich ein versioniertes JSON-Backup (`gartenapp-backup`, Version 1) herunterladen. Es enthält Garten-Einstellungen, Beete und Layouts, Wege, Pflanzen, Erinnerungen, Tagebuch, Ernten, Saatgut und Foto-Metadaten. Base64-Bilddateien, Passwörter, Sitzungen, API-Keys, Google-Zugangstoken und Google-Sync-Verknüpfungen werden nicht exportiert; die Datei kann trotzdem persönliche Garten-, Tagebuch- und Standortdaten enthalten.
 
 Die Wiederherstellung zeigt zuerst eine Vorschau mit neuen und bereits vorhandenen Einträgen sowie dem Zielraster in Spalten × Zeilen. Der Restore läuft transaktional, verwendet vorhandene Beete und Wege anhand eindeutiger Namen wieder, ergänzt fehlende Daten und überspringt Duplikate. Mehrdeutige Namen oder Layout-Kollisionen blockieren den Import. Es wird nichts gelöscht und standardmäßig nichts überschrieben. Garten-Einstellungen werden nur nach ausdrücklicher separater Auswahl übernommen. Aktuelle Backups enthalten die Rasterdimensionen. Ältere Backups ohne diese Angaben werden anhand des bisherigen Maßstabs oder der Gartenmaße proportional in das 25-cm-Raster umgerechnet; bei positionierten Layouts ohne bekannte alte Feldgröße wird der Import mit einer verständlichen Fehlermeldung abgelehnt. Foto-Metadaten werden ausgewiesen, die fehlenden Bilddateien jedoch nicht wiederhergestellt. Kategorie und Sorte sowie die Saatgut-Verknüpfung von Pflanzen werden über stabile Index-Referenzen im Backup exportiert; Saatgut wird beim Restore vor den Pflanzen aufgelöst. Backup-Dateien sind auf 5 MB begrenzt.
 

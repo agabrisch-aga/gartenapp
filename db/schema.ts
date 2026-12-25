@@ -71,6 +71,33 @@ export const userSecrets = pgTable("user_secrets", {
   updatedAt: updatedAt(),
 });
 
+export const googleCalendarConnections = pgTable("google_calendar_connections", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  refreshCiphertext: text("refresh_ciphertext").notNull(),
+  refreshIv: text("refresh_iv").notNull(),
+  refreshAuthTag: text("refresh_auth_tag").notNull(),
+  keyVersion: integer("key_version").notNull().default(1),
+  scope: text("scope").notNull(),
+  calendarId: text("calendar_id"),
+  calendarSummary: text("calendar_summary"),
+  lastSyncAt: timestamp("last_sync_at", { withTimezone: true, mode: "string" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const googleCalendarSyncEntries = pgTable("google_calendar_sync_entries", {
+  reminderId: text("reminder_id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  googleEventId: text("google_event_id").notNull(),
+  calendarId: text("calendar_id").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const beds = pgTable("beds", {
   id: primaryId(),
   gardenId: gardenId(),
