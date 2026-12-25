@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { CategorySelect } from "@/components/garden/category-select";
+import { SeedSearchPicker } from "@/components/garden/seed-search-picker";
 import { useState, type FormEvent } from "react";
 import { SiteRecommendations } from "@/components/garden/site-recommendations";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export function PlantForm({
     companion: plant?.companion ?? "",
   };
   const [form, setForm] = useState<PlantFormValue>(initial);
-  const { data: seeds } = useResource<Seed[]>("/api/seeds");
+  const { data: seeds, loading: seedsLoading } = useResource<Seed[]>("/api/seeds");
   const [emojiTouched, setEmojiTouched] = useState(Boolean(plant && plant.emoji !== "🌱" && plant.emoji !== initialEmojiSuggestion));
   const [detailsOpen, setDetailsOpen] = useState(Boolean(plant));
   const [saving, setSaving] = useState(false);
@@ -230,14 +231,15 @@ export function PlantForm({
         <form onSubmit={handleSubmit} className="space-y-5">
           <fieldset disabled={saving || deleting} className="space-y-5">
             <div>
-              <Field label="Saatgut übernehmen (optional)">
-                <Select aria-label="Saatgut übernehmen (optional)" value={form.seedId} onChange={(event) => selectSeed(event.target.value)} aria-invalid={Boolean(fieldErrors.seedId)}>
-                  <option value="">Kein Saatgut verknüpft</option>
-                  {(seeds ?? []).map((seed) => (
-                    <option key={seed.id} value={seed.id}>{[seed.category, seed.name, seed.variety].filter(Boolean).join(" · ")}</option>
-                  ))}
-                </Select>
-              </Field>
+              <SeedSearchPicker
+                seeds={seeds ?? []}
+                value={form.seedId}
+                onChange={selectSeed}
+                disabled={saving || deleting}
+                loading={seedsLoading}
+                invalid={Boolean(fieldErrors.seedId)}
+                autoFocus={!plant}
+              />
               <p className="mt-1 text-xs text-muted">Name, Kategorie und Sorte werden aus dem Saatgut übernommen.</p>
               <FieldError id="plant-seed-error" message={fieldErrors.seedId} />
             </div>
@@ -252,7 +254,7 @@ export function PlantForm({
             </div>
             <div>
               <Field label="Name">
-                <Input data-autofocus value={form.name} onChange={(event) => updateName(event.target.value)} placeholder="z. B. Tomate Primabella" required maxLength={100} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "plant-name-error" : undefined} />
+                <Input data-autofocus={plant ? true : undefined} value={form.name} onChange={(event) => updateName(event.target.value)} placeholder="z. B. Tomate Primabella" required maxLength={100} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "plant-name-error" : undefined} />
               </Field>
               <FieldError id="plant-name-error" message={fieldErrors.name} />
             </div>
