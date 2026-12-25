@@ -12,8 +12,11 @@ import {
   startOfWeek,
 } from "date-fns";
 import { de } from "date-fns/locale";
+import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { CalendarEntryFormDrawer } from "@/components/garden/calendar-entry-form-drawer";
+import { PlantForm } from "@/components/garden/plant-form";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { apiRequest } from "@/lib/client-api";
@@ -27,7 +30,7 @@ import {
 } from "@/lib/garden-calendar";
 import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
-import type { HarvestEntryWithPlant, Plant, Reminder } from "@/types";
+import type { BedWithPlants, HarvestEntryWithPlant, PlantWithBed, Reminder } from "@/types";
 
 const weekDays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const filters: Array<{ value: "alle" | CalendarCategory; label: string }> = [
@@ -35,11 +38,13 @@ const filters: Array<{ value: "alle" | CalendarCategory; label: string }> = [
   { value: "aussaat", label: "Aussaat" },
   { value: "pflanzung", label: "Pflanzung" },
   { value: "ernte", label: "Ernte" },
+  { value: "pflege", label: "Pflege" },
 ];
 const categoryLabels: Record<CalendarCategory, string> = {
   aussaat: "Aussaat",
   pflanzung: "Pflanzung",
   ernte: "Ernte",
+  pflege: "Pflege",
 };
 const sourceLabels: Record<CalendarEvent["source"], string> = {
   empfehlung: "Empfehlung",
@@ -51,6 +56,8 @@ const sourceClasses: Record<CalendarEvent["source"], string> = {
   eingetragen: "bg-forest",
   geerntet: "bg-terracotta",
 };
+
+type EditingEntry = { kind: "reminder" | "harvest" | "plant"; id: string };
 
 function eventMatchesFilter(event: CalendarEvent, filter: "alle" | CalendarCategory) {
   return filter === "alle" || event.category === filter;
@@ -64,15 +71,19 @@ export function HarvestCalendar() {
   const [importing, setImporting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const plantsResource = useResource<Plant[]>("/api/plants");
+  const [editingEntry, setEditingEntry] = useState<EditingEntry | null>(null);
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+  const plantsResource = useResource<PlantWithBed[]>("/api/plants");
   const entriesResource = useResource<HarvestEntryWithPlant[]>("/api/harvest");
   const remindersResource = useResource<Reminder[]>("/api/reminders");
+  const bedsResource = useResource<BedWithPlants[]>("/api/beds");
 
-  const loading = plantsResource.loading || entriesResource.loading;
-  const error = plantsResource.error ?? entriesResource.error;
+  const loading = plantsResource.loading || entriesResource.loading || remindersResource.loading || bedsResource.loading;
+  const error = plantsResource.error ?? entriesResource.error ?? remindersResource.error ?? bedsResource.error;
   const plants = plantsResource.data ?? [];
   const entries = entriesResource.data ?? [];
   const reminders = remindersResource.data ?? [];
+  const beds = bedsResource.data ?? [];
   const days = eachDayOfInterval({
     start: startOfWeek(startOfMonth(month), { weekStartsOn: 1 }),
     end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
@@ -81,12 +92,12 @@ export function HarvestCalendar() {
 
   for (const day of days) {
     const date = format(day, "yyyy-MM-dd");
-    const events = getCalendarEventsForDate(date, plants, entries)
+    const events = getCalendarEventsForDate(date, plants, entries, reminders)
       .filter((event) => eventMatchesFilter(event, filter));
     eventsByDate.set(date, events);
   }
 
-  const selectedEvents = getCalendarEventsForDate(selectedDate, plants, entries)
+  const selectedEvents = getCalendarEventsForDate(selectedDate, plants, entries, reminders)
     .filter((event) => eventMatchesFilter(event, filter));
   const monthKey = format(month, "yyyy-MM");
   const candidates = getCalendarReminderCandidates(monthKey, plants);
@@ -97,6 +108,15 @@ export function HarvestCalendar() {
     selectedReminderIds.has(candidate.id)
     && !existingReminderKeys.has(getCalendarReminderKey(candidate.title, candidate.date, candidate.type)),
   );
+  const editingReminder = editingEntry?.kind === "reminder"
+    ? reminders.find((reminder) => reminder.id === editingEntry.id) ?? null
+    : null;
+  const editingHarvest = editingEntry?.kind === "harvest"
+    ? entries.find((entry) => entry.id === editingEntry.id) ?? null
+    : null;
+  const editingPlant = editingEntry?.kind === "plant"
+    ? plants.find((plant) => plant.id === editingEntry.id) ?? null
+    : null;
 
   function clearReminderSelection() {
     setSelectedReminderIds(new Set());
@@ -163,6 +183,50 @@ export function HarvestCalendar() {
       setActionError(caught instanceof Error ? caught.message : "Erinnerungen konnten nicht angelegt werden.");
     } finally {
       setImporting(false);
+    }
+  }
+
+  function getEditingEntry(event: CalendarEvent): EditingEntry | null {
+    if (event.reminderId) {
+      return { kind: "reminder", id: event.reminderId };
+    }
+    if (event.harvestEntryId) {
+      return { kind: "harvest", id: event.harvestEntryId };
+    }
+    if (event.plantId) {
+      return { kind: "plant", id: event.plantId };
+    }
+    return null;
+  }
+
+  async function reloadCalendarData() {
+    await Promise.all([
+      plantsResource.reload(),
+      entriesResource.reload(),
+      remindersResource.reload(),
+      bedsResource.reload(),
+    ]);
+  }
+
+  async function removeCalendarEvent(event: CalendarEvent) {
+    const entry = getEditingEntry(event);
+    if (!entry || entry.kind === "plant") {
+      return;
+    }
+    if (!window.confirm(`„${event.title}“ löschen?`)) {
+      return;
+    }
+    setDeletingEventId(event.id);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      await apiRequest(entry.kind === "reminder" ? "/api/reminders" : "/api/harvest", "DELETE", { id: entry.id });
+      await reloadCalendarData();
+      setActionMessage("Kalendereintrag gelöscht.");
+    } catch (caught) {
+      setActionError(caught instanceof Error ? caught.message : "Kalendereintrag konnte nicht gelöscht werden.");
+    } finally {
+      setDeletingEventId(null);
     }
   }
 
@@ -274,13 +338,28 @@ export function HarvestCalendar() {
                 <p className="mt-2 text-sm text-muted">Keine Einträge in diesem Bereich.</p>
               ) : (
                 <ul className="mt-3 space-y-2">
-                  {selectedEvents.map((event) => (
-                    <li key={event.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 text-sm">
-                      <span className={cn("h-2 w-2 shrink-0 rounded-full", sourceClasses[event.source])} aria-hidden="true" />
-                      <span className="min-w-0 flex-1 font-medium text-ink">{event.title}</span>
-                      <span className="text-xs text-muted">{categoryLabels[event.category]} · {sourceLabels[event.source]}</span>
-                    </li>
-                  ))}
+                  {selectedEvents.map((event) => {
+                    const entry = getEditingEntry(event);
+                    return (
+                      <li key={event.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 text-sm">
+                        <span className={cn("h-2 w-2 shrink-0 rounded-full", sourceClasses[event.source])} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 font-medium text-ink">{event.title}</span>
+                        <span className="text-xs text-muted">{categoryLabels[event.category]} · {sourceLabels[event.source]}</span>
+                        {entry && (
+                          <div className="flex shrink-0 gap-1">
+                            <Button variant="secondary" className="px-2" onClick={() => setEditingEntry(entry)} aria-label={`${event.title} bearbeiten`}>
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                            {entry.kind !== "plant" && (
+                              <Button variant="secondary" className="px-2 text-terracotta" onClick={() => void removeCalendarEvent(event)} disabled={deletingEventId === event.id} aria-label={`${event.title} löschen`}>
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -346,6 +425,36 @@ export function HarvestCalendar() {
         {actionError && <p role="alert" className="text-sm text-terracotta">{actionError}</p>}
         {actionMessage && <p role="status" className="text-sm text-forest">{actionMessage}</p>}
       </Panel>
+
+      {editingReminder && (
+        <CalendarEntryFormDrawer
+          key={editingReminder.id}
+          entry={{ kind: "reminder", entry: editingReminder }}
+          plants={plants}
+          onClose={() => setEditingEntry(null)}
+          onSaved={reloadCalendarData}
+        />
+      )}
+      {editingHarvest && (
+        <CalendarEntryFormDrawer
+          key={editingHarvest.id}
+          entry={{ kind: "harvest", entry: editingHarvest }}
+          plants={plants}
+          onClose={() => setEditingEntry(null)}
+          onSaved={reloadCalendarData}
+        />
+      )}
+      {editingPlant && (
+        <PlantForm
+          key={editingPlant.id}
+          plant={editingPlant}
+          beds={beds}
+          paths={[]}
+          categories={plants.flatMap((plant) => plant.category ? [plant.category] : [])}
+          onClose={() => setEditingEntry(null)}
+          onSaved={reloadCalendarData}
+        />
+      )}
     </div>
   );
 }

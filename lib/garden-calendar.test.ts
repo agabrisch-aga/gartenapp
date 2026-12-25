@@ -33,22 +33,39 @@ describe("Kulturzeiträume", () => {
 });
 
 describe("getCalendarEventsForDate", () => {
-  it("unterscheidet Aussaat-Empfehlungen von eingetragenen Daten", () => {
-    const sowing = getCalendarEventsForDate("2026-03-15", [tomato], []);
+  it("zeigt Aussaat-Empfehlungen nur am Monatsanfang und eigene Daten am echten Datum", () => {
+    const sowing = getCalendarEventsForDate("2026-03-01", [tomato], []);
     expect(sowing).toHaveLength(1);
     expect(sowing[0]).toMatchObject({ category: "aussaat", source: "empfehlung" });
+    expect(getCalendarEventsForDate("2026-03-15", [tomato], [])).toEqual([]);
+
+    const recommendation = getCalendarEventsForDate("2026-05-01", [tomato], []);
+    expect(recommendation).toHaveLength(1);
+    expect(recommendation[0].source).toBe("empfehlung");
 
     const planting = getCalendarEventsForDate("2026-05-10", [tomato], []);
-    expect(planting).toHaveLength(2);
-    expect(planting.map((event) => event.source).sort()).toEqual(["eingetragen", "empfehlung"]);
+    expect(planting).toHaveLength(1);
+    expect(planting[0]).toMatchObject({ source: "eingetragen", plantId: tomato.id });
   });
 
-  it("zeigt empfohlene und eingetragene Erntezeiträume getrennt", () => {
-    const events = getCalendarEventsForDate("2026-07-15", [tomato], []);
+  it("lässt den Februar nach dem ersten Tag ohne Empfehlungstermine", () => {
+    expect(getCalendarEventsForDate("2026-02-01", [tomato], [])).not.toEqual([]);
+    for (let day = 2; day <= 28; day += 1) {
+      const date = `2026-02-${String(day).padStart(2, "0")}`;
+      expect(getCalendarEventsForDate(date, [tomato], [])).toEqual([]);
+    }
+  });
 
-    expect(events).toHaveLength(2);
-    expect(events.every((event) => event.category === "ernte")).toBe(true);
-    expect(events.map((event) => event.source).sort()).toEqual(["eingetragen", "empfehlung"]);
+  it("zeigt Ernteempfehlungen am Monatsanfang und eigene Zeiträume nur an Start und Ende", () => {
+    const start = getCalendarEventsForDate("2026-07-01", [tomato], []);
+    expect(start).toHaveLength(2);
+    expect(start.every((event) => event.category === "ernte")).toBe(true);
+    expect(start.map((event) => event.source).sort()).toEqual(["eingetragen", "empfehlung"]);
+
+    expect(getCalendarEventsForDate("2026-07-15", [tomato], [])).toEqual([]);
+    const end = getCalendarEventsForDate("2026-09-30", [tomato], []);
+    expect(end).toHaveLength(1);
+    expect(end[0]).toMatchObject({ source: "eingetragen", plantId: tomato.id });
   });
 
   it("behält eigene Daten unbekannter Pflanzen und tatsächliche Ernten bei", () => {
@@ -69,6 +86,23 @@ describe("getCalendarEventsForDate", () => {
     expect(events.map((event) => event.source).sort()).toEqual(["eingetragen", "geerntet"]);
     expect(events.some((event) => event.title.includes("1,3") || event.title.includes("1.3"))).toBe(true);
   });
+
+  it("übernimmt eigene Erinnerungen mit Kategorie und Bearbeiten-ID", () => {
+    const events = getCalendarEventsForDate("2026-02-01", [], [], [{
+      id: "reminder-1",
+      title: "Tomaten gießen",
+      date: "2026-02-01",
+      type: "giessen",
+    }]);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      category: "pflege",
+      source: "eingetragen",
+      reminderId: "reminder-1",
+      title: "Tomaten gießen",
+    });
+  });
 });
 
 describe("getCalendarReminderCandidates", () => {
@@ -79,6 +113,8 @@ describe("getCalendarReminderCandidates", () => {
     expect(candidates.map((candidate) => candidate.date)).toEqual(["2026-05-01", "2026-05-10"]);
     expect(candidates.map((candidate) => candidate.source).sort()).toEqual(["eingetragen", "empfehlung"]);
     expect(getCalendarReminderCandidates("2026-01", [tomato])).toEqual([]);
+    expect(getCalendarReminderCandidates("2026-03", [tomato]).map((candidate) => candidate.date)).toEqual(["2026-03-01"]);
+    expect(getCalendarReminderCandidates("2026-04", [tomato]).map((candidate) => candidate.date)).toEqual(["2026-04-01"]);
   });
 
   it("begrenzt Erinnerungen auf 100 Zeichen", () => {
