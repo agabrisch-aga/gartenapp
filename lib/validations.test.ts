@@ -8,6 +8,8 @@ import {
   gardenLocationSchema,
   gardenSettingsSchema,
   getGardenLayoutRowsError,
+  googleCalendarDisconnectSchema,
+  googleCalendarSelectionSchema,
   journalInputSchema,
   pathInputSchema,
   plantInputSchema,
@@ -460,5 +462,14 @@ describe("journalInputSchema", () => {
 
     expect(result.seedId).toBe(seedId);
     expect(journalInputSchema.safeParse({ ...result, seedId: "keine-uuid" }).success).toBe(false);
+  });
+});
+
+describe("Google Calendar Validierung", () => {
+  it("validiert die Kalender auswahl und den Standard beim Trennen", () => {
+    expect(googleCalendarSelectionSchema.parse({ calendarId: "  calendar-1  " })).toEqual({ calendarId: "calendar-1" });
+    expect(googleCalendarSelectionSchema.safeParse({ calendarId: "" }).success).toBe(false);
+    expect(googleCalendarDisconnectSchema.parse({})).toEqual({ deleteEvents: false });
+    expect(googleCalendarDisconnectSchema.parse({ deleteEvents: true })).toEqual({ deleteEvents: true });
   });
 });

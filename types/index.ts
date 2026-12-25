@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { beds, gardenPaths, gardens, harvestEntries, journalEntries, photos, plants, reminders, seeds } from "@/db/schema";
+import type { beds, gardenPaths, gardens, googleCalendarConnections, googleCalendarSyncEntries, harvestEntries, journalEntries, photos, plants, reminders, seeds } from "@/db/schema";
 import type {
   bedInputSchema,
   gardenSettingsSchema,
@@ -20,6 +20,31 @@ export type JournalEntry = typeof journalEntries.$inferSelect;
 export type HarvestEntry = typeof harvestEntries.$inferSelect;
 export type Seed = typeof seeds.$inferSelect;
 export type Photo = typeof photos.$inferSelect;
+export type GoogleCalendarConnection = typeof googleCalendarConnections.$inferSelect;
+export type GoogleCalendarSyncEntry = typeof googleCalendarSyncEntries.$inferSelect;
+
+export type GoogleCalendarStatus = {
+  configured: boolean;
+  connected: boolean;
+  calendarId: string | null;
+  calendarSummary: string | null;
+  lastSyncAt: string | null;
+  syncCount: number;
+};
+
+export type GoogleCalendarListEntry = {
+  id: string;
+  summary: string;
+  primary: boolean;
+  accessRole: string;
+};
+
+export type GoogleCalendarSyncResult = {
+  created: number;
+  updated: number;
+  deleted: number;
+  failed: number;
+};
 
 export type BedWithPlants = Bed & { plants: Plant[] };
 export type PlantWithBed = Plant & { bed: Bed };

@@ -1,3 +1,4 @@
+import { GoogleCalendarSettings } from "@/components/garden/google-calendar-settings";
 import { RemindersManager } from "@/components/garden/reminders-manager";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -7,8 +8,9 @@ export default function ErinnerungenPage() {
       <PageHeader
         eyebrow="Gießen & Pflege"
         title="Erinnerungen"
-        description="Behalte Gießen, Düngen, Ernte und Pflege im Blick."
+        description="Behalte Gießen, Düngen, Ernte und Pflege im Blick und synchronisiere sie mit Google Calendar."
       />
+      <GoogleCalendarSettings />
       <RemindersManager />
     </div>
   );

@@ -369,6 +369,14 @@ export const calendarReminderImportSchema = z.object({
 
 export const reminderUpdateSchema = reminderSchema.partial().extend({ id: idSchema });
 
+export const googleCalendarSelectionSchema = z.object({
+  calendarId: z.string().trim().min(1, "Bitte einen Kalender auswählen.").max(255, "Kalender-ID ist zu lang."),
+});
+
+export const googleCalendarDisconnectSchema = z.object({
+  deleteEvents: z.boolean().default(false),
+});
+
 export const journalInputSchema = z.object({
   plantId: z.string().uuid("Ungültige Pflanzen-ID.").optional().nullable(),
   seedId: z.string().uuid("Ungültige Saatgut-ID.").optional().nullable(),
