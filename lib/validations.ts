@@ -380,6 +380,7 @@ const plantShape = {
   bedId: z.string().min(1, "Bitte ein Beet auswählen.").uuid("Ungültige Beet-ID.").optional().nullable(),
   locationType: z.enum(PLANT_LOCATION_TYPES),
   planted: dateSchema,
+  bedUntil: optionalDateSchema,
   harvestStart: optionalDateSchema,
   harvestEnd: optionalDateSchema,
   waterNeeds: z.enum(["hoch", "mittel", "niedrig"]),
@@ -412,6 +413,24 @@ function validatePlantLocation(
   }
 }
 
+function validatePlantDates(
+  data: { planted?: string; bedUntil?: string | null },
+  context: z.RefinementCtx,
+) {
+  if (data.planted && data.bedUntil && data.bedUntil < data.planted) {
+    context.addIssue({
+      code: "custom",
+      message: "„Beet belegt bis“ darf nicht vor dem Pflanzdatum liegen.",
+      path: ["bedUntil"],
+    });
+  }
+}
+
+export const plantDateSchema = z.object({
+  planted: plantShape.planted,
+  bedUntil: plantShape.bedUntil,
+}).superRefine(validatePlantDates);
+
 export const plantLocationSchema = z.object({
   bedId: plantShape.bedId,
   locationType: plantShape.locationType,
@@ -424,7 +443,10 @@ export const plantInputSchema = plantSchema.extend({
   waterNeeds: plantShape.waterNeeds.default("mittel"),
   status: plantShape.status.default("gepflanzt"),
   locationType: plantShape.locationType.default("beet"),
-}).superRefine(validatePlantLocation);
+}).superRefine((data, context) => {
+  validatePlantLocation(data, context);
+  validatePlantDates(data, context);
+});
 
 export const gardenElementRestoreSchema = z.union([
   z.object({
@@ -475,7 +497,7 @@ export const gardenElementRestoreSchema = z.union([
 
 export type GardenElementRestore = z.infer<typeof gardenElementRestoreSchema>;
 
-export const plantUpdateSchema = plantSchema.partial().extend({ id: idSchema });
+export const plantUpdateSchema = plantSchema.partial().extend({ id: idSchema }).superRefine(validatePlantDates);
 
 const reminderShape = {
   title: z.string().trim().min(1, "Titel ist erforderlich.").max(100, "Titel ist zu lang."),

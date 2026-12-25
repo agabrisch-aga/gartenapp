@@ -60,6 +60,16 @@ describe("gardenPlanSchema", () => {
     ).toBe(false);
   });
 
+  it("lehnt ein Beetende vor dem Pflanzdatum ab", () => {
+    expect(gardenPlanSchema.safeParse({
+      version: 1,
+      beds: [{
+        name: "Beet",
+        plants: [{ name: "Tomate", planted: "2027-05-01", bedUntil: "2027-04-30" }],
+      }],
+    }).success).toBe(false);
+  });
+
   it("lehnt einen leeren Plan und ungültige Erntezeiträume ab", () => {
     expect(gardenPlanSchema.safeParse({ version: 1 }).success).toBe(false);
     expect(

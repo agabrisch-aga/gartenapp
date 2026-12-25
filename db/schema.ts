@@ -143,6 +143,7 @@ export const plants = pgTable("plants", {
     .references(() => beds.id, { onDelete: "cascade" }),
   locationType: text("location_type").notNull().default("beet"),
   planted: date("planted", { mode: "string" }).notNull(),
+  bedUntil: date("bed_until", { mode: "string" }),
   harvestStart: date("harvest_start", { mode: "string" }),
   harvestEnd: date("harvest_end", { mode: "string" }),
   waterNeeds: text("water_needs").notNull().default("mittel"),

@@ -13,13 +13,23 @@ import { PlantForm } from "@/components/garden/plant-form";
 import { SiteRecommendations } from "@/components/garden/site-recommendations";
 import { PlantPhoto } from "@/components/garden/plant-photo";
 import { QuickCreateDialog } from "@/components/garden/quick-create-dialog";
+import { SeasonTimeline } from "@/components/garden/season-timeline";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
 import { useAuth } from "@/components/providers/auth-provider";
 import { layoutsEqual, type BedLayout } from "@/lib/bed-layout";
 import { apiRequest } from "@/lib/client-api";
-import { formatDate } from "@/lib/dates";
+import { formatDate, today } from "@/lib/dates";
+import {
+  DEFAULT_SEASON_FILTER,
+  clampDateToRange,
+  filterPlantsForDate,
+  getSeasonRange,
+  isPlantInBedOnDate,
+  shiftDateToYear,
+  type SeasonFilter,
+} from "@/lib/garden-seasons";
 import { filterPlants, getLatestPhotoByPlant } from "@/lib/garden-view";
 import { getGardenObjectIcon, getGardenObjectLabel, type GardenObjectType } from "@/lib/garden-objects";
 import { formatGridLength, getGardenPlanLists } from "@/lib/garden-plan-layout";
@@ -52,6 +62,12 @@ type LocalForm = {
   initialLayout?: BedLayout;
 };
 
+type SeasonState = {
+  year: number;
+  date: string;
+  filter: SeasonFilter;
+};
+
 export function GardenWorkspace() {
   const router = useRouter();
   const pathname = usePathname();
@@ -69,6 +85,10 @@ export function GardenWorkspace() {
   const [historyBusy, setHistoryBusy] = useState(false);
   const [history, dispatchHistory] = useReducer(gardenPlanHistoryReducer, initialGardenPlanHistory);
   const detailsRef = useRef<HTMLElement>(null);
+  const [season, setSeason] = useState<SeasonState>(() => {
+    const date = today();
+    return { year: Number(date.slice(0, 4)), date, filter: DEFAULT_SEASON_FILTER };
+  });
   const view = searchParams.get("ansicht") === "pflanzen" ? "pflanzen" : "plan";
   const selectedBedId = searchParams.get("beet");
   const selectedPathId = searchParams.get("weg");
@@ -100,6 +120,14 @@ export function GardenWorkspace() {
       ? objectList.find((object) => object.id === selectedObject.containerObjectId)?.name ?? null
       : null;
   const selectedBedEntry = planLists.entries.find((entry) => entry.bed.elementType === "bed" && entry.bed.source.id === selectedBedId);
+  const selectedBedPlants = selectedBed ? filterPlantsForDate(selectedBed.plants, season.date) : [];
+  const planBedList = bedList.map((bed) => ({ ...bed, plants: filterPlantsForDate(bed.plants, season.date) }));
+  const currentYear = Number(today().slice(0, 4));
+  const seasonYears = Array.from(new Set([
+    season.year,
+    ...Array.from({ length: 11 }, (_, index) => currentYear - 5 + index),
+    ...plantList.flatMap((plant) => [Number(plant.planted.slice(0, 4)), Number(plant.bedUntil?.slice(0, 4))]),
+  ])).filter((year) => Number.isInteger(year) && year >= 1000 && year <= 9999).sort((a, b) => b - a);
   const selectedPlant = plantList.find((plant) => plant.id === selectedPlantId) ?? null;
   const invalidBed = Boolean(selectedBedId && !loading && !selectedBed);
   const invalidPath = Boolean(selectedPathId && !loading && !selectedPath);
@@ -128,6 +156,21 @@ export function GardenWorkspace() {
     ? plantList.find((plant) => plant.id === activeForm.id) ?? null
     : null;
   const filteredPlants = filterPlants(plantList, query, bedFilter);
+
+  function changeSeasonFilter(filter: SeasonFilter) {
+    setSeason((current) => {
+      const range = getSeasonRange(current.year, filter);
+      const date = current.date >= range.start && current.date <= range.end ? current.date : range.start;
+      return { ...current, filter, date };
+    });
+  }
+
+  function changeSeasonYear(year: number) {
+    setSeason((current) => {
+      const range = getSeasonRange(year, current.filter);
+      return { ...current, year, date: clampDateToRange(shiftDateToYear(current.date, year), range) };
+    });
+  }
 
   function updateQuery(updates: Record<string, string | null>, replace = false) {
     const params = new URLSearchParams(searchParams.toString());
@@ -499,6 +542,15 @@ export function GardenWorkspace() {
           </div>
         ) : (
           <>
+            <SeasonTimeline
+              year={season.year}
+              date={season.date}
+              filter={season.filter}
+              years={seasonYears}
+              onYearChange={changeSeasonYear}
+              onDateChange={(date) => setSeason((current) => ({ ...current, date }))}
+              onFilterChange={changeSeasonFilter}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted">Klicken für Details · Ziehen verändert direkt · Freie Fläche aufziehen legt neu an.</p>
               <div className="flex flex-wrap gap-2">
@@ -543,7 +595,7 @@ export function GardenWorkspace() {
             {(layoutSavingId || historyBusy) && <p role="status" className="text-sm text-muted">{historyBusy ? "Verlaufsschritt wird angewendet …" : "Gartenplan wird gespeichert …"}</p>}
             <div className="grid items-start gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_340px]">
               <BedPlan
-                beds={bedList}
+                beds={planBedList}
                 paths={elementList}
                 selectedBedId={selectedBed?.id}
                 selectedPathId={selectedPath?.id}
@@ -628,24 +680,36 @@ export function GardenWorkspace() {
                       <Link href="/beete?ansicht=plan" aria-label="Beetauswahl schließen" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-forest"><X className="h-4 w-4" aria-hidden="true" /></Link>
                     </div>
                     <div className="mt-5 border-t border-line pt-4">
-                      <h3 className="text-sm font-semibold text-forest">{selectedBed.plants.length} {selectedBed.plants.length === 1 ? "Pflanze" : "Pflanzen"}</h3>
+                      <h3 className="text-sm font-semibold text-forest">{selectedBedPlants.length} von {selectedBed.plants.length} Pflanzen · {formatDate(season.date)}</h3>
                       {selectedBed.plants.length > 0 ? (
-                        <ul className="mt-2 divide-y divide-line">
-                          {selectedBed.plants.map((plant) => (
-                            <li key={plant.id}>
-                              <button type="button" onClick={() => updateQuery({ ansicht: "pflanzen", pflanze: plant.id, neu: null })} className="flex min-h-11 w-full items-center gap-2 py-2 text-left text-sm hover:text-terracotta">
-                                <span aria-hidden="true">{getPlantEmoji(plant)}</span><span className="min-w-0 flex-1 break-words">{plant.name}</span><ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
+                        <>
+                          <ul className="mt-2 divide-y divide-line">
+                            {selectedBed.plants.map((plant) => {
+                              const active = isPlantInBedOnDate(plant, season.date);
+                              return (
+                                <li key={plant.id}>
+                                  <button type="button" onClick={() => updateQuery({ ansicht: "pflanzen", pflanze: plant.id, neu: null })} className={cn("flex min-h-11 w-full items-center gap-2 py-2 text-left text-sm hover:text-terracotta", !active && "opacity-60")}>
+                                    <span aria-hidden="true">{getPlantEmoji(plant)}</span>
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block break-words">{plant.name}</span>
+                                      <span className="mt-0.5 block text-xs text-muted">{formatDate(plant.planted)} – {plant.bedUntil ? formatDate(plant.bedUntil) : "offen"}</span>
+                                    </span>
+                                    <span className={cn("shrink-0 rounded-full px-2 py-1 text-[10px] font-medium", active ? "bg-sage-light text-forest" : "bg-paper text-muted")}>{active ? "aktiv" : "nicht aktiv"}</span>
+                                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          {selectedBedPlants.length === 0 && <p className="mt-2 text-sm text-muted">An diesem Datum ist keine Kultur in diesem Beet aktiv.</p>}
+                        </>
                       ) : (
                         <p className="mt-2 text-sm text-muted">Noch keine Pflanzen in diesem Beet.</p>
                       )}
                     </div>
                     <SiteRecommendations
                       className="mt-5 border-t border-line pt-4"
-                      bed={selectedBed}
+                      bed={{ ...selectedBed, plants: selectedBedPlants }}
                       layout={selectedBedEntry?.layout}
                       gridCellSizeCm={authGarden?.gridCellSizeCm}
                     />
@@ -703,6 +767,7 @@ export function GardenWorkspace() {
                   {selectedPlant.category && <div><dt className="text-muted">Kategorie</dt><dd className="mt-1 font-medium">{selectedPlant.category}</dd></div>}
                   {selectedPlant.variety && <div><dt className="text-muted">Sorte</dt><dd className="mt-1 font-medium">{selectedPlant.variety}</dd></div>}
                   <div><dt className="text-muted">Gepflanzt</dt><dd className="mt-1 font-medium">{formatDate(selectedPlant.planted)}</dd></div>
+                  {selectedPlant.locationType === "beet" && <div><dt className="text-muted">Beet belegt bis</dt><dd className="mt-1 font-medium">{selectedPlant.bedUntil ? formatDate(selectedPlant.bedUntil) : "offen"}</dd></div>}
                   <div><dt className="text-muted">Status</dt><dd className="mt-1 font-medium">{selectedPlant.status}</dd></div>
                   <div><dt className="text-muted">Wasser</dt><dd className="mt-1 font-medium">{selectedPlant.waterNeeds}</dd></div>
                   <div><dt className="text-muted">Sonne</dt><dd className="mt-1 font-medium">{selectedPlant.sunNeed || "Keine Angabe"}</dd></div>

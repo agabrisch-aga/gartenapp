@@ -6,6 +6,7 @@ import { assertGardenBed, assertGardenSeed, requireGarden } from "@/lib/garden-a
 import { errorResponse } from "@/lib/http";
 import {
   idRequestSchema,
+  plantDateSchema,
   plantInputSchema,
   plantLocationSchema,
   plantUpdateSchema,
@@ -58,6 +59,7 @@ export async function PUT(request: NextRequest) {
 
     const merged = { ...existing, ...data };
     plantLocationSchema.parse(merged);
+    plantDateSchema.parse(merged);
     if (merged.locationType === "beet" && merged.bedId) {
       await assertGardenBed(auth.garden.id, merged.bedId);
     }

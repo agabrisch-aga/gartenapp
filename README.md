@@ -63,6 +63,14 @@ Pflanzen können neben einem Gartenbeet auch im **Frühbeet**, im **Topf** oder 
 
 Die Migration `0015_plant_locations.sql` ergänzt `location_type`, lockert `bed_id` zu einem nullable Feld und sichert die Kombination aus Standort und Beet-ID mit einer Check-Constraint. Backup und Restore verwenden für Pflanzen ohne Beet die zusätzliche Liste `unbeddedPlants`; auch Tagebuch-, Ernte- und Foto-Referenzen dieser Pflanzen bleiben erhalten. Ältere Backups ohne diese Liste bleiben kompatibel.
 
+### Saisonverlauf und Folgekulturen
+
+Der Gartenplan enthält einen Saisonverlauf mit Jahresauswahl, Datumsregler und den Filtern **Alle**, **Vorsaison**, **Hauptsaison** und **Nachsaison**. **Alle** ist der Standard und umfasst das ganze Jahr einschließlich Winter. Vorsaison umfasst 01.01–30.04, Hauptsaison 01.05–31.07 und Nachsaison 01.08–30.11; die Filter begrenzen den Datumsregler auf den jeweiligen Zeitraum.
+
+Eine Beetbelegung beginnt am Pflanzdatum und endet am optionalen Feld **„Beet belegt bis“**. Beide Grenzdaten sind einschließlich; ohne Enddatum gilt die Belegung als offen. Das Ernteende bleibt ein separates Feld und kann beim Vorschlag der Kulturzeiten als Ausgangswert für das Beetende dienen. So lassen sich mehrere Kulturen nacheinander im selben Beet erfassen. Im Raster erscheinen nur die am gewählten Datum aktiven Pflanzen, während die Beetdetails alle Kulturen mit Zeitraum und Aktivstatus zeigen.
+
+Die Migration `0018_plant_bed_until.sql` ergänzt `bed_until` und eine Check-Constraint gegen ein Enddatum vor dem Pflanzdatum. Sie muss vor dem Deployment angewendet werden. Import, Duplikate sowie Backup und Restore berücksichtigen das neue Datum; ältere Backups ohne das Feld bleiben kompatibel.
+
 ### Weitere Gartenobjekte
 
 Der Gartenplan unterstützt neben Beeten und Wegen auch **Gewächshäuser**, **Pflanzsäcke**, **Töpfe**, **Komposthaufen** und **Tonnen**. Alle Objekte verwenden das gemeinsame 25-cm-Raster und lassen sich verschieben, in der Größe ändern, drehen, duplizieren und über Undo/Redo verändern. Pflanzsack, Topf und Tonne besitzen ein Pflicht-Volumen in Litern; Gewächshaus und Komposthaufen werden über ihre Rastermaße beschrieben. Literangaben werden nicht in eine geschätzte Grundfläche umgerechnet—die Position und Größe wird separat im Raster festgelegt. Ein Pflanzsack startet standardmäßig mit genau einem Rasterfeld (25 × 25 cm).
