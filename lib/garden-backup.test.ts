@@ -120,11 +120,13 @@ function identicalExisting(backup: GardenBackup): ExistingBackupData {
     paths: backup.paths.map((path, index) => ({ id: `path-${index}`, name: path.name })),
     reminders: backup.reminders.map((item) => ({ title: item.title, date: item.date, type: item.type })),
     journalEntries: backup.journalEntries.map((entry) => ({
-      date: entry.date,
-      title: entry.title,
+      date: entry.date ?? null,
+      title: entry.title ?? null,
       content: entry.content,
       plantKey: getBackupPlantKey(backup, entry.plant),
       seedKey: getBackupSeedKey(backup, entry.seed),
+      entryType: entry.entryType,
+      tags: entry.tags,
     })),
     harvestEntries: backup.harvestEntries.map((entry) => ({
       date: entry.date,
@@ -149,6 +151,29 @@ describe("garden backup schema", () => {
     expect(parsed.format).toBe("gartenapp-backup");
     expect(parsed.photos[0]).not.toHaveProperty("url");
     expect(JSON.stringify(parsed)).not.toContain("data:image");
+  });
+
+  it("akzeptiert undatierte Erfahrungen und ergänzt Standards für ältere Einträge", () => {
+    const backup = validBackup();
+    expect(backup.journalEntries[0]).toMatchObject({ entryType: "notiz", tags: [] });
+
+    backup.journalEntries[0] = {
+      plant: null,
+      seed: null,
+      date: null,
+      title: null,
+      content: "Habanero keimt langsam",
+      mood: null,
+      entryType: "erfahrung",
+      tags: [" #Keimung ", "keimung", "Schärfe"],
+    };
+    const parsed = gardenBackupSchema.parse(backup);
+    expect(parsed.journalEntries[0]).toMatchObject({
+      date: null,
+      title: null,
+      entryType: "erfahrung",
+      tags: ["Keimung", "Schärfe"],
+    });
   });
 
   it("lehnt doppelte Namen und ungültige Referenzen ab", () => {
@@ -272,6 +297,19 @@ describe("backup preview", () => {
     expect(preview.duplicates.journalEntries).toBe(0);
   });
 
+  it("berücksichtigt Tagebuchtyp und Tags bei der Duplikatprüfung", () => {
+    const backup = validBackup();
+    backup.journalEntries[0].tags = ["Keimung", "Schärfe"];
+    const existing = identicalExisting(backup);
+    const different = validBackup();
+    different.journalEntries[0].tags = ["Topf"];
+    expect(createBackupPreview(different, existing, 48, 24).insert.journalEntries).toBe(1);
+
+    const reordered = validBackup();
+    reordered.journalEntries[0].tags = ["Schärfe", "Keimung"];
+    expect(createBackupPreview(reordered, existing, 48, 24).duplicates.journalEntries).toBe(1);
+  });
+
   it("unterscheidet Tagebuch-Verknüpfungen mit Pflanze und Saatgut", () => {
     const backup = validBackup();
     backup.journalEntries[0].plant = null;
@@ -300,6 +338,8 @@ describe("backup preview", () => {
       title: "Topf kontrolliert",
       content: "Neues Blatt",
       mood: null,
+      entryType: "notiz",
+      tags: [],
     });
 
     const inserted = createBackupPreview(backup, emptyExisting(), 48, 24);

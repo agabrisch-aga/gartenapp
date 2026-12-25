@@ -275,11 +275,27 @@ export async function restoreBackup(
     inserted.reminders += 1;
   }
 
-  const journalKeys = new Set(snapshot.existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content, item.seedKey ?? null)));
+  const journalKeys = new Set(snapshot.existing.journalEntries.map((item) => createJournalKey(
+    item.date,
+    item.title,
+    item.plantKey,
+    item.content,
+    item.seedKey ?? null,
+    item.entryType ?? "notiz",
+    item.tags ?? [],
+  )));
   for (const entry of backup.journalEntries) {
     const plantKey = getBackupPlantKey(backup, entry.plant);
     const seedKey = getBackupSeedKey(backup, entry.seed);
-    const key = createJournalKey(entry.date, entry.title, plantKey, entry.content, seedKey);
+    const key = createJournalKey(
+      entry.date ?? null,
+      entry.title ?? null,
+      plantKey,
+      entry.content,
+      seedKey,
+      entry.entryType,
+      entry.tags,
+    );
     if (journalKeys.has(key)) {
       skipped.journalEntries += 1;
       continue;
@@ -296,10 +312,12 @@ export async function restoreBackup(
       gardenId,
       plantId,
       seedId,
-      date: entry.date,
-      title: entry.title,
+      date: entry.date ?? null,
+      title: entry.title ?? null,
       content: entry.content,
       mood: entry.mood,
+      entryType: entry.entryType,
+      tags: entry.tags,
     });
     journalKeys.add(key);
     inserted.journalEntries += 1;

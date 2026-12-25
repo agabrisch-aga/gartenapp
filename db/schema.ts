@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { boolean, date, doublePrecision, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 function primaryId() {
@@ -167,10 +167,12 @@ export const journalEntries = pgTable("journal_entries", {
   gardenId: gardenId(),
   plantId: text("plant_id").references(() => plants.id, { onDelete: "set null" }),
   seedId: text("seed_id").references(() => seeds.id, { onDelete: "set null" }),
-  date: date("date", { mode: "string" }).notNull(),
-  title: text("title").notNull(),
+  date: date("date", { mode: "string" }),
+  title: text("title"),
   content: text("content").notNull(),
   mood: text("mood"),
+  entryType: text("entry_type").notNull().default("notiz"),
+  tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
   createdAt: createdAt(),
 });
 

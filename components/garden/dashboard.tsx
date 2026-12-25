@@ -14,6 +14,7 @@ import { Panel } from "@/components/ui/panel";
 import { apiRequest } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
 import { getDueReminders, getLatestPhotoByPlant } from "@/lib/garden-view";
+import { getJournalEntrySubjectName, getJournalEntryTitle, getJournalEntryTypeLabel } from "@/lib/journal-entries";
 import { getPlantLocationLabel } from "@/lib/plant-locations";
 import { totalHarvestQuantity } from "@/lib/harvest-stats";
 import { getSeasonInfo } from "@/lib/season";
@@ -142,6 +143,10 @@ export function Dashboard() {
   const dueReminders = getDueReminders(reminderList, today);
   const latestPhotos = getLatestPhotoByPlant(photoList);
   const latestJournalEntry = journalList[0];
+  const latestJournalSubject = latestJournalEntry ? getJournalEntrySubjectName(latestJournalEntry) : null;
+  const latestJournalTitle = latestJournalEntry
+    ? getJournalEntryTitle(latestJournalEntry, latestJournalSubject)
+    : "";
   const harvestTotal = totalHarvestQuantity(harvestList);
   const openReminderCount = reminderList.filter((reminder) => !reminder.done).length;
   const hasGarden = bedList.length > 0;
@@ -275,8 +280,11 @@ export function Dashboard() {
             </div>
             {latestJournalEntry ? (
               <>
-                <blockquote className="mt-4 break-words font-serif text-xl leading-snug">„{latestJournalEntry.title}: {latestJournalEntry.content}“</blockquote>
-                <p className="mt-3 text-xs text-sage">{formatDate(latestJournalEntry.date)}{latestJournalEntry.plant ? ` · ${latestJournalEntry.plant.name}` : latestJournalEntry.seed ? ` · ${latestJournalEntry.seed.name} (Saatgut)` : ""}</p>
+                <blockquote className="mt-4 break-words font-serif text-xl leading-snug">„{latestJournalTitle}: {latestJournalEntry.content}“</blockquote>
+                <p className="mt-3 text-xs text-sage">
+                  {latestJournalEntry.date ? formatDate(latestJournalEntry.date) : getJournalEntryTypeLabel(latestJournalEntry.entryType)}
+                  {latestJournalSubject ? ` · ${latestJournalSubject}${latestJournalEntry.seed ? " (Saatgut)" : ""}` : ""}
+                </p>
               </>
             ) : (
               <p className="mt-3 text-sm text-sage">Noch keine Tagebucheinträge.</p>
