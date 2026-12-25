@@ -54,6 +54,7 @@ const plantRefSchema = z.object({
 
 const backupJournalSchema = z.object({
   plant: plantRefSchema.nullable(),
+  seed: z.number().int().nonnegative().optional().nullable(),
   date: backupDateSchema,
   title: z.string().trim().min(1).max(200),
   content: z.string().trim().min(1).max(10000),
@@ -115,7 +116,16 @@ export const gardenBackupSchema = z.object({
       });
     }
   };
-  backup.journalEntries.forEach((entry, index) => checkRef(entry.plant, ["journalEntries", index, "plant"]));
+  backup.journalEntries.forEach((entry, index) => {
+    checkRef(entry.plant, ["journalEntries", index, "plant"]);
+    if (entry.seed !== null && entry.seed !== undefined && !backup.seeds[entry.seed]) {
+      context.addIssue({
+        code: "custom",
+        message: "Die Saatgut-Referenz ist ungültig.",
+        path: ["journalEntries", index, "seed"],
+      });
+    }
+  });
   backup.harvestEntries.forEach((entry, index) => checkRef(entry.plant, ["harvestEntries", index, "plant"]));
   backup.photos.forEach((entry, index) => checkRef(entry.plant, ["photos", index, "plant"]));
   backup.beds.forEach((bed, bedIndex) => {
@@ -182,7 +192,7 @@ export type ExistingBackupData = {
   }>;
   paths: Array<{ id: string; name: string }>;
   reminders: Array<{ title: string; date: string; type: string }>;
-  journalEntries: Array<{ date: string; title: string; content: string; plantKey: string | null }>;
+  journalEntries: Array<{ date: string; title: string; content: string; plantKey: string | null; seedKey?: string | null }>;
   harvestEntries: Array<{ date: string; quantity: number; notes: string | null; plantKey: string | null }>;
   seeds: Array<{ name: string; expiry: string | null; location: string | null; category?: string | null; variety?: string | null }>;
   layouts: BedLayout[];
@@ -213,8 +223,8 @@ export function createSeedKey(name: string, expiry: string | null, location: str
   return JSON.stringify([normalizeGardenPlanText(name), expiry ?? "", normalizeGardenPlanText(location), normalizeGardenPlanText(category), normalizeGardenPlanText(variety)]);
 }
 
-export function createJournalKey(date: string, title: string, plantKey: string | null, content: string) {
-  return JSON.stringify([date, normalizeGardenPlanText(title), plantKey ?? "", normalizeGardenPlanText(content)]);
+export function createJournalKey(date: string, title: string, plantKey: string | null, content: string, seedKey: string | null = null) {
+  return JSON.stringify([date, normalizeGardenPlanText(title), plantKey ?? "", normalizeGardenPlanText(content), seedKey ?? ""]);
 }
 
 export function createHarvestKey(date: string, plantKey: string | null, quantity: number, notes: string | null) {
@@ -231,6 +241,17 @@ export function getBackupPlantKey(backup: GardenBackup, ref: BackupPlantRef | nu
     throw new Error("Ungültige Pflanzenreferenz im Backup.");
   }
   return createPlantKey(bed.name, plant.name, plant.planted, plant.category ?? null, plant.variety ?? null);
+}
+
+export function getBackupSeedKey(backup: GardenBackup, ref: number | null | undefined) {
+  if (ref === null || ref === undefined) {
+    return null;
+  }
+  const seed = backup.seeds[ref];
+  if (!seed) {
+    throw new Error("Ungültige Saatgut-Referenz im Backup.");
+  }
+  return createSeedKey(seed.name, seed.expiry ?? null, seed.location ?? null, seed.category ?? null, seed.variety ?? null);
 }
 
 export function createBackupPreview(
@@ -356,10 +377,10 @@ export function createBackupPreview(
     }
   }
 
-  const existingJournal = new Set(existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content)));
+  const existingJournal = new Set(existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content, item.seedKey ?? null)));
   const fileJournal = new Set<string>();
   for (const entry of backup.journalEntries) {
-    const key = createJournalKey(entry.date, entry.title, getBackupPlantKey(backup, entry.plant), entry.content);
+    const key = createJournalKey(entry.date, entry.title, getBackupPlantKey(backup, entry.plant), entry.content, getBackupSeedKey(backup, entry.seed));
     if (existingJournal.has(key) || fileJournal.has(key)) {
       duplicates.journalEntries += 1;
     } else {

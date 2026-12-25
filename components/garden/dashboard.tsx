@@ -275,7 +275,7 @@ export function Dashboard() {
             {latestJournalEntry ? (
               <>
                 <blockquote className="mt-4 break-words font-serif text-xl leading-snug">„{latestJournalEntry.title}: {latestJournalEntry.content}“</blockquote>
-                <p className="mt-3 text-xs text-sage">{formatDate(latestJournalEntry.date)}{latestJournalEntry.plant ? ` · ${latestJournalEntry.plant.name}` : ""}</p>
+                <p className="mt-3 text-xs text-sage">{formatDate(latestJournalEntry.date)}{latestJournalEntry.plant ? ` · ${latestJournalEntry.plant.name}` : latestJournalEntry.seed ? ` · ${latestJournalEntry.seed.name} (Saatgut)` : ""}</p>
               </>
             ) : (
               <p className="mt-3 text-sm text-sage">Noch keine Tagebucheinträge.</p>

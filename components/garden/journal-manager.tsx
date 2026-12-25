@@ -2,16 +2,19 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { JournalPlantPicker } from "@/components/garden/journal-plant-picker";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { apiRequest } from "@/lib/client-api";
 import { formatDate, today } from "@/lib/dates";
+import { suggestPlantEmoji } from "@/lib/plant-emoji";
 import { useResource } from "@/lib/use-resource";
 import { journalInputSchema } from "@/lib/validations";
-import type { JournalEntryWithPlant, Plant } from "@/types";
+import type { JournalEntryWithPlant, Plant, Seed } from "@/types";
 
 type JournalForm = {
   plantId: string;
+  seedId: string;
   date: string;
   title: string;
   content: string;
@@ -19,7 +22,7 @@ type JournalForm = {
 };
 
 function createEmptyForm(): JournalForm {
-  return { plantId: "", date: today(), title: "", content: "", mood: "" };
+  return { plantId: "", seedId: "", date: today(), title: "", content: "", mood: "" };
 }
 
 export function JournalManager() {
@@ -34,13 +37,18 @@ export function JournalManager() {
     error: plantsError,
     loading: plantsLoading,
   } = useResource<Plant[]>("/api/plants");
+  const {
+    data: seeds,
+    error: seedsError,
+    loading: seedsLoading,
+  } = useResource<Seed[]>("/api/seeds");
   const [form, setForm] = useState<JournalForm>(createEmptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const loading = entriesLoading || plantsLoading;
-  const error = entriesError ?? plantsError;
+  const loading = entriesLoading || plantsLoading || seedsLoading;
+  const error = entriesError ?? plantsError ?? seedsError;
 
   function updateForm(field: keyof JournalForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -57,6 +65,7 @@ export function JournalManager() {
     const parsed = journalInputSchema.safeParse({
       ...form,
       plantId: form.plantId || null,
+      seedId: form.seedId || null,
       mood: form.mood || null,
     });
 
@@ -87,6 +96,7 @@ export function JournalManager() {
     setEditingId(entry.id);
     setForm({
       plantId: entry.plantId ?? "",
+      seedId: entry.seedId ?? "",
       date: entry.date,
       title: entry.title,
       content: entry.content,
@@ -127,20 +137,16 @@ export function JournalManager() {
         className="rounded-2xl border border-forest/10 bg-white p-4 shadow-sm"
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Pflanze (optional)">
-            <Select
-              value={form.plantId}
-              onChange={(event) => updateForm("plantId", event.target.value)}
-            >
-              <option value="">Keine Pflanze</option>
-              {plants?.map((plant) => (
-                <option key={plant.id} value={plant.id}>
-                  {plant.emoji} {plant.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Datum">
+          <div className="sm:col-span-2">
+            <JournalPlantPicker
+              plants={plants ?? []}
+              seeds={seeds ?? []}
+              value={{ plantId: form.plantId, seedId: form.seedId }}
+              onChange={({ plantId, seedId }) => setForm((current) => ({ ...current, plantId, seedId }))}
+              disabled={saving || loading}
+            />
+          </div>
+          <Field label="Datum" className="sm:col-span-2">
             <Input
               type="date"
               value={form.date}
@@ -202,6 +208,12 @@ export function JournalManager() {
                 {entry.plant && (
                   <p className="mt-1 text-sm text-forest-soft">
                     {entry.plant.emoji} {entry.plant.name}
+                  </p>
+                )}
+                {entry.seed && (
+                  <p className="mt-1 text-sm text-forest-soft">
+                    {suggestPlantEmoji(entry.seed.name)} {entry.seed.name}
+                    <span className="text-muted"> · Saatgut{entry.seed.variety ? ` · ${entry.seed.variety}` : ""}</span>
                   </p>
                 )}
               </div>

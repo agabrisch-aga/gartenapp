@@ -11,6 +11,7 @@ import type { AuthContext } from "./auth";
 import type { getDb } from "./db";
 import {
   createPlantKey,
+  createSeedKey,
   gardenBackupSchema,
   type ExistingBackupData,
   type GardenBackup,
@@ -138,6 +139,7 @@ export function buildGardenBackup(input: {
     })),
     journalEntries: byCreated(input.journalEntries).map((entry) => ({
       plant: refFor(entry.plantId),
+      seed: seedRefFor(entry.seedId ?? null),
       date: entry.date,
       title: entry.title,
       content: entry.content,
@@ -192,6 +194,20 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
     }
     return key;
   };
+  const seedKeys = new Map(seedRows.map((seed) => [
+    seed.id,
+    createSeedKey(seed.name, seed.expiry, seed.location, seed.category, seed.variety),
+  ]));
+  const seedKeyFor = (seedId: string | null | undefined) => {
+    if (seedId === null || seedId === undefined) {
+      return null;
+    }
+    const key = seedKeys.get(seedId);
+    if (!key) {
+      throw new Error("Eine vorhandene Saatgut-Referenz ist inkonsistent.");
+    }
+    return key;
+  };
   const existing: ExistingBackupData = {
     garden: {
       gridCellSizeCm: garden.manualGridCellSizeCm,
@@ -215,6 +231,7 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
       title: entry.title,
       content: entry.content,
       plantKey: plantKeyFor(entry.plantId),
+      seedKey: seedKeyFor(entry.seedId),
     })),
     harvestEntries: harvestRows.map((entry) => ({
       date: entry.date,

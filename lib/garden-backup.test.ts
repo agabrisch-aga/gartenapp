@@ -4,6 +4,7 @@ import {
   createBackupPreview,
   gardenBackupSchema,
   getBackupPlantKey,
+  getBackupSeedKey,
   normalizeGardenBackup,
   type ExistingBackupData,
   type GardenBackup,
@@ -114,6 +115,7 @@ function identicalExisting(backup: GardenBackup): ExistingBackupData {
       title: entry.title,
       content: entry.content,
       plantKey: getBackupPlantKey(backup, entry.plant),
+      seedKey: getBackupSeedKey(backup, entry.seed),
     })),
     harvestEntries: backup.harvestEntries.map((entry) => ({
       date: entry.date,
@@ -156,6 +158,10 @@ describe("garden backup schema", () => {
     if (!result.success) {
       expect(result.error.issues.some((issue) => issue.message === "Die Saatgut-Referenz ist ungültig.")).toBe(true);
     }
+
+    const invalidJournalSeedRef = validBackup();
+    invalidJournalSeedRef.journalEntries[0].seed = 9;
+    expect(gardenBackupSchema.safeParse(invalidJournalSeedRef).success).toBe(false);
   });
 });
 
@@ -251,6 +257,18 @@ describe("backup preview", () => {
     const existing = identicalExisting(backup);
     const different = validBackup();
     different.journalEntries[0].content = "Ein anderer Beobachtungstext";
+
+    const preview = createBackupPreview(different, existing, 48, 24);
+    expect(preview.insert.journalEntries).toBe(1);
+    expect(preview.duplicates.journalEntries).toBe(0);
+  });
+
+  it("unterscheidet Tagebuch-Verknüpfungen mit Pflanze und Saatgut", () => {
+    const backup = validBackup();
+    backup.journalEntries[0].plant = null;
+    backup.journalEntries[0].seed = 0;
+    const existing = identicalExisting(backup);
+    const different = validBackup();
 
     const preview = createBackupPreview(different, existing, 48, 24);
     expect(preview.insert.journalEntries).toBe(1);

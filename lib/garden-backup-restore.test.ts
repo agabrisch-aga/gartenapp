@@ -162,6 +162,21 @@ describe("restoreBackup", () => {
     expect(state.harvestEntries).toHaveLength(1);
   });
 
+  it("stellt Saatgut-Verknüpfungen im Tagebuch wieder her", async () => {
+    const { db, state } = createFakeDb();
+    const backup = validBackup();
+    backup.journalEntries[0].plant = null;
+    backup.journalEntries[0].seed = 0;
+
+    await restoreBackup(db, auth, backup, false);
+    expect(state.journalEntries[0]).toMatchObject({ plantId: null, seedId: state.seeds[0].id });
+
+    const second = await restoreBackup(db, auth, backup, false);
+    expect(second.inserted.journalEntries).toBe(0);
+    expect(second.skippedDuplicates.journalEntries).toBe(1);
+    expect(state.journalEntries).toHaveLength(1);
+  });
+
   it("übernimmt Einstellungen nur auf ausdrücklichen Wunsch", async () => {
     const { db, state } = createFakeDb();
     const result = await restoreBackup(db, auth, validBackup(), true);

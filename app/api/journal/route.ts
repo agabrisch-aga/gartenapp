@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { journalEntries } from "@/db/schema";
 import { getDb } from "@/lib/db";
-import { assertGardenPlant, requireGarden } from "@/lib/garden-access";
+import { assertGardenPlant, assertGardenSeed, requireGarden } from "@/lib/garden-access";
 import { errorResponse } from "@/lib/http";
 import { idRequestSchema, journalInputSchema, journalUpdateSchema } from "@/lib/validations";
 
@@ -13,7 +13,7 @@ export async function GET() {
     const auth = await requireGarden();
     const result = await getDb().query.journalEntries.findMany({
       where: eq(journalEntries.gardenId, auth.garden.id),
-      with: { plant: true },
+      with: { plant: true, seed: true },
       orderBy: [desc(journalEntries.date), desc(journalEntries.createdAt)],
     });
     return NextResponse.json(result);
@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
     const auth = await requireGarden(request);
     const data = journalInputSchema.parse(await request.json());
     await assertGardenPlant(auth.garden.id, data.plantId ?? null);
+    await assertGardenSeed(auth.garden.id, data.seedId ?? null);
     const [entry] = await getDb().insert(journalEntries).values({ ...data, gardenId: auth.garden.id }).returning();
     return NextResponse.json(entry, { status: 201 });
   } catch (error) {
@@ -40,6 +41,9 @@ export async function PUT(request: NextRequest) {
     const { id, ...data } = journalUpdateSchema.parse(await request.json());
     if (data.plantId !== undefined) {
       await assertGardenPlant(auth.garden.id, data.plantId);
+    }
+    if (data.seedId !== undefined) {
+      await assertGardenSeed(auth.garden.id, data.seedId);
     }
     const [entry] = await getDb()
       .update(journalEntries)

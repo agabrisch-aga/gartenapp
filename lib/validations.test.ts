@@ -436,6 +436,7 @@ describe("journalInputSchema", () => {
   it("akzeptiert Einträge ohne verknüpfte Pflanze", () => {
     const result = journalInputSchema.parse({
       plantId: null,
+      seedId: null,
       date: "2026-04-03",
       title: "Aussaat",
       content: "Tomaten gesät",
@@ -443,5 +444,21 @@ describe("journalInputSchema", () => {
     });
 
     expect(result.plantId).toBeNull();
+    expect(result.seedId).toBeNull();
+  });
+
+  it("akzeptiert Saatgut als Tagebuch-Verknüpfung", () => {
+    const seedId = "123e4567-e89b-42d3-a456-426614174002";
+    const result = journalInputSchema.parse({
+      plantId: null,
+      seedId,
+      date: "2026-04-03",
+      title: "Aussaat",
+      content: "Tomaten gesät",
+      mood: null,
+    });
+
+    expect(result.seedId).toBe(seedId);
+    expect(journalInputSchema.safeParse({ ...result, seedId: "keine-uuid" }).success).toBe(false);
   });
 });

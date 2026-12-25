@@ -20,6 +20,7 @@ import {
   createReminderKey,
   createSeedKey,
   getBackupPlantKey,
+  getBackupSeedKey,
   normalizeGardenBackup,
   type BackupCounts,
   type BackupPreview,
@@ -223,10 +224,11 @@ export async function restoreBackup(
     inserted.reminders += 1;
   }
 
-  const journalKeys = new Set(snapshot.existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content)));
+  const journalKeys = new Set(snapshot.existing.journalEntries.map((item) => createJournalKey(item.date, item.title, item.plantKey, item.content, item.seedKey ?? null)));
   for (const entry of backup.journalEntries) {
     const plantKey = getBackupPlantKey(backup, entry.plant);
-    const key = createJournalKey(entry.date, entry.title, plantKey, entry.content);
+    const seedKey = getBackupSeedKey(backup, entry.seed);
+    const key = createJournalKey(entry.date, entry.title, plantKey, entry.content, seedKey);
     if (journalKeys.has(key)) {
       skipped.journalEntries += 1;
       continue;
@@ -235,9 +237,14 @@ export async function restoreBackup(
     if (entry.plant && !plantId) {
       throw new Error("Eine Tagebuch-Pflanzenreferenz konnte nicht aufgelöst werden.");
     }
+    const seedId = entry.seed === null || entry.seed === undefined ? null : seedIds.get(entry.seed);
+    if (entry.seed !== null && entry.seed !== undefined && !seedId) {
+      throw new Error("Eine Tagebuch-Saatgutreferenz konnte nicht aufgelöst werden.");
+    }
     await db.insert(journalEntries).values({
       gardenId,
       plantId,
+      seedId,
       date: entry.date,
       title: entry.title,
       content: entry.content,

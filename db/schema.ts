@@ -139,6 +139,7 @@ export const journalEntries = pgTable("journal_entries", {
   id: primaryId(),
   gardenId: gardenId(),
   plantId: text("plant_id").references(() => plants.id, { onDelete: "set null" }),
+  seedId: text("seed_id").references(() => seeds.id, { onDelete: "set null" }),
   date: date("date", { mode: "string" }).notNull(),
   title: text("title").notNull(),
   content: text("content").notNull(),
@@ -198,6 +199,10 @@ export const journalEntriesRelations = relations(journalEntries, ({ one }) => ({
   plant: one(plants, {
     fields: [journalEntries.plantId],
     references: [plants.id],
+  }),
+  seed: one(seeds, {
+    fields: [journalEntries.seedId],
+    references: [seeds.id],
   }),
 }));
 
