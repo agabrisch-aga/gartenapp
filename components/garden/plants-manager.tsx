@@ -17,6 +17,7 @@ type PlantForm = {
   bedId: string;
   locationType: string;
   planted: string;
+  bedUntil: string;
   harvestStart: string;
   harvestEnd: string;
   waterNeeds: string;
@@ -33,6 +34,7 @@ function createEmptyForm(): PlantForm {
     bedId: "",
     locationType: "beet",
     planted: today(),
+    bedUntil: "",
     harvestStart: "",
     harvestEnd: "",
     waterNeeds: "mittel",
@@ -82,6 +84,7 @@ export function PlantsManager() {
     const parsed = plantInputSchema.safeParse({
       ...form,
       bedId: form.locationType === "beet" ? form.bedId : null,
+      bedUntil: form.locationType === "beet" ? form.bedUntil || null : null,
       harvestStart: form.harvestStart || null,
       harvestEnd: form.harvestEnd || null,
       sunNeed: form.sunNeed || null,
@@ -120,6 +123,7 @@ export function PlantsManager() {
       bedId: plant.bedId ?? "",
       locationType: plant.locationType,
       planted: plant.planted,
+      bedUntil: plant.bedUntil ?? "",
       harvestStart: plant.harvestStart ?? "",
       harvestEnd: plant.harvestEnd ?? "",
       waterNeeds: plant.waterNeeds,
@@ -201,6 +205,16 @@ export function PlantsManager() {
               onChange={(event) => updateForm("planted", event.target.value)}
             />
           </Field>
+          {form.locationType === "beet" && (
+            <Field label="Beet belegt bis (optional)">
+              <Input
+                type="date"
+                value={form.bedUntil}
+                min={form.planted}
+                onChange={(event) => updateForm("bedUntil", event.target.value)}
+              />
+            </Field>
+          )}
           <Field label="Erntebeginn (optional)">
             <Input
               type="date"

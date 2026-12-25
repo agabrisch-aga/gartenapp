@@ -31,6 +31,7 @@ type PlantFormValue = {
   bedId: string;
   locationType: string;
   planted: string;
+  bedUntil: string;
   harvestStart: string;
   harvestEnd: string;
   waterNeeds: string;
@@ -77,6 +78,7 @@ export function PlantForm({
     bedId: plant?.bedId ?? initialBedId ?? "",
     locationType: plant?.locationType ?? (initialBedId || beds.length > 0 ? "beet" : "topf"),
     planted: plant?.planted ?? today(),
+    bedUntil: plant?.bedUntil ?? "",
     harvestStart: plant?.harvestStart ?? "",
     harvestEnd: plant?.harvestEnd ?? "",
     waterNeeds: plant?.waterNeeds ?? "mittel",
@@ -163,6 +165,7 @@ export function PlantForm({
         ...current,
         harvestStart: harvest.start,
         harvestEnd: harvest.end,
+        bedUntil: current.bedUntil || harvest.end,
       }));
       setError(null);
     } catch {
@@ -184,6 +187,7 @@ export function PlantForm({
       seedId: form.seedId || null,
       category: form.category || null,
       variety: form.variety || null,
+      bedUntil: form.locationType === "beet" ? form.bedUntil || null : null,
       harvestStart: form.harvestStart || null,
       harvestEnd: form.harvestEnd || null,
       sunNeed: form.sunNeed || null,
@@ -197,7 +201,7 @@ export function PlantForm({
         errors[field] ??= issue.message;
       }
       setFieldErrors(errors);
-      setError(parsed.error.issues.find((issue) => !["name", "bedId", "locationType", "planted"].includes(String(issue.path[0])))?.message ?? null);
+      setError(parsed.error.issues.find((issue) => !["name", "bedId", "locationType", "planted", "bedUntil"].includes(String(issue.path[0])))?.message ?? null);
       return;
     }
 
@@ -321,11 +325,22 @@ export function PlantForm({
                 onSelect={applyRecommendation}
               />
             )}
-            <div>
-              <Field label="Pflanzdatum">
-                <Input type="date" value={form.planted} onChange={(event) => updateForm("planted", event.target.value)} required aria-invalid={Boolean(fieldErrors.planted)} aria-describedby={fieldErrors.planted ? "plant-date-error" : undefined} />
-              </Field>
-              <FieldError id="plant-date-error" message={fieldErrors.planted} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Field label="Pflanzdatum">
+                  <Input type="date" value={form.planted} onChange={(event) => updateForm("planted", event.target.value)} required aria-invalid={Boolean(fieldErrors.planted)} aria-describedby={fieldErrors.planted ? "plant-date-error" : undefined} />
+                </Field>
+                <FieldError id="plant-date-error" message={fieldErrors.planted} />
+              </div>
+              {form.locationType === "beet" && (
+                <div>
+                  <Field label="Beet belegt bis (optional)">
+                    <Input type="date" value={form.bedUntil} min={form.planted} onChange={(event) => updateForm("bedUntil", event.target.value)} aria-invalid={Boolean(fieldErrors.bedUntil)} aria-describedby={fieldErrors.bedUntil ? "bed-until-error" : "bed-until-hint"} />
+                  </Field>
+                  <FieldError id="bed-until-error" message={fieldErrors.bedUntil} />
+                  {!fieldErrors.bedUntil && <p id="bed-until-hint" className="mt-1 text-xs leading-5 text-muted">Leer = weiterhin belegt. Das Ernteende kann abweichen.</p>}
+                </div>
+              )}
             </div>
 
             <details className="rounded-[10px] border border-line bg-white p-4" open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
@@ -357,7 +372,7 @@ export function PlantForm({
                     <Button type="button" variant="secondary" className="mt-3" onClick={applyCultivationDates}>
                       Erntezeitraum vorschlagen
                     </Button>
-                    <p className="mt-2 text-xs leading-5 text-muted">Der Klick ersetzt die beiden Erntefelder. Aussaat- und Pflanzdaten bleiben unverändert.</p>
+                    <p className="mt-2 text-xs leading-5 text-muted">Der Klick ersetzt die beiden Erntefelder und schlägt das Ernteende auch für ein leeres Feld „Beet belegt bis“ vor.</p>
                   </div>
                 )}
                 <Field label="Wasserbedarf">

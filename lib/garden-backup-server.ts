@@ -95,6 +95,7 @@ export function buildGardenBackup(input: {
     name: plant.name,
     emoji: plant.emoji,
     planted: plant.planted,
+    bedUntil: plant.bedUntil,
     harvestStart: plant.harvestStart,
     harvestEnd: plant.harvestEnd,
     waterNeeds: plant.waterNeeds,

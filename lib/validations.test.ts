@@ -417,6 +417,21 @@ describe("plantInputSchema", () => {
     expect(plantInputSchema.safeParse({ name: "Tomate", bedId, planted: "2026-04-01", category: "   " }).success).toBe(false);
     expect(plantInputSchema.safeParse({ name: "Tomate", bedId, planted: "2026-04-01", seedId: "keine-uuid" }).success).toBe(false);
   });
+  it("validiert das optionale Ende der Beetbelegung gegen das Pflanzdatum", () => {
+    expect(plantInputSchema.parse({
+      name: "Tomate",
+      bedId,
+      planted: "2026-05-01",
+      bedUntil: "2026-09-30",
+    })).toMatchObject({ planted: "2026-05-01", bedUntil: "2026-09-30" });
+    expect(plantInputSchema.parse({ name: "Tomate", bedId, planted: "2026-05-01", bedUntil: null }).bedUntil).toBeNull();
+    expect(plantInputSchema.safeParse({
+      name: "Tomate",
+      bedId,
+      planted: "2026-05-01",
+      bedUntil: "2026-04-30",
+    }).success).toBe(false);
+  });
 });
 
 describe("seedInputSchema", () => {

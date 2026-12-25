@@ -41,6 +41,7 @@ function validBackup(): GardenBackup {
         name: "Tomate",
         emoji: "🍅",
         planted: "2026-04-01",
+        bedUntil: "2026-10-15",
         harvestStart: "2026-07-01",
         harvestEnd: "2026-09-30",
         waterNeeds: "hoch",

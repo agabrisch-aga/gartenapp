@@ -25,6 +25,7 @@ export const gardenPlanPlantSchema = z
     name: nameSchema("Pflanzenname"),
     emoji: z.string().trim().min(1, "Emoji ist erforderlich.").max(8, "Emoji ist zu lang.").default("🌱"),
     planted: dateSchema,
+    bedUntil: optionalDateSchema,
     harvestStart: optionalDateSchema,
     harvestEnd: optionalDateSchema,
     waterNeeds: z.enum(["niedrig", "mittel", "hoch"]).default("mittel"),
@@ -41,6 +42,13 @@ export const gardenPlanPlantSchema = z
     {
       message: "Ernteende muss nach dem Erntebeginn liegen.",
       path: ["harvestEnd"],
+    },
+  )
+  .refine(
+    (plant) => !plant.bedUntil || plant.bedUntil >= plant.planted,
+    {
+      message: "„Beet belegt bis“ darf nicht vor dem Pflanzdatum liegen.",
+      path: ["bedUntil"],
     },
   );
 

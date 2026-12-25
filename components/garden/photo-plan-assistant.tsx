@@ -70,6 +70,7 @@ function proposalBeds(plan: PhotoPlan): BedWithPlants[] {
       bedId: element.id,
       locationType: "beet",
       planted: "2026-01-01",
+      bedUntil: null,
       harvestStart: null,
       harvestEnd: null,
       waterNeeds: "mittel",

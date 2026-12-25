@@ -142,6 +142,7 @@ export async function POST(request: NextRequest) {
             emoji: plant.emoji,
             bedId,
             planted: plant.planted,
+            bedUntil: plant.bedUntil ?? null,
             harvestStart: plant.harvestStart ?? null,
             harvestEnd: plant.harvestEnd ?? null,
             waterNeeds: plant.waterNeeds,
