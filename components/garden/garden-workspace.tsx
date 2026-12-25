@@ -565,7 +565,7 @@ export function GardenWorkspace() {
                 onCreateArea={setQuickCreateLayout}
                 onClearSelection={() => updateQuery({ beet: null, weg: null, objekt: null, pflanze: null }, true)}
               />
-              <aside ref={detailsRef} className="scroll-mt-4 rounded-[10px] border border-line bg-white p-5 min-[960px]:sticky min-[960px]:top-4" aria-label="Beetdetails" aria-live="polite">
+              <aside ref={detailsRef} className="scroll-mt-4 rounded-[10px] border border-line bg-white p-5 min-[960px]:sticky min-[960px]:top-4 min-[960px]:max-h-[calc(100vh-2rem)] min-[960px]:overflow-y-auto min-[960px]:overscroll-contain" aria-label="Beetdetails" aria-live="polite">
                 {selectedObject ? (
                   <div>
                     <div className="flex items-start justify-between gap-3">
