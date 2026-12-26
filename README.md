@@ -63,6 +63,10 @@ Pflanzen können neben einem Gartenbeet auch im **Frühbeet**, im **Topf** oder 
 
 Die Migration `0015_plant_locations.sql` ergänzt `location_type`, lockert `bed_id` zu einem nullable Feld und sichert die Kombination aus Standort und Beet-ID mit einer Check-Constraint. Backup und Restore verwenden für Pflanzen ohne Beet die zusätzliche Liste `unbeddedPlants`; auch Tagebuch-, Ernte- und Foto-Referenzen dieser Pflanzen bleiben erhalten. Ältere Backups ohne diese Liste bleiben kompatibel.
 
+### Höhenbeschreibung
+
+Pflanzen besitzen eine optionale **Höhenbeschreibung** mit höchstens 100 Zeichen, beispielsweise „80–120 cm“. Sie erscheint im Pflanzenformular, in den Details, auf den Übersichtskarten und im Dashboard und wird bei der Pflanzensuche berücksichtigt. Duplikate, Importe sowie Backup und Restore erhalten den Wert; ältere Backups ohne Höhenangabe bleiben kompatibel. Die Migration `0019_plant_height.sql` ergänzt das nullable Datenbankfeld und muss vor dem Deployment dieser Version angewendet werden.
+
 ### Saisonverlauf und Folgekulturen
 
 Der Gartenplan enthält einen Saisonverlauf mit Jahresauswahl, Datumsregler und den Filtern **Alle**, **Vorsaison**, **Hauptsaison** und **Nachsaison**. **Alle** ist der Standard und umfasst das ganze Jahr einschließlich Winter. Vorsaison umfasst 01.01–30.04, Hauptsaison 01.05–31.07 und Nachsaison 01.08–30.11; die Filter begrenzen den Datumsregler auf den jeweiligen Zeitraum.

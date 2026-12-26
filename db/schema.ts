@@ -149,6 +149,7 @@ export const plants = pgTable("plants", {
   waterNeeds: text("water_needs").notNull().default("mittel"),
   status: text("status").notNull().default("gepflanzt"),
   sunNeed: text("sun_need"),
+  height: text("height"),
   spacing: text("spacing"),
   companion: text("companion"),
   category: text("category"),

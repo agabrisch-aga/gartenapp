@@ -42,6 +42,7 @@ describe("garden view helpers", () => {
         bed: { name: "Südbeet" },
         companion: "Basilikum",
         sunNeed: "sonnig",
+        height: "80–120 cm",
         spacing: "40 cm",
       },
       {
@@ -52,6 +53,7 @@ describe("garden view helpers", () => {
         bed: { name: "Nordbeet" },
         companion: null,
         sunNeed: "halbschatten",
+        height: "20–30 cm",
         spacing: "20 cm",
       },
       {
@@ -62,10 +64,12 @@ describe("garden view helpers", () => {
         bed: null,
         companion: null,
         sunNeed: null,
+        height: null,
         spacing: null,
       },
     ] as PlantWithBed[];
     expect(filterPlants(plants, "basilikum", "").map((plant) => plant.id)).toEqual(["1"]);
+    expect(filterPlants(plants, "120", "").map((plant) => plant.id)).toEqual(["1"]);
     expect(filterPlants(plants, "", "b").map((plant) => plant.id)).toEqual(["2"]);
     expect(filterPlants(plants, "", "beet").map((plant) => plant.id)).toEqual(["1", "2"]);
     expect(filterPlants(plants, "tomate nordbeet", "").length).toBe(0);

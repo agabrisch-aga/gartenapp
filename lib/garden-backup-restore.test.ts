@@ -128,7 +128,7 @@ function validBackup(): GardenBackup {
       layoutWidth: 2,
       layoutHeight: 2,
       rotation: 0,
-      plants: [{ name: "Tomate", emoji: "🍅", planted: "2026-04-01", bedUntil: "2026-10-15", waterNeeds: "hoch", status: "wachsend", category: "Tomate", variety: "Primabella", seed: 0 }],
+      plants: [{ name: "Tomate", emoji: "🍅", planted: "2026-04-01", bedUntil: "2026-10-15", height: "80–120 cm", waterNeeds: "hoch", status: "wachsend", category: "Tomate", variety: "Primabella", seed: 0 }],
     }],
     paths: [{ name: "Backupweg", surface: "kies", layoutX: 3, layoutY: 0, layoutWidth: 1, layoutHeight: 2 }],
     reminders: [{ title: "Gießen", date: "2026-06-01", type: "giessen", done: false, priority: "normal" }],
@@ -150,7 +150,7 @@ describe("restoreBackup", () => {
     expect(first.settingsApplied).toBe(false);
     expect(state.beds).toHaveLength(1);
     expect(state.beds[0].plants).toHaveLength(1);
-    expect(state.beds[0].plants[0]).toMatchObject({ category: "Tomate", variety: "Primabella", seedId: state.seeds[0].id, bedUntil: "2026-10-15" });
+    expect(state.beds[0].plants[0]).toMatchObject({ category: "Tomate", variety: "Primabella", seedId: state.seeds[0].id, bedUntil: "2026-10-15", height: "80–120 cm" });
     expect(state.seeds[0]).toMatchObject({ category: "Tomate", variety: "Primabella" });
     expect(state.paths).toHaveLength(1);
     expect(state.journalEntries).toHaveLength(1);
@@ -217,6 +217,7 @@ describe("restoreBackup", () => {
       name: "Basilikum",
       emoji: "🌿",
       planted: "2026-04-01",
+      height: "30 cm",
       waterNeeds: "mittel",
       status: "gepflanzt",
       locationType: "topf",
@@ -240,7 +241,7 @@ describe("restoreBackup", () => {
     const first = await restoreBackup(db, auth, backup, false);
     const potPlant = state.plants.find((plant) => plant.locationType === "topf");
     expect(first.inserted.plants).toBe(2);
-    expect(potPlant).toMatchObject({ name: "Basilikum", bedId: null, locationType: "topf" });
+    expect(potPlant).toMatchObject({ name: "Basilikum", bedId: null, locationType: "topf", height: "30 cm" });
     expect(state.journalEntries.some((entry) => entry.plantId === potPlant?.id)).toBe(true);
     expect(state.harvestEntries.some((entry) => entry.plantId === potPlant?.id)).toBe(true);
 

@@ -31,6 +31,7 @@ export const gardenPlanPlantSchema = z
     waterNeeds: z.enum(["niedrig", "mittel", "hoch"]).default("mittel"),
     status: z.enum(["gepflanzt", "wachsend", "erntereif"]).default("gepflanzt"),
     sunNeed: optionalTextSchema,
+    height: optionalTextSchema,
     spacing: optionalTextSchema,
     companion: optionalTextSchema,
     category: categorySchema,
