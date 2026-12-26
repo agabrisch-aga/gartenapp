@@ -76,6 +76,7 @@ function proposalBeds(plan: PhotoPlan): BedWithPlants[] {
       waterNeeds: "mittel",
       status: "gepflanzt",
       sunNeed: null,
+      height: null,
       spacing: null,
       companion: null,
       category: null,

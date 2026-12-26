@@ -48,6 +48,7 @@ export function filterPlants(plants: PlantWithBed[], query: string, bedId: strin
       getPlantLocationTypeLabel(plant.locationType),
       plant.companion,
       plant.sunNeed,
+      plant.height,
       plant.spacing,
     ].filter(Boolean).join(" ").toLocaleLowerCase("de");
     return terms.every((term) => haystack.includes(term));

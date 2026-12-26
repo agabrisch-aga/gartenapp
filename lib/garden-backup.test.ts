@@ -47,6 +47,7 @@ function validBackup(): GardenBackup {
         waterNeeds: "hoch",
         status: "wachsend",
         sunNeed: "sonnig",
+        height: "80–120 cm",
         spacing: "50 cm",
         companion: "Basilikum",
         category: "Tomate",
@@ -150,8 +151,17 @@ describe("garden backup schema", () => {
     const parsed = gardenBackupSchema.parse(backup);
 
     expect(parsed.format).toBe("gartenapp-backup");
+    expect(parsed.beds[0].plants[0].height).toBe("80–120 cm");
     expect(parsed.photos[0]).not.toHaveProperty("url");
     expect(JSON.stringify(parsed)).not.toContain("data:image");
+  });
+
+  it("akzeptiert ältere Backups ohne Höhenbeschreibung", () => {
+    const legacy = validBackup();
+    delete legacy.beds[0].plants[0].height;
+
+    const parsed = gardenBackupSchema.parse(legacy);
+    expect(parsed.beds[0].plants[0].height).toBeUndefined();
   });
 
   it("akzeptiert undatierte Erfahrungen und ergänzt Standards für ältere Einträge", () => {

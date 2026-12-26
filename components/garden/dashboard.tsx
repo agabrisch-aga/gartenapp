@@ -256,6 +256,7 @@ export function Dashboard() {
                 <h3 className="mt-3 break-words font-serif text-[22px] font-semibold leading-7 text-forest">{plant.name}</h3>
                 <p className="mt-1 text-sm text-muted">{getPlantLocationLabel(plant)}</p>
                 <p className="mt-1 text-sm text-muted">{plant.sunNeed ? `Sonne: ${plant.sunNeed}` : `Wasser: ${plant.waterNeeds}`}</p>
+                {plant.height && <p className="mt-1 text-sm text-muted">Höhe: {plant.height}</p>}
               </Link>
             ))}
           </div>

@@ -773,6 +773,7 @@ export function GardenWorkspace() {
                   <div><dt className="text-muted">Status</dt><dd className="mt-1 font-medium">{selectedPlant.status}</dd></div>
                   <div><dt className="text-muted">Wasser</dt><dd className="mt-1 font-medium">{selectedPlant.waterNeeds}</dd></div>
                   <div><dt className="text-muted">Sonne</dt><dd className="mt-1 font-medium">{selectedPlant.sunNeed || "Keine Angabe"}</dd></div>
+                  <div><dt className="text-muted">Höhe</dt><dd className="mt-1 font-medium">{selectedPlant.height || "Keine Angabe"}</dd></div>
                   <div><dt className="text-muted">Abstand</dt><dd className="mt-1 font-medium">{selectedPlant.spacing || "Keine Angabe"}</dd></div>
                   <div><dt className="text-muted">Begleitpflanze</dt><dd className="mt-1 font-medium">{selectedPlant.companion || "Keine Angabe"}</dd></div>
                   {selectedPlant.harvestStart && <div><dt className="text-muted">Erntezeitraum</dt><dd className="mt-1 font-medium">{formatDate(selectedPlant.harvestStart)}{selectedPlant.harvestEnd ? ` – ${formatDate(selectedPlant.harvestEnd)}` : ""}</dd></div>}
@@ -810,6 +811,7 @@ export function GardenWorkspace() {
                       <p className="mt-1 text-sm text-muted">{getPlantLocationLabel(plant)}</p>
                       {(plant.category || plant.variety) && <p className="mt-1 text-sm text-muted">{[plant.category, plant.variety ? `Sorte: ${plant.variety}` : null].filter(Boolean).join(" · ")}</p>}
                       <p className="mt-2 text-sm text-muted">{plant.sunNeed ? `Sonne: ${plant.sunNeed}` : `Wasser: ${plant.waterNeeds}`}</p>
+                      {plant.height && <p className="mt-1 text-sm text-muted">Höhe: {plant.height}</p>}
                     </div>
                   </Link>
                   <div className="flex items-center justify-between gap-2 px-4 py-3">

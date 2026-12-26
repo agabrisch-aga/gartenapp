@@ -386,6 +386,7 @@ const plantShape = {
   waterNeeds: z.enum(["hoch", "mittel", "niedrig"]),
   status: z.enum(["gepflanzt", "wachsend", "erntereif"]),
   sunNeed: optionalTextSchema,
+  height: optionalTextSchema,
   spacing: optionalTextSchema,
   companion: optionalTextSchema,
   category: categorySchema,

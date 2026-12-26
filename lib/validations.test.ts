@@ -417,6 +417,22 @@ describe("plantInputSchema", () => {
     expect(plantInputSchema.safeParse({ name: "Tomate", bedId, planted: "2026-04-01", category: "   " }).success).toBe(false);
     expect(plantInputSchema.safeParse({ name: "Tomate", bedId, planted: "2026-04-01", seedId: "keine-uuid" }).success).toBe(false);
   });
+
+  it("übernimmt und begrenzt die optionale Höhenbeschreibung", () => {
+    expect(plantInputSchema.parse({
+      name: "Tomate",
+      bedId,
+      planted: "2026-04-01",
+      height: " 80–120 cm ",
+    })).toMatchObject({ height: "80–120 cm" });
+    expect(plantInputSchema.safeParse({
+      name: "Tomate",
+      bedId,
+      planted: "2026-04-01",
+      height: "x".repeat(101),
+    }).success).toBe(false);
+  });
+
   it("validiert das optionale Ende der Beetbelegung gegen das Pflanzdatum", () => {
     expect(plantInputSchema.parse({
       name: "Tomate",

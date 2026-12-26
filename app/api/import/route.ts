@@ -148,6 +148,7 @@ export async function POST(request: NextRequest) {
             waterNeeds: plant.waterNeeds,
             status: plant.status,
             sunNeed: plant.sunNeed ?? null,
+            height: plant.height ?? null,
             spacing: plant.spacing ?? null,
             companion: plant.companion ?? null,
             category: plant.category ?? null,

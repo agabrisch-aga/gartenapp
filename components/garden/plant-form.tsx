@@ -37,6 +37,7 @@ type PlantFormValue = {
   waterNeeds: string;
   status: string;
   sunNeed: string;
+  height: string;
   spacing: string;
   companion: string;
 };
@@ -84,6 +85,7 @@ export function PlantForm({
     waterNeeds: plant?.waterNeeds ?? "mittel",
     status: plant?.status ?? "gepflanzt",
     sunNeed: plant?.sunNeed ?? "",
+    height: plant?.height ?? "",
     spacing: plant?.spacing ?? "",
     companion: plant?.companion ?? "",
   };
@@ -191,6 +193,7 @@ export function PlantForm({
       harvestStart: form.harvestStart || null,
       harvestEnd: form.harvestEnd || null,
       sunNeed: form.sunNeed || null,
+      height: form.height || null,
       spacing: form.spacing || null,
       companion: form.companion || null,
     });
@@ -384,6 +387,9 @@ export function PlantForm({
                 </Field>
                 <Field label="Sonnenbedarf">
                   <Input value={form.sunNeed} onChange={(event) => updateForm("sunNeed", event.target.value)} placeholder="z. B. sonnig" maxLength={100} />
+                </Field>
+                <Field label="Höhenbeschreibung">
+                  <Input value={form.height} onChange={(event) => updateForm("height", event.target.value)} placeholder="z. B. 80–120 cm" maxLength={100} aria-invalid={Boolean(fieldErrors.height)} />
                 </Field>
                 <Field label="Pflanzabstand">
                   <Input value={form.spacing} onChange={(event) => updateForm("spacing", event.target.value)} placeholder="z. B. 40 cm" maxLength={100} />

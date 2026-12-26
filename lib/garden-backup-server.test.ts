@@ -28,6 +28,7 @@ const plant = {
   waterNeeds: "hoch",
   status: "wachsend",
   sunNeed: null,
+  height: "80–120 cm",
   spacing: null,
   companion: null,
   category: "Tomate",
@@ -88,7 +89,7 @@ describe("buildGardenBackup", () => {
     expect(backup.journalEntries[0]).toMatchObject({ entryType: "beobachtung", tags: ["Wachstum"] });
     expect(backup.journalEntries[1]).toMatchObject({ plant: null, seed: 0, title: "Aussaat" });
     expect(backup.harvestEntries[0].plant).toEqual({ bed: 0, plant: 0 });
-    expect(backup.beds[0].plants[0]).toMatchObject({ category: "Tomate", variety: "Primabella", seed: 0, bedUntil: "2026-10-15" });
+    expect(backup.beds[0].plants[0]).toMatchObject({ category: "Tomate", variety: "Primabella", seed: 0, bedUntil: "2026-10-15", height: "80–120 cm" });
     expect(backup.seeds[0]).toMatchObject({ category: "Tomate", variety: "Primabella" });
     expect(() => buildGardenBackup({ ...input, seeds: [] })).toThrow("Eine Saatgut-Referenz konnte nicht exportiert werden.");
     expect(backup.photos[0]).not.toHaveProperty("url");

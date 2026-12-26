@@ -143,6 +143,7 @@ async function importSelectedPlan(
         waterNeeds: libraryPlant?.waterNeeds ?? "mittel",
         status: "gepflanzt",
         sunNeed: libraryPlant?.sunNeed ?? null,
+        height: null,
         spacing: libraryPlant?.spacing ?? null,
         companion: libraryPlant?.companion ?? null,
       });
