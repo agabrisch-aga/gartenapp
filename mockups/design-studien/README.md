@@ -18,4 +18,26 @@ Die Layouts enthalten responsive Regeln für Desktop, Tablet und Smartphone. All
 
 Unter `previews/` liegen mit Chromium erzeugte JPEG-Vorschauen der Übersicht und aller drei Richtungen. Für jede Richtung gibt es eine Desktop-Ansicht bei 1440 × 1000 px und eine Smartphone-Ansicht bei 390 × 844 px. Die Desktop-Bilder zeigen die ganze Seite, die Smartphone-Bilder den ersten Viewport einschließlich fixer Navigation. Zusätzlich wurden 768 × 1024 px und 320 × 780 px auf horizontalen Überlauf, Browserfehler und externe Requests geprüft.
 
+### Übersicht
+
+[![Übersicht der drei Designstudien](previews/overview-desktop.jpg)](previews/overview-desktop.jpg)
+
+### 01 · Klar & modern
+
+[HTML-Datei](01-klar.html) · [Desktop-Bild](previews/01-klar-desktop.jpg) · [Mobil-Bild](previews/01-klar-mobile.jpg)
+
+[![Designstudie Klar & modern](previews/01-klar-desktop.jpg)](previews/01-klar-desktop.jpg)
+
+### 02 · Warm & editorial
+
+[HTML-Datei](02-editorial.html) · [Desktop-Bild](previews/02-editorial-desktop.jpg) · [Mobil-Bild](previews/02-editorial-mobile.jpg)
+
+[![Designstudie Warm & editorial](previews/02-editorial-desktop.jpg)](previews/02-editorial-desktop.jpg)
+
+### 03 · Fokussiert & kompakt
+
+[HTML-Datei](03-fokus.html) · [Desktop-Bild](previews/03-fokus-desktop.jpg) · [Mobil-Bild](previews/03-fokus-mobile.jpg)
+
+[![Designstudie Fokussiert & kompakt](previews/03-fokus-desktop.jpg)](previews/03-fokus-desktop.jpg)
+
 Ein Theme-Switcher ist ausdrücklich **nicht** Teil dieser Studien und kann in einem späteren Schritt separat konzipiert werden.
