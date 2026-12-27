@@ -1,0 +1,521 @@
+.fahrplan-toolbar {
+  width: min(210mm, calc(100% - 32px));
+  margin: 0 auto 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fahrplan-year-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #173f35;
+}
+
+.fahrplan-year-form label {
+  width: 100%;
+}
+
+.fahrplan-year-form select,
+.fahrplan-year-form button {
+  min-height: 44px;
+  border: 1px solid #d7cdbb;
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 12px;
+  color: #132f28;
+  font: inherit;
+}
+
+.fahrplan-year-form button {
+  cursor: pointer;
+  background: #173f35;
+  color: #fff;
+}
+
+.fahrplan-print-hint {
+  width: min(210mm, calc(100% - 32px));
+  margin: 0 auto 20px;
+  color: #615849;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fahrplan-poster {
+  overflow-x: auto;
+  padding: 0 0 24px;
+  background: #e9e4d9;
+}
+
+.fahrplan-page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto 24px;
+  padding: 8mm 8mm 10mm;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-bottom: 2mm solid #b7a98e;
+  background: #fff;
+  box-shadow: 0 4px 20px rgb(19 47 40 / 14%);
+  color: #132f28;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 7pt;
+  line-height: 1.25;
+}
+
+.fahrplan-page:last-child {
+  border-bottom: 0;
+}
+
+.fahrplan-page-header,
+.fahrplan-page-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  color: #615849;
+  font-size: 5.8pt;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.fahrplan-page-header {
+  padding-bottom: 2mm;
+  border-bottom: 1px solid #d7cdbb;
+}
+
+.fahrplan-page-title {
+  margin: 3mm 0 1mm;
+  color: #103b32;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 20pt;
+  line-height: 1.05;
+}
+
+.fahrplan-page-subtitle {
+  margin: 0 0 3mm;
+  color: #615849;
+  font-size: 7pt;
+}
+
+.fahrplan-page-content {
+  flex: 1;
+}
+
+.fahrplan-page-footer {
+  margin-top: auto;
+  padding-top: 2mm;
+  border-top: 1px solid #d7cdbb;
+}
+
+.fahrplan-intro {
+  margin: 0 0 3mm;
+  font-size: 7pt;
+  line-height: 1.35;
+}
+
+.fahrplan-section {
+  margin-bottom: 3mm;
+  break-inside: avoid;
+}
+
+.fahrplan-section-title {
+  margin: 0 0 1.5mm;
+  color: #103b32;
+  font-size: 8.5pt;
+  line-height: 1.2;
+}
+
+.fahrplan-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.5mm;
+  margin-bottom: 3mm;
+}
+
+.fahrplan-kpis > div {
+  min-width: 0;
+  padding: 2mm;
+  border: 1px solid #d7cdbb;
+  border-radius: 2mm;
+  background: #faf7ef;
+}
+
+.fahrplan-kpis strong,
+.fahrplan-kpis span,
+.fahrplan-kpis small {
+  display: block;
+}
+
+.fahrplan-kpis strong {
+  color: #103b32;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 15pt;
+  line-height: 1;
+}
+
+.fahrplan-kpis span {
+  margin-top: 1mm;
+  font-size: 5.2pt;
+  font-weight: 700;
+}
+
+.fahrplan-kpis small {
+  margin-top: 1mm;
+  color: #615849;
+  font-size: 5.2pt;
+}
+
+.fahrplan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5mm 3mm;
+  align-items: center;
+  font-size: 5.8pt;
+}
+
+.fahrplan-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1mm;
+}
+
+.fahrplan-legend i {
+  width: 3mm;
+  height: 2mm;
+  display: inline-block;
+}
+
+.fahrplan-legend-frame {
+  border: 1px solid #173f35;
+  background: #e5edda;
+}
+
+.fahrplan-legend-full {
+  background: #173f35;
+}
+
+.fahrplan-gantt {
+  width: 100%;
+  font-size: 5.7pt;
+}
+
+.fahrplan-month-row,
+.fahrplan-plant-row {
+  display: grid;
+  grid-template-columns: 40mm minmax(0, 1fr) 23mm;
+  gap: 1mm;
+  align-items: center;
+}
+
+.fahrplan-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  color: #615849;
+  font-size: 5.2pt;
+  text-align: center;
+}
+
+.fahrplan-gantt-bed {
+  margin-bottom: 1.5mm;
+  break-inside: avoid;
+}
+
+.fahrplan-gantt-bed-label {
+  display: flex;
+  gap: 2mm;
+  align-items: baseline;
+  padding: 1mm 0 0.5mm;
+  border-top: 1px solid #d7cdbb;
+  color: #103b32;
+}
+
+.fahrplan-gantt-bed-label strong {
+  font-size: 7pt;
+}
+
+.fahrplan-gantt-bed-label span:last-child {
+  overflow: hidden;
+  color: #615849;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fahrplan-plant-row {
+  min-height: 3.8mm;
+  border-bottom: 1px dotted #e5ded1;
+}
+
+.fahrplan-plant-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fahrplan-track {
+  position: relative;
+  height: 3mm;
+  border-right: 1px solid #e5ded1;
+  border-left: 1px solid #e5ded1;
+  background-image: linear-gradient(to right, transparent calc(100% - 1px), #e5ded1 calc(100% - 1px));
+  background-size: calc(100% / 12) 100%;
+}
+
+.fahrplan-bar {
+  position: absolute;
+  display: block;
+  min-width: 1px;
+}
+
+.fahrplan-occupancy-bar {
+  top: 0;
+  bottom: 0;
+  border: 1px solid;
+}
+
+.fahrplan-harvest-bar {
+  top: 0.65mm;
+  bottom: 0.65mm;
+}
+
+.fahrplan-date {
+  font-size: 5.2pt;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fahrplan-hints,
+.fahrplan-soil-grid,
+.fahrplan-water {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2mm;
+}
+
+.fahrplan-soil-grid p,
+.fahrplan-note {
+  margin: 0;
+  break-inside: avoid;
+}
+
+.fahrplan-soil-grid p {
+  font-size: 6pt;
+}
+
+.fahrplan-note {
+  padding: 2mm;
+  border-left: 2px solid #e8b95f;
+  background: #faf7ef;
+  font-size: 6.2pt;
+  line-height: 1.35;
+}
+
+.fahrplan-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3mm;
+  align-items: start;
+}
+
+.fahrplan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 6.2pt;
+  line-height: 1.2;
+}
+
+.fahrplan-table-compact {
+  font-size: 5.6pt;
+}
+
+.fahrplan-table th,
+.fahrplan-table td {
+  padding: 0.8mm 1mm;
+  border-bottom: 1px solid #e5ded1;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.fahrplan-table th {
+  color: #615849;
+  font-size: 5.4pt;
+  font-weight: 700;
+}
+
+.fahrplan-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1mm;
+  height: 34mm;
+}
+
+.fahrplan-chart-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 5pt;
+  text-align: center;
+}
+
+.fahrplan-chart-value {
+  height: 4mm;
+}
+
+.fahrplan-chart-bar-space {
+  width: 100%;
+  height: 24mm;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid #d7cdbb;
+}
+
+.fahrplan-chart-bar {
+  width: 65%;
+  min-height: 0;
+}
+
+.fahrplan-chart-label {
+  margin-top: 1mm;
+}
+
+.fahrplan-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 5.2pt;
+}
+
+.fahrplan-matrix th,
+.fahrplan-matrix td {
+  height: 4mm;
+  padding: 0.6mm;
+  border: 1px solid #e5ded1;
+  text-align: center;
+}
+
+.fahrplan-matrix th:first-child,
+.fahrplan-matrix td:first-child {
+  width: 25mm;
+  text-align: left;
+  font-weight: 600;
+}
+
+.fahrplan-water {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 2mm;
+}
+
+.fahrplan-water > div {
+  padding: 2mm;
+  border-radius: 2mm;
+  background: #e5edda;
+}
+
+.fahrplan-water strong,
+.fahrplan-water span {
+  display: block;
+}
+
+.fahrplan-water strong {
+  color: #103b32;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 13pt;
+}
+
+.fahrplan-water span {
+  margin-top: 1mm;
+  font-size: 5.5pt;
+}
+
+.fahrplan-water + .fahrplan-note {
+  margin-bottom: 3mm;
+}
+
+.fahrplan-open-list {
+  margin: 0;
+  padding-left: 5mm;
+  font-size: 6pt;
+}
+
+.fahrplan-open-list li {
+  margin-bottom: 1.5mm;
+  padding-left: 1mm;
+  overflow-wrap: anywhere;
+}
+
+.fahrplan-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    width: 210mm;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .sidebar,
+  .mobile-bottom-nav,
+  .fahrplan-toolbar,
+  .fahrplan-print-hint,
+  header:not(.fahrplan-page-header) {
+    display: none !important;
+  }
+
+  .app-main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .fahrplan-poster {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .fahrplan-page {
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .fahrplan-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

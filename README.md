@@ -17,6 +17,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Erinnerungen für Gießen, Düngen, Ernte und Pflege
 - Ein-Wege-Synchronisation der Erinnerungen zu Google Calendar mit OAuth, Kalender auswahl und manuellem Sync
 - Gartenkalender mit Aussaat-, Pflanz- und Ernte-Empfehlungen sowie separaten eigenen Pflanzdaten
+- Druckbarer Beet-Fahrplan mit vier A4-Seiten und berechneten Saisonkennzahlen
 - Ausgewählte Kalender-Erinnerungen mit transaktionaler Duplikatprüfung
 - Ernte-Einträge sowie Ernte- und Regenwasser-Statistiken mit Jahres- und Monatsvergleichen
 - KI-Pflanzenanalyse mit BYOK über Mistral
@@ -113,6 +114,12 @@ Für die Einrichtung in der Google Cloud Console:
 6. Vor der ersten Nutzung die Migration `0014_google_calendar.sql` mit `npm run db:migrate` anwenden.
 
 Die App fordert nur die Scopes `calendar.readonly` und `calendar.events` an. Der Refresh-Token wird mit `API_KEY_ENCRYPTION_KEY` verschlüsselt gespeichert und nie an den Browser zurückgegeben. Unter **Erinnerungen** werden Google-Konto verbunden, ein beschreibbarer Zielkalender ausgewählt und der Sync manuell gestartet. Beim Kalenderwechsel werden alte Sync-Termine nach Bestätigung entfernt. Beim Trennen kann gewählt werden, ob die übertragenen Termine in Google erhalten bleiben oder ebenfalls gelöscht werden.
+
+## Beet-Fahrplan
+
+Unter **`/fahrplan`** erstellt eine Server Component aus lesenden Abfragen auf `beds`, `plants` und `reminders` ein vierseitiges A4-Poster. Der Parameter `?jahr=YYYY` wählt das Fahrplanjahr; Standard ist 2027. Es gibt keine KI-Aufrufe, keine zusätzlichen PDF-Abhängigkeiten und keine Schreibzugriffe. Sämtliche Intervall-, Monats-, Leerlauf-, Voranzucht- und Erntefenster-Berechnungen liegen testbar in `lib/fahrplan.ts`.
+
+Die Blätter erscheinen am Bildschirm in Klebereihenfolge mit sichtbarer Klebekante. **Poster drucken** verwendet ausschließlich `window.print()` und Print-CSS: A4 hochkant, 100 % Skalierung, keine Seitenanpassung und 8 mm Sicherheitsrand. Die Reihenfolge ist oben links, oben rechts, unten links, unten rechts. Kennzahlen wie Beetfläche, belegte Beete, Tage ohne Kultur, Vorlaufwochen und Erntefenster werden aus den Datenbankwerten berechnet. Die Wasserwerte und Technikangaben sind bewusst feste, in `FAHRPLAN_WATER` dokumentierte Annahmen und keine Datenbank-Messwerte.
 
 ## Statistiken
 
