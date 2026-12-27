@@ -15,6 +15,7 @@ import {
   journalUpdateSchema,
   pathInputSchema,
   plantInputSchema,
+  rainwaterSettingsSchema,
   reminderInputSchema,
   reminderUpdateSchema,
   seedInputSchema,
@@ -368,6 +369,22 @@ describe("gardenLocationSchema", () => {
       locationLat: 91,
       locationLon: 8,
     }).success).toBe(false);
+  });
+});
+
+describe("rainwaterSettingsSchema", () => {
+  it("setzt den Abflussbeiwert und validiert Dach- und Tankangaben", () => {
+    expect(rainwaterSettingsSchema.parse({
+      roofAreaM2: 120,
+      tankCapacityLiters: 5000,
+    })).toEqual({
+      roofAreaM2: 120,
+      tankCapacityLiters: 5000,
+      runoffCoefficient: 0.85,
+    });
+    expect(rainwaterSettingsSchema.safeParse({ roofAreaM2: 0, tankCapacityLiters: 5000 }).success).toBe(false);
+    expect(rainwaterSettingsSchema.safeParse({ roofAreaM2: 120, tankCapacityLiters: 0 }).success).toBe(false);
+    expect(rainwaterSettingsSchema.safeParse({ roofAreaM2: 120, tankCapacityLiters: 5000, runoffCoefficient: 1.1 }).success).toBe(false);
   });
 });
 

@@ -314,12 +314,53 @@ export const gardenSettingsSchema = z.object({
   }
 });
 
+const rainwaterRoofAreaSchema = z.number().finite().positive("Die Dachfläche muss größer als 0 sein.").max(100000, "Die Dachfläche ist zu groß.");
+const rainwaterTankCapacitySchema = z.number().finite().positive("Die Tankkapazität muss größer als 0 sein.").max(10000000, "Die Tankkapazität ist zu groß.");
+const rainwaterRunoffCoefficientSchema = z.number().finite().min(0.1, "Der Abflussbeiwert muss mindestens 0,1 sein.").max(1, "Der Abflussbeiwert darf höchstens 1 sein.");
+
+export const rainwaterSettingsSchema = z.object({
+  roofAreaM2: rainwaterRoofAreaSchema,
+  tankCapacityLiters: rainwaterTankCapacitySchema,
+  runoffCoefficient: rainwaterRunoffCoefficientSchema.default(0.85),
+});
+
+const rainwaterBackupShape = {
+  rainwaterRoofAreaM2: rainwaterRoofAreaSchema.nullable().optional(),
+  rainwaterTankCapacityLiters: rainwaterTankCapacitySchema.nullable().optional(),
+  rainwaterRunoffCoefficient: rainwaterRunoffCoefficientSchema.nullable().optional(),
+};
+
+function validateRainwaterBackup(
+  data: {
+    rainwaterRoofAreaM2?: number | null;
+    rainwaterTankCapacityLiters?: number | null;
+    rainwaterRunoffCoefficient?: number | null;
+  },
+  context: z.RefinementCtx,
+) {
+  const values = [
+    data.rainwaterRoofAreaM2 ?? null,
+    data.rainwaterTankCapacityLiters ?? null,
+    data.rainwaterRunoffCoefficient ?? null,
+  ];
+  if (values.every((value) => value === null) || values.every((value) => value !== null)) {
+    return;
+  }
+  context.addIssue({
+    code: "custom",
+    message: "Dachfläche, Tankkapazität und Abflussbeiwert müssen gemeinsam angegeben werden.",
+    path: ["rainwaterRoofAreaM2"],
+  });
+}
+
 export const gardenBackupSettingsSchema = z.object({
   gridCellSizeCm: z.number().int().min(5).max(200).nullable(),
   ...gardenDimensionShape,
+  ...rainwaterBackupShape,
   gridColumns: z.number().int().min(1).max(MAX_GRID_COLUMNS).optional(),
   gridRows: z.number().int().min(1).max(MAX_GRID_ROWS).optional(),
 }).superRefine((data, context) => {
+  validateRainwaterBackup(data, context);
   const gardenWidthM = data.gardenWidthM ?? null;
   const gardenLengthM = data.gardenLengthM ?? null;
   if ((gardenWidthM === null) !== (gardenLengthM === null)) {

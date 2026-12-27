@@ -3,6 +3,7 @@ import {
   monthlyHarvestTotals,
   plantHarvestTotals,
   totalHarvestQuantity,
+  yearlyHarvestTotals,
 } from "./harvest-stats";
 
 describe("totalHarvestQuantity", () => {
@@ -25,6 +26,24 @@ describe("monthlyHarvestTotals", () => {
 
     expect(result.map((item) => item.month)).toEqual(["2026-02", "2026-03", "2026-04"]);
     expect(result.map((item) => item.total)).toEqual([2, 0, 1.5]);
+  });
+});
+
+describe("yearlyHarvestTotals", () => {
+  it("aggregiert zwölf Monate und vergleicht mit dem Vorjahr", () => {
+    const result = yearlyHarvestTotals([
+      { date: "2026-01-10", quantity: 2 },
+      { date: "2026-02-01", quantity: 3 },
+      { date: "2026-02-15", quantity: 1.5 },
+      { date: "2025-02-10", quantity: 4 },
+      { date: "2024-02-10", quantity: 10 },
+    ], 2026);
+
+    expect(result).toHaveLength(12);
+    expect(result[0]).toMatchObject({ month: "2026-01", total: 2, previousTotal: 0 });
+    expect(result[1]).toMatchObject({ month: "2026-02", total: 4.5, previousTotal: 4 });
+    expect(result[2]).toMatchObject({ month: "2026-03", total: 0, previousTotal: 0 });
+    expect(() => yearlyHarvestTotals([], 99)).toThrow(RangeError);
   });
 });
 

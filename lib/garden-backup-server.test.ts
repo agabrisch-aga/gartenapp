@@ -12,6 +12,9 @@ const garden: AuthContext["garden"] = {
   locationLabel: null,
   locationLat: null,
   locationLon: null,
+  rainwaterRoofAreaM2: 120,
+  rainwaterTankCapacityLiters: 5000,
+  rainwaterRunoffCoefficient: 0.85,
 };
 
 const plant = {
@@ -84,6 +87,9 @@ describe("buildGardenBackup", () => {
     expect(backup.garden.gridColumns).toBe(24);
     expect(backup.garden.gridRows).toBe(48);
     expect(backup.garden.gardenWidthM).toBe(6);
+    expect(backup.garden.rainwaterRoofAreaM2).toBe(120);
+    expect(backup.garden.rainwaterTankCapacityLiters).toBe(5000);
+    expect(backup.garden.rainwaterRunoffCoefficient).toBe(0.85);
     expect(backup.journalEntries[0].plant).toEqual({ bed: 0, plant: 0 });
     expect(backup.journalEntries[0].seed).toBeNull();
     expect(backup.journalEntries[0]).toMatchObject({ entryType: "beobachtung", tags: ["Wachstum"] });

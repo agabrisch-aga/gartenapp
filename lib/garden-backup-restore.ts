@@ -430,6 +430,15 @@ export async function restoreBackup(
       locationLabel: backup.garden.locationLabel,
       locationLat: backup.garden.locationLat,
       locationLon: backup.garden.locationLon,
+      rainwaterRoofAreaM2: backup.garden.rainwaterRoofAreaM2 === undefined
+        ? auth.garden.rainwaterRoofAreaM2
+        : backup.garden.rainwaterRoofAreaM2,
+      rainwaterTankCapacityLiters: backup.garden.rainwaterTankCapacityLiters === undefined
+        ? auth.garden.rainwaterTankCapacityLiters
+        : backup.garden.rainwaterTankCapacityLiters,
+      rainwaterRunoffCoefficient: backup.garden.rainwaterRunoffCoefficient === undefined
+        ? auth.garden.rainwaterRunoffCoefficient
+        : backup.garden.rainwaterRunoffCoefficient,
       updatedAt: new Date().toISOString(),
     }).where(and(eq(gardens.id, gardenId), eq(gardens.ownerId, auth.user.id)));
   }

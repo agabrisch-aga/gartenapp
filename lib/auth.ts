@@ -25,6 +25,9 @@ export type AuthContext = {
     locationLabel: string | null;
     locationLat: number | null;
     locationLon: number | null;
+    rainwaterRoofAreaM2: number | null;
+    rainwaterTankCapacityLiters: number | null;
+    rainwaterRunoffCoefficient: number | null;
   };
   sessionTokenHash: string;
 };
@@ -78,6 +81,9 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       locationLabel: gardens.locationLabel,
       locationLat: gardens.locationLat,
       locationLon: gardens.locationLon,
+      rainwaterRoofAreaM2: gardens.rainwaterRoofAreaM2,
+      rainwaterTankCapacityLiters: gardens.rainwaterTankCapacityLiters,
+      rainwaterRunoffCoefficient: gardens.rainwaterRunoffCoefficient,
       expiresAt: sessions.expiresAt,
     })
     .from(sessions)
@@ -103,6 +109,9 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       locationLabel: result.locationLabel,
       locationLat: result.locationLat,
       locationLon: result.locationLon,
+      rainwaterRoofAreaM2: result.rainwaterRoofAreaM2,
+      rainwaterTankCapacityLiters: result.rainwaterTankCapacityLiters,
+      rainwaterRunoffCoefficient: result.rainwaterRunoffCoefficient,
     },
     sessionTokenHash: tokenHash,
   };

@@ -18,7 +18,7 @@ Eine Garten-Verwaltungs-App mit Next.js, Tailwind CSS und PostgreSQL.
 - Ein-Wege-Synchronisation der Erinnerungen zu Google Calendar mit OAuth, Kalender auswahl und manuellem Sync
 - Gartenkalender mit Aussaat-, Pflanz- und Ernte-Empfehlungen sowie separaten eigenen Pflanzdaten
 - Ausgewählte Kalender-Erinnerungen mit transaktionaler Duplikatprüfung
-- Ernte-Einträge und Ernte-Statistiken nach Monat und Pflanze
+- Ernte-Einträge sowie Ernte- und Regenwasser-Statistiken mit Jahres- und Monatsvergleichen
 - KI-Pflanzenanalyse mit BYOK über Mistral
 - Diktierfunktion mit strukturierter Übernahme über Mistral
 - Wetterprognose und Warnungen über Open-Meteo mit Hinweisen auf bekannte frostempfindliche Pflanzen
@@ -113,6 +113,14 @@ Für die Einrichtung in der Google Cloud Console:
 6. Vor der ersten Nutzung die Migration `0014_google_calendar.sql` mit `npm run db:migrate` anwenden.
 
 Die App fordert nur die Scopes `calendar.readonly` und `calendar.events` an. Der Refresh-Token wird mit `API_KEY_ENCRYPTION_KEY` verschlüsselt gespeichert und nie an den Browser zurückgegeben. Unter **Erinnerungen** werden Google-Konto verbunden, ein beschreibbarer Zielkalender ausgewählt und der Sync manuell gestartet. Beim Kalenderwechsel werden alte Sync-Termine nach Bestätigung entfernt. Beim Trennen kann gewählt werden, ob die übertragenen Termine in Google erhalten bleiben oder ebenfalls gelöscht werden.
+
+## Statistiken
+
+Unter **Statistik** lassen sich Ernten nach Jahr filtern und mit dem Vorjahr vergleichen. Die Auswertung enthält Jahres- und Vorjahressummen, Einträge, Durchschnitt pro Eintrag, Top-Pflanze, besten Monat, zwölf Monatswerte sowie Pflanzenanteile an der Jahresernte.
+
+Die **Regenwasser-Schätzung** verwendet Dachfläche, Tankkapazität und einen einstellbaren Abflussbeiwert. Für den gewählten Monat ruft die App tägliche Niederschlagsdaten über das Open-Meteo-Archiv ab; dafür ist ein gespeicherter Gartenstandort erforderlich. Es gilt `1 mm × 1 m² = 1 Liter`. Fehlende oder noch nicht verfügbare Tageswerte werden nicht als null Regen interpretiert, sondern mit einem verständlichen Hinweis abgelehnt.
+
+Das Tankmodell startet am Monatsanfang mit **0 Litern** und rechnet **ohne Wasserentnahmen**. Es zeigt sammelbaren Ertrag, modellierte Füllstandsentwicklung und Überlauf als Schätzung, nicht als gemessene Tankwerte. Tatsächliche Entnahmen und weitere Zuläufe können das Ergebnis verändern. Die Migration `0020_rainwater_statistics.sql` ergänzt die drei nullable Gartenfelder samt Vollständigkeits- und Werte-Constraint und muss vor dem Deployment angewendet werden, weil die Authentifizierung diese Felder mitliest. Backup und Restore berücksichtigen die Einstellungen; beim Restore älterer Backups ohne diese Felder bleiben vorhandene Regenwasser-Einstellungen erhalten.
 
 ## Backup & Export
 

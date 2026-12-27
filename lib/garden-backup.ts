@@ -260,6 +260,9 @@ export type ExistingBackupData = {
     locationLabel: string | null;
     locationLat: number | null;
     locationLon: number | null;
+    rainwaterRoofAreaM2?: number | null;
+    rainwaterTankCapacityLiters?: number | null;
+    rainwaterRunoffCoefficient?: number | null;
   };
   beds: Array<{
     id: string;
@@ -613,6 +616,9 @@ export function createBackupPreview(
     locationLabel: existing.garden.locationLabel,
     locationLat: existing.garden.locationLat,
     locationLon: existing.garden.locationLon,
+    rainwaterRoofAreaM2: existing.garden.rainwaterRoofAreaM2 ?? null,
+    rainwaterTankCapacityLiters: existing.garden.rainwaterTankCapacityLiters ?? null,
+    rainwaterRunoffCoefficient: existing.garden.rainwaterRunoffCoefficient ?? null,
   }) !== JSON.stringify({
     gridCellSizeCm: backup.garden.gridCellSizeCm,
     gridColumns: backup.garden.gridColumns ?? null,
@@ -622,6 +628,15 @@ export function createBackupPreview(
     locationLabel: backup.garden.locationLabel,
     locationLat: backup.garden.locationLat,
     locationLon: backup.garden.locationLon,
+    rainwaterRoofAreaM2: backup.garden.rainwaterRoofAreaM2 === undefined
+      ? existing.garden.rainwaterRoofAreaM2 ?? null
+      : backup.garden.rainwaterRoofAreaM2,
+    rainwaterTankCapacityLiters: backup.garden.rainwaterTankCapacityLiters === undefined
+      ? existing.garden.rainwaterTankCapacityLiters ?? null
+      : backup.garden.rainwaterTankCapacityLiters,
+    rainwaterRunoffCoefficient: backup.garden.rainwaterRunoffCoefficient === undefined
+      ? existing.garden.rainwaterRunoffCoefficient ?? null
+      : backup.garden.rainwaterRunoffCoefficient,
   });
 
   return {

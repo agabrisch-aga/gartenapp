@@ -25,6 +25,9 @@ function validBackup(): GardenBackup {
       locationLabel: null,
       locationLat: null,
       locationLon: null,
+      rainwaterRoofAreaM2: 120,
+      rainwaterTankCapacityLiters: 5000,
+      rainwaterRunoffCoefficient: 0.85,
     },
     beds: [{
       name: "Tomatenbeet",
@@ -105,6 +108,9 @@ function identicalExisting(backup: GardenBackup): ExistingBackupData {
       locationLabel: backup.garden.locationLabel,
       locationLat: backup.garden.locationLat,
       locationLon: backup.garden.locationLon,
+      rainwaterRoofAreaM2: backup.garden.rainwaterRoofAreaM2 ?? null,
+      rainwaterTankCapacityLiters: backup.garden.rainwaterTankCapacityLiters ?? null,
+      rainwaterRunoffCoefficient: backup.garden.rainwaterRunoffCoefficient ?? null,
     },
     beds: backup.beds.map((bed, bedIndex) => ({
       id: `bed-${bedIndex}`,
@@ -151,6 +157,7 @@ describe("garden backup schema", () => {
     const parsed = gardenBackupSchema.parse(backup);
 
     expect(parsed.format).toBe("gartenapp-backup");
+    expect(parsed.garden.rainwaterRoofAreaM2).toBe(120);
     expect(parsed.beds[0].plants[0].height).toBe("80–120 cm");
     expect(parsed.photos[0]).not.toHaveProperty("url");
     expect(JSON.stringify(parsed)).not.toContain("data:image");
@@ -162,6 +169,19 @@ describe("garden backup schema", () => {
 
     const parsed = gardenBackupSchema.parse(legacy);
     expect(parsed.beds[0].plants[0].height).toBeUndefined();
+  });
+
+  it("akzeptiert ältere Backups ohne Regenwasser-Einstellungen und lehnt unvollständige Angaben ab", () => {
+    const legacy = validBackup();
+    delete legacy.garden.rainwaterRoofAreaM2;
+    delete legacy.garden.rainwaterTankCapacityLiters;
+    delete legacy.garden.rainwaterRunoffCoefficient;
+    expect(gardenBackupSchema.parse(legacy).garden.rainwaterRoofAreaM2).toBeUndefined();
+
+    const incomplete = validBackup();
+    delete incomplete.garden.rainwaterTankCapacityLiters;
+    delete incomplete.garden.rainwaterRunoffCoefficient;
+    expect(gardenBackupSchema.safeParse(incomplete).success).toBe(false);
   });
 
   it("akzeptiert undatierte Erfahrungen und ergänzt Standards für ältere Einträge", () => {

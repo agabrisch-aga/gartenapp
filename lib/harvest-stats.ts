@@ -37,6 +37,37 @@ export function monthlyHarvestTotals(
   return result;
 }
 
+export function yearlyHarvestTotals(
+  entries: Array<{ date: string; quantity: number }>,
+  year: number,
+) {
+  if (!Number.isInteger(year) || year < 1000 || year > 9999) {
+    throw new RangeError("Ungültiges Erntejahr.");
+  }
+  const result = Array.from({ length: 12 }, (_, month) => ({
+    month: `${year}-${String(month + 1).padStart(2, "0")}`,
+    label: format(new Date(year, month, 1), "MMM", { locale: de }),
+    total: 0,
+    previousTotal: 0,
+  }));
+
+  for (const entry of entries) {
+    const entryYear = Number(entry.date.slice(0, 4));
+    const monthIndex = Number(entry.date.slice(5, 7)) - 1;
+    const item = result[monthIndex];
+    if (!item) {
+      continue;
+    }
+    if (entryYear === year) {
+      item.total += entry.quantity;
+    } else if (entryYear === year - 1) {
+      item.previousTotal += entry.quantity;
+    }
+  }
+
+  return result;
+}
+
 export function plantHarvestTotals(entries: HarvestStatEntry[]) {
   const totals = new Map<
     string,

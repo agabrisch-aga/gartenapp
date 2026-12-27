@@ -124,6 +124,9 @@ export function buildGardenBackup(input: {
       locationLabel: input.garden.locationLabel,
       locationLat: input.garden.locationLat,
       locationLon: input.garden.locationLon,
+      rainwaterRoofAreaM2: input.garden.rainwaterRoofAreaM2,
+      rainwaterTankCapacityLiters: input.garden.rainwaterTankCapacityLiters,
+      rainwaterRunoffCoefficient: input.garden.rainwaterRunoffCoefficient,
     },
     beds: sortedBeds.map((bed) => ({
       name: bed.name,
@@ -285,6 +288,9 @@ export async function readBackupSnapshot(db: GardenDb, garden: BackupGarden, gri
       locationLabel: garden.locationLabel,
       locationLat: garden.locationLat,
       locationLon: garden.locationLon,
+      rainwaterRoofAreaM2: garden.rainwaterRoofAreaM2,
+      rainwaterTankCapacityLiters: garden.rainwaterTankCapacityLiters,
+      rainwaterRunoffCoefficient: garden.rainwaterRunoffCoefficient,
     },
     beds: bedRows.map((bed) => ({
       id: bed.id,
