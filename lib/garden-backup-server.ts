@@ -38,6 +38,14 @@ function byCreated<T extends { id: string; createdAt: string }>(items: T[]) {
   return [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
 
+function toIsoDatetime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Ein Foto-Zeitstempel ist ungültig.");
+  }
+  return date.toISOString();
+}
+
 export function buildGardenBackup(input: {
   garden: BackupGarden;
   beds: BedWithPlants[];
@@ -217,7 +225,7 @@ export function buildGardenBackup(input: {
       plant: refFor(photo.plantId),
       date: photo.date,
       note: photo.note,
-      createdAt: photo.createdAt,
+      createdAt: toIsoDatetime(photo.createdAt),
     })),
   });
 }

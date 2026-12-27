@@ -67,7 +67,7 @@ describe("buildGardenBackup", () => {
     const seedJournal = { ...journal, id: "journal-2", plantId: null, seedId: "seed-1", title: "Aussaat" } as JournalEntry;
     const harvest = { id: "harvest-1", gardenId: "garden-1", plantId: "plant-1", date: "2026-07-01", quantity: 1.5, notes: null, createdAt: timestamp, updatedAt: timestamp } as HarvestEntry;
     const seed = { id: "seed-1", gardenId: "garden-1", name: "Tomate", category: "Tomate", variety: "Primabella", quantity: 5, expiry: null, location: null, createdAt: timestamp, updatedAt: timestamp } as Seed;
-    const photo = { id: "photo-1", gardenId: "garden-1", plantId: "plant-1", url: "data:image/png;base64,geheim", date: "2026-06-02", note: "Blatt", createdAt: timestamp, updatedAt: timestamp } as Photo;
+    const photo = { id: "photo-1", gardenId: "garden-1", plantId: "plant-1", url: "data:image/png;base64,geheim", date: "2026-06-02", note: "Blatt", createdAt: "2026-01-01 00:00:00.000+00", updatedAt: timestamp } as Photo;
 
     const input = {
       garden,
@@ -99,6 +99,7 @@ describe("buildGardenBackup", () => {
     expect(backup.seeds[0]).toMatchObject({ category: "Tomate", variety: "Primabella" });
     expect(() => buildGardenBackup({ ...input, seeds: [] })).toThrow("Eine Saatgut-Referenz konnte nicht exportiert werden.");
     expect(backup.photos[0]).not.toHaveProperty("url");
+    expect(backup.photos[0].createdAt).toBe(timestamp);
     expect(JSON.stringify(backup)).not.toContain("data:image");
     expect(JSON.stringify(backup)).not.toContain("geheim");
   });
