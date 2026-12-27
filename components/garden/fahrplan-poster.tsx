@@ -102,16 +102,18 @@ function Gantt({ report, beds }: { report: FahrplanReport; beds: FahrplanReport[
                 {plant.name}
               </span>
               <div className="fahrplan-track">
-                <span
-                  className="fahrplan-bar fahrplan-occupancy-bar"
-                  style={{
-                    left: `${plant.position?.left ?? 0}%`,
-                    width: `${Math.max(0.35, plant.position?.width ?? 0)}%`,
-                    borderColor: plant.color,
-                    backgroundColor: `${plant.color}20`,
-                  }}
-                  title={`Beet belegt: ${formatFahrplanDate(plant.clippedOccupancy?.start ?? plant.planted)} bis ${formatFahrplanDate(plant.clippedOccupancy?.end ?? plant.planted)}`}
-                />
+                {plant.growthPosition && plant.clippedGrowth && (
+                  <span
+                    className="fahrplan-bar fahrplan-growth-bar"
+                    style={{
+                      left: `${plant.growthPosition.left}%`,
+                      width: `${Math.max(0.35, plant.growthPosition.width)}%`,
+                      backgroundColor: plant.color,
+                      opacity: 0.45,
+                    }}
+                    title={`Wachstum: ${formatFahrplanDate(plant.clippedGrowth.start)} bis ${formatFahrplanDate(plant.clippedGrowth.end)}`}
+                  />
+                )}
                 {plant.harvestPosition && plant.clippedHarvest && (
                   <span
                     className="fahrplan-bar fahrplan-harvest-bar"
@@ -121,6 +123,18 @@ function Gantt({ report, beds }: { report: FahrplanReport; beds: FahrplanReport[
                       backgroundColor: plant.color,
                     }}
                     title={`Ernte: ${formatFahrplanDate(plant.clippedHarvest.start)} bis ${formatFahrplanDate(plant.clippedHarvest.end)}`}
+                  />
+                )}
+                {plant.restPosition && plant.clippedRest && (
+                  <span
+                    className="fahrplan-bar fahrplan-rest-bar"
+                    style={{
+                      left: `${plant.restPosition.left}%`,
+                      width: `${Math.max(0.35, plant.restPosition.width)}%`,
+                      backgroundColor: plant.color,
+                      opacity: 0.16,
+                    }}
+                    title={`Rest: ${formatFahrplanDate(plant.clippedRest.start)} bis ${formatFahrplanDate(plant.clippedRest.end)}`}
                   />
                 )}
               </div>
@@ -233,7 +247,7 @@ export function FahrplanPoster({
 
       <main className="fahrplan-poster">
         <PageShell number={1} position="OBEN LINKS" title={`Der Beet-Fahrplan ${report.year.year}`} subtitle={location} gardenName={garden.name} year={report.year.year} referenceDate={referenceDate}>
-          <p className="fahrplan-intro">Garten „{garden.name}“, {formatArea(summary.totalArea, 1)} Beetfläche auf {summary.bedCount} Beeten. Dieses Blatt zeigt nicht den Grundriss, sondern die Zeit: Belegung, Kulturen und Ernte.</p>
+          <p className="fahrplan-intro">Garten „{garden.name}“, {formatArea(summary.totalArea, 1)} Beetfläche auf {summary.bedCount} Beeten. Dieses Blatt zeigt nicht den Grundriss, sondern die Zeit: Wachstum, Kulturen, Ernte und Restzeit.</p>
           <div className="fahrplan-kpis">
             <div><strong>{summary.bedCount}</strong><span>BEETE</span><small>{formatArea(summary.totalArea)}</small></div>
             <div><strong>{summary.plantCount}</strong><span>PFLANZEN</span><small>{summary.inBeds} im Beet · {summary.outside} außerhalb</small></div>
@@ -247,8 +261,9 @@ export function FahrplanPoster({
             <SectionTitle>Legende</SectionTitle>
             <div className="fahrplan-legend">
               {report.categoryLegend.map((item) => <span key={item.family}><i style={{ backgroundColor: item.color }} />{item.family}</span>)}
-              <span><i className="fahrplan-legend-frame" />Beet belegt</span>
+              <span><i className="fahrplan-legend-growth" />Wachstum</span>
               <span><i className="fahrplan-legend-full" />Erntezeit</span>
+              <span><i className="fahrplan-legend-rest" />Rest</span>
               <span>← Beginn vor {report.year.year}</span>
               <span>○ noch „geplant“</span>
             </div>
