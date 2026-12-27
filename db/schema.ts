@@ -46,6 +46,9 @@ export const gardens = pgTable("gardens", {
   locationLabel: text("location_label"),
   locationLat: doublePrecision("location_lat"),
   locationLon: doublePrecision("location_lon"),
+  rainwaterRoofAreaM2: doublePrecision("rainwater_roof_area_m2"),
+  rainwaterTankCapacityLiters: doublePrecision("rainwater_tank_capacity_liters"),
+  rainwaterRunoffCoefficient: doublePrecision("rainwater_runoff_coefficient"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

@@ -100,6 +100,9 @@ const auth: AuthContext = {
     locationLabel: null,
     locationLat: null,
     locationLon: null,
+    rainwaterRoofAreaM2: null,
+    rainwaterTankCapacityLiters: null,
+    rainwaterRunoffCoefficient: null,
   },
   sessionTokenHash: "hash",
 };
@@ -119,6 +122,9 @@ function validBackup(): GardenBackup {
       locationLabel: null,
       locationLat: null,
       locationLon: null,
+      rainwaterRoofAreaM2: 120,
+      rainwaterTankCapacityLiters: 5000,
+      rainwaterRunoffCoefficient: 0.85,
     },
     beds: [{
       name: "Backupbeet",
@@ -304,7 +310,31 @@ describe("restoreBackup", () => {
 
     expect(result.settingsApplied).toBe(true);
     expect(state.gardenUpdates).toHaveLength(1);
-    expect(state.gardenUpdates[0]).toMatchObject({ gridCellSizeCm: 25, gridColumns: 24, gridRows: 48, gardenWidthM: 6, gardenLengthM: 12 });
+    expect(state.gardenUpdates[0]).toMatchObject({ gridCellSizeCm: 25, gridColumns: 24, gridRows: 48, gardenWidthM: 6, gardenLengthM: 12, rainwaterRoofAreaM2: 120, rainwaterTankCapacityLiters: 5000, rainwaterRunoffCoefficient: 0.85 });
+  });
+
+  it("erhält Regenwasser-Einstellungen beim Restore älterer Backups", async () => {
+    const { db, state } = createFakeDb();
+    const currentAuth: AuthContext = {
+      ...auth,
+      garden: {
+        ...auth.garden,
+        rainwaterRoofAreaM2: 80,
+        rainwaterTankCapacityLiters: 3000,
+        rainwaterRunoffCoefficient: 0.9,
+      },
+    };
+    const backup = validBackup();
+    delete backup.garden.rainwaterRoofAreaM2;
+    delete backup.garden.rainwaterTankCapacityLiters;
+    delete backup.garden.rainwaterRunoffCoefficient;
+
+    await restoreBackup(db, currentAuth, backup, true);
+    expect(state.gardenUpdates[0]).toMatchObject({
+      rainwaterRoofAreaM2: 80,
+      rainwaterTankCapacityLiters: 3000,
+      rainwaterRunoffCoefficient: 0.9,
+    });
   });
 
   it("blockiert Kollisionen vor allen Schreibzugriffen", async () => {

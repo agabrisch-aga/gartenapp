@@ -301,7 +301,7 @@ export function WeatherManager() {
       <Panel>
         <h2 className="font-serif text-2xl font-semibold text-forest">Standort für diesen Garten</h2>
         <p className="mt-1 text-sm leading-6 text-muted">
-          Die Ortssuche verwendet OpenStreetMap/Nominatim und Open-Meteo. Gespeicherte Koordinaten werden für die Wetterprognose an Open-Meteo übertragen.
+          Die Ortssuche verwendet OpenStreetMap/Nominatim und Open-Meteo. Gespeicherte Koordinaten werden für Wetterprognosen und Regenwasser-Statistiken an Open-Meteo übertragen.
         </p>
         <form onSubmit={handleSearch} className="mt-4 space-y-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">

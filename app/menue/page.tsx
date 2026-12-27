@@ -24,7 +24,7 @@ const links = [
   { href: "/tagebuch", label: "Tagebuch", description: "Beobachtungen festhalten", icon: BookOpen },
   { href: "/samen", label: "Saatgut", description: "Bestände und Lagerorte", icon: Package },
   { href: "/bibliothek", label: "Bibliothek", description: "Wissen zu deinen Pflanzen", icon: BookMarked },
-  { href: "/statistik", label: "Statistik", description: "Ernten und Zeiträume", icon: BarChart3 },
+  { href: "/statistik", label: "Statistik", description: "Ernten und Regenwasser", icon: BarChart3 },
   { href: "/diktat", label: "Diktat", description: "Notizen per Sprache erfassen", icon: Mic },
 ];
 
