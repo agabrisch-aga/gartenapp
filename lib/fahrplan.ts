@@ -43,7 +43,7 @@ export type FahrplanGap = FahrplanInterval & {
 };
 
 export const FAHRPLAN_CATEGORY_COLORS: Record<string, string> = {
-  Tomate: "#B23A2E",
+  Tomaten: "#B23A2E",
   Chili: "#C4621A",
   Paprika: "#D89A2B",
   Gurke: "#2C7A56",
@@ -75,7 +75,14 @@ export const FAHRPLAN_WATER = {
 
 const DAY_MS = 86_400_000;
 const monthLabels = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
-const familyOrder = ["Tomate", "Chili", "Paprika", "Gurke", "Zucchini", "Kürbis", "Salat", "Kohl", "Wurzeln", "Zwiebeln", "Kartoffeln", "Hülsenfrüchte", "Gemüse", "Kräuter"];
+const monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const familyOrder = ["Tomaten", "Chili", "Paprika", "Gurke", "Zucchini", "Kürbis", "Salat", "Kohl", "Wurzeln", "Zwiebeln", "Kartoffeln", "Hülsenfrüchte", "Gemüse", "Kräuter"];
+
+function compareFamilies(a: string, b: string) {
+  const aIndex = familyOrder.indexOf(a);
+  const bIndex = familyOrder.indexOf(b);
+  return (aIndex < 0 ? 999 : aIndex) - (bIndex < 0 ? 999 : bIndex) || a.localeCompare(b, "de");
+}
 
 function dayNumber(date: string) {
   return Math.floor(Date.parse(`${date}T00:00:00.000Z`) / DAY_MS);
@@ -140,14 +147,15 @@ export function getFahrplanFamily(category: string | null, plantName = "") {
   if (!category) {
     return "Ohne Kategorie";
   }
-  if (category === "Tomaten") {
-    return "Tomate";
+  if (category === "Tomate" || category === "Tomaten") {
+    return "Tomaten";
   }
   if (category === "Gemüse") {
     if (/kartoffel/i.test(plantName)) return "Kartoffeln";
     if (/zwiebel|knoblauch/i.test(plantName)) return "Zwiebeln";
     if (/möhren|rote beete|radieschen/i.test(plantName)) return "Wurzeln";
     if (/erbsen|buschbohnen/i.test(plantName)) return "Hülsenfrüchte";
+    if (/spinat/i.test(plantName)) return "Salat";
   }
   return category;
 }
@@ -189,22 +197,50 @@ export function getFahrplanHarvest(plant: FahrplanPlant): FahrplanInterval | nul
   return clippedStart <= clippedEnd ? { start: clippedStart, end: clippedEnd } : null;
 }
 
+function getFahrplanGrowth(plant: FahrplanPlant): FahrplanInterval | null {
+  if (!plant.harvestStart) {
+    return null;
+  }
+  const occupancy = getFahrplanOccupancy(plant);
+  const end = plant.harvestStart > occupancy.end ? occupancy.end : plant.harvestStart;
+  return occupancy.start <= end ? { start: occupancy.start, end } : null;
+}
+
+function getFahrplanRest(plant: FahrplanPlant): FahrplanInterval | null {
+  if (!plant.harvestEnd) {
+    return null;
+  }
+  const occupancy = getFahrplanOccupancy(plant);
+  const start = plant.harvestEnd < occupancy.start ? occupancy.start : plant.harvestEnd;
+  return start <= occupancy.end ? { start, end: occupancy.end } : null;
+}
+
 function getPlantTimeline(plant: FahrplanPlant, year: ReturnType<typeof getFahrplanYear>) {
   const occupancy = getFahrplanOccupancy(plant);
   const harvest = getFahrplanHarvest(plant);
+  const growth = getFahrplanGrowth(plant);
+  const rest = getFahrplanRest(plant);
   const clippedOccupancy = clampFahrplanInterval(occupancy, year);
   const clippedHarvest = harvest ? clampFahrplanInterval(harvest, year) : null;
+  const clippedGrowth = growth ? clampFahrplanInterval(growth, year) : null;
+  const clippedRest = rest ? clampFahrplanInterval(rest, year) : null;
   return {
     ...plant,
     family: getFahrplanFamily(plant.category, plant.name),
     color: getFahrplanCategoryColor(plant.category, plant.name),
     occupancy,
     harvest,
+    growth,
+    rest,
     clippedOccupancy,
     clippedHarvest,
+    clippedGrowth,
+    clippedRest,
     startsBeforeYear: plant.planted < year.start,
     position: clippedOccupancy ? getFahrplanIntervalPosition(clippedOccupancy, year) : null,
     harvestPosition: clippedHarvest ? getFahrplanIntervalPosition(clippedHarvest, year) : null,
+    growthPosition: clippedGrowth ? getFahrplanIntervalPosition(clippedGrowth, year) : null,
+    restPosition: clippedRest ? getFahrplanIntervalPosition(clippedRest, year) : null,
   };
 }
 
@@ -332,11 +368,23 @@ function getHarvestFamilies(plants: FahrplanPlant[], year: ReturnType<typeof get
       color: getFahrplanCategoryColor(family),
       months: Array.from({ length: 12 }, (_, index) => months.has(index + 1)),
     }))
-    .sort((a, b) => {
-      const aIndex = familyOrder.indexOf(a.family);
-      const bIndex = familyOrder.indexOf(b.family);
-      return (aIndex < 0 ? 999 : aIndex) - (bIndex < 0 ? 999 : bIndex) || a.family.localeCompare(b.family, "de");
-    });
+    .sort((a, b) => compareFamilies(a.family, b.family));
+}
+
+function getCategoryLegend(plants: FahrplanPlant[], year: ReturnType<typeof getFahrplanYear>) {
+  const families = new Set<string>();
+  for (const plant of plants) {
+    const occupancy = clampFahrplanInterval(getFahrplanOccupancy(plant), year);
+    const harvest = getFahrplanHarvest(plant);
+    const clippedHarvest = harvest ? clampFahrplanInterval(harvest, year) : null;
+    if (!occupancy && !clippedHarvest) {
+      continue;
+    }
+    families.add(getFahrplanFamily(plant.category, plant.name));
+  }
+  return [...families]
+    .sort(compareFamilies)
+    .map((family) => ({ family, color: getFahrplanCategoryColor(family) }));
 }
 
 export function formatFahrplanDate(date: string) {
@@ -406,9 +454,29 @@ export function buildFahrplan({
   const overdue = planned.filter((plant) => plant.planted < referenceDate);
   const unassigned = plants.filter((plant) => !plant.bedId && !plant.locationType);
   const missingHarvest = plants.filter((plant) => !plant.harvestStart || !plant.harvestEnd);
-  const winterHints = occupiedMonthly
-    .filter((month) => month.count < Math.ceil(bedTimelines.length / 2))
-    .map((month) => `Wintereinbruch: Im ${month.label} sind nur ${month.count} von ${bedTimelines.length} Beeten belegt.`);
+  const lowWinterMonths = occupiedMonthly
+    .filter((month) => month.count < Math.ceil(bedTimelines.length / 2));
+  const winterGroups: (typeof lowWinterMonths)[] = [];
+  for (const month of lowWinterMonths) {
+    const group = winterGroups[winterGroups.length - 1];
+    const previous = group?.[group.length - 1];
+    if (group && previous && previous.month === month.month - 1 && previous.count === month.count) {
+      group.push(month);
+    } else {
+      winterGroups.push([month]);
+    }
+  }
+  const winterHints = winterGroups.map((group) => {
+    const first = group[0];
+    if (group.length === 1) {
+      return `Wintereinbruch: Im ${first.label} sind nur ${first.count} von ${bedTimelines.length} Beeten belegt.`;
+    }
+    const labels = group.map((month) => monthNames[month.month - 1]);
+    const formattedMonths = labels.length === 2
+      ? `${labels[0]} und ${labels[1]}`
+      : `${labels.slice(0, -1).join(", ")} und ${labels[labels.length - 1]}`;
+    return `${formattedMonths}: nur ${first.count} von ${bedTimelines.length} Beeten belegt.`;
+  });
   const seasonGapHints = gaps
     .filter((gap) => gap.days > 30 && gap.start >= `${selectedYear}-05-01` && gap.end <= `${selectedYear}-09-30`)
     .map((gap) => `${gap.bedCode}: Lücke in der Saison (${gap.days} Tage), Kandidat für Salat oder Asia-Salat.`);
@@ -448,7 +516,7 @@ export function buildFahrplan({
     harvestFamilies: getHarvestFamilies(plants, year),
     highPriorityReminders: reminders.filter((reminder) => reminder.priority === "hoch" && reminder.date.startsWith(String(selectedYear))).sort((a, b) => a.date.localeCompare(b.date)),
     openPoints: { planned, unassigned, overdue, missingHarvest },
-    categoryLegend: familyOrder.map((family) => ({ family, color: FAHRPLAN_CATEGORY_COLORS[family] })),
+    categoryLegend: getCategoryLegend(plants, year),
   };
 }
 

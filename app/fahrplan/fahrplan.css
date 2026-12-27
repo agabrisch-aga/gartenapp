@@ -192,13 +192,18 @@
   display: inline-block;
 }
 
-.fahrplan-legend-frame {
-  border: 1px solid #173f35;
-  background: #e5edda;
+.fahrplan-legend-growth {
+  background: #173f35;
+  opacity: 0.45;
 }
 
 .fahrplan-legend-full {
   background: #173f35;
+}
+
+.fahrplan-legend-rest {
+  background: #173f35;
+  opacity: 0.16;
 }
 
 .fahrplan-gantt {
@@ -273,15 +278,11 @@
   min-width: 1px;
 }
 
-.fahrplan-occupancy-bar {
+.fahrplan-growth-bar,
+.fahrplan-harvest-bar,
+.fahrplan-rest-bar {
   top: 0;
   bottom: 0;
-  border: 1px solid;
-}
-
-.fahrplan-harvest-bar {
-  top: 0.65mm;
-  bottom: 0.65mm;
 }
 
 .fahrplan-date {

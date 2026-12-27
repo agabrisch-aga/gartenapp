@@ -133,10 +133,78 @@ describe("buildFahrplan", () => {
     expect(report.openPoints.overdue.map((item) => item.id)).toEqual(["ohne-platz"]);
     expect(report.openPoints.unassigned.map((item) => item.id)).toEqual(["ohne-platz"]);
     expect(report.openPoints.missingHarvest.length).toBeGreaterThan(0);
-    expect(report.beds[0].plants.map((item) => item.family)).toEqual(["Tomate", "Wurzeln"]);
+    expect(report.beds[0].plants.map((item) => item.family)).toEqual(["Tomaten", "Wurzeln"]);
     expect(report.beds[0].harvestWindow).toEqual({ start: "2027-01-01", end: "2027-01-15" });
     expect(report.alreadyInSoil.map((item) => item.id)).toEqual(["tomate", "ohne-platz"]);
-    expect(getFahrplanFamily("Tomaten")).toBe("Tomate");
+    expect(report.categoryLegend.map((item) => item.family)).toEqual(["Tomaten", "Wurzeln"]);
+    expect(getFahrplanFamily("Tomate")).toBe("Tomaten");
+    expect(getFahrplanFamily("Tomaten")).toBe("Tomaten");
     expect(getFahrplanFamily("Gemüse", "Buschbohnen")).toBe("Hülsenfrüchte");
+    expect(getFahrplanFamily("Gemüse", "Winterspinat")).toBe("Salat");
+  });
+
+  it("berechnet Wachstums-, Ernte- und Restabschnitte", () => {
+    const report = buildFahrplan({
+      year: 2027,
+      beds: [bed("bed-1", "B1 · Test")],
+      plants: [
+        plant("komplett", {
+          planted: "2027-03-01",
+          harvestStart: "2027-05-01",
+          harvestEnd: "2027-08-01",
+          bedUntil: "2027-10-01",
+          category: "Tomate",
+        }),
+        plant("ohne-start", {
+          planted: "2027-03-01",
+          harvestStart: null,
+          harvestEnd: "2027-08-01",
+          bedUntil: "2027-10-01",
+        }),
+      ],
+      reminders: [],
+      referenceDate: "2026-12-27",
+    });
+    const complete = report.beds[0].plants.find((item) => item.id === "komplett");
+    const missingStart = report.beds[0].plants.find((item) => item.id === "ohne-start");
+
+    expect(complete?.clippedGrowth).toEqual({ start: "2027-03-01", end: "2027-05-01" });
+    expect(complete?.clippedHarvest).toEqual({ start: "2027-05-01", end: "2027-08-01" });
+    expect(complete?.clippedRest).toEqual({ start: "2027-08-01", end: "2027-10-01" });
+    expect(complete?.growthPosition).not.toBeNull();
+    expect(complete?.harvestPosition).not.toBeNull();
+    expect(complete?.restPosition).not.toBeNull();
+    expect(missingStart?.clippedGrowth).toBeNull();
+    expect(missingStart?.growthPosition).toBeNull();
+    expect(missingStart?.clippedRest).toEqual({ start: "2027-08-01", end: "2027-10-01" });
+  });
+
+  it("fasst aufeinanderfolgende Wintermonate mit gleicher Belegung zusammen", () => {
+    const beds = Array.from({ length: 16 }, (_, index) => bed(`bed-${index + 1}`, `B${index + 1} · Test`));
+    const plants = [
+      ...Array.from({ length: 5 }, (_, index) => plant(`ganzjahr-${index}`, {
+        bedId: `bed-${index + 1}`,
+        planted: "2027-01-01",
+        bedUntil: "2027-12-31",
+      })),
+      ...Array.from({ length: 3 }, (_, index) => plant(`ab-maerz-${index}`, {
+        bedId: `bed-${index + 6}`,
+        planted: "2027-03-01",
+        bedUntil: "2027-12-31",
+      })),
+      ...Array.from({ length: 8 }, (_, index) => plant(`sommer-${index}`, {
+        bedId: `bed-${index + 9}`,
+        planted: "2027-05-01",
+        bedUntil: "2027-09-30",
+      })),
+    ];
+    const report = buildFahrplan({ year: 2027, beds, plants, reminders: [], referenceDate: "2026-12-27" });
+
+    expect(report.occupiedMonthly.slice(0, 3).map((month) => month.count)).toEqual([5, 5, 8]);
+    expect(report.occupiedMonthly[4].count).toBe(16);
+    expect(report.occupiedMonthly[9].count).toBe(8);
+    expect(report.hints).toContain("Januar und Februar: nur 5 von 16 Beeten belegt.");
+    expect(report.hints.some((hint) => hint.includes("Wintereinbruch: Im Jan."))).toBe(false);
+    expect(report.hints.some((hint) => hint.includes("Wintereinbruch: Im Feb."))).toBe(false);
   });
 });
