@@ -33,7 +33,7 @@ export function PlantLibraryManager() {
                   {plant.emoji}
                 </span>
                 <div>
-                  <h3 className="font-serif text-xl font-semibold text-forest">{plant.name}</h3>
+                  <h3 className="font-sans text-xl font-semibold text-forest">{plant.name}</h3>
                   <p className="mt-1 text-sm text-muted">{plant.description}</p>
                 </div>
               </div>

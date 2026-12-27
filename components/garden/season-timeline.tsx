@@ -52,7 +52,7 @@ export function SeasonTimeline({
     <section className="space-y-4 rounded-[10px] border border-line bg-white p-4" aria-labelledby={titleId}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id={titleId} className="font-serif text-2xl font-semibold text-forest">Saisonverlauf</h2>
+          <h2 id={titleId} className="font-sans text-2xl font-semibold text-forest">Saisonverlauf</h2>
           <p className="mt-1 text-sm leading-6 text-muted">Wähle ein Datum, um die Belegung deiner Beete im Jahresverlauf zu sehen.</p>
         </div>
         <Field label="Jahr" className="sm:w-32">

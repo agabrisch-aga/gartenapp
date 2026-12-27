@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, CalendarDays, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Sprout } from "lucide-react";
+import { Bell, BookOpen, CalendarDays, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Sprout } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SeasonCard } from "@/components/garden/season-card";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/", label: "Übersicht", icon: LayoutDashboard },
   { href: "/beete", label: "Beete & Pflanzen", icon: Sprout },
-  { href: "/erinnerungen", label: "Erinnerungen", icon: Bell },
+  { href: "/erinnerungen", label: "Aufgaben", icon: Bell },
   { href: "/ernte", label: "Kalender", icon: CalendarDays },
+  { href: "/tagebuch", label: "Tagebuch", icon: BookOpen },
   { href: "/menue", label: "Mehr", icon: Menu },
 ];
 
@@ -45,19 +47,21 @@ export function Sidebar() {
 
   return (
     <aside id="gartennavigation" className={cn(
-      "sidebar hidden bg-forest text-paper transition-[width] duration-200 min-[1200px]:sticky min-[1200px]:top-0 min-[1200px]:flex min-[1200px]:h-screen min-[1200px]:shrink-0 min-[1200px]:flex-col min-[1200px]:overflow-y-auto",
-      collapsed ? "min-[1200px]:w-20" : "min-[1200px]:w-60",
+      "sidebar hidden border-r border-line bg-white text-ink transition-[width] duration-200 min-[1200px]:sticky min-[1200px]:top-0 min-[1200px]:flex min-[1200px]:h-screen min-[1200px]:shrink-0 min-[1200px]:flex-col min-[1200px]:overflow-y-auto",
+      collapsed ? "min-[1200px]:w-20" : "min-[1200px]:w-[232px]",
     )}>
-      <div className={cn("flex items-center py-5", collapsed ? "flex-col gap-3 px-3" : "gap-2 px-3")}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-paper/35 text-gold">
-          <Sprout className="h-5 w-5" aria-hidden="true" />
-        </span>
-        {!collapsed && (
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-serif text-xl font-semibold tracking-wide">GARTEN.</p>
-            <p className="truncate text-[10px] uppercase tracking-[0.14em] text-sage">Dein persönlicher Garten</p>
-          </div>
-        )}
+      <div className={cn("flex items-center py-6", collapsed ? "flex-col gap-3 px-3" : "gap-2 px-4")}>
+        <Link href="/" className={cn("flex min-w-0 items-center gap-3 rounded-xl px-2 py-1", collapsed ? "flex-none" : "flex-1")} aria-label="garten. Übersicht">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-forest text-gold">
+            <Sprout className="h-5 w-5" aria-hidden="true" />
+          </span>
+          {!collapsed && (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[17px] font-bold tracking-[-0.03em] text-forest">garten.</span>
+              <span className="mt-0.5 block truncate text-[9px] font-medium uppercase tracking-[0.12em] text-muted">Dein Garten</span>
+            </span>
+          )}
+        </Link>
         <button
           type="button"
           onClick={toggleCollapsed}
@@ -65,14 +69,14 @@ export function Sidebar() {
           aria-controls="gartennavigation"
           aria-label={collapsed ? "Navigation ausklappen" : "Navigation einklappen"}
           title={collapsed ? "Navigation ausklappen" : "Navigation einklappen"}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-paper/25 text-sage transition-colors hover:bg-paper/10 hover:text-white"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-white text-muted transition-colors hover:bg-paper hover:text-forest"
         >
           {collapsed ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" /> : <PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>
 
-      <nav id="hauptnavigation" className={cn("flex flex-col gap-1", collapsed ? "px-3" : "px-4")} aria-label="Hauptnavigation">
-        {!collapsed && <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-sage">Dein Garten</p>}
+      <nav id="hauptnavigation" className={cn("flex flex-col gap-1.5", collapsed ? "px-3" : "px-4")} aria-label="Hauptnavigation">
+        {!collapsed && <p className="mb-2 mt-8 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Dein Garten</p>}
         {links.map((link) => {
           const active = link.href === "/menue" ? secondaryPath : pathname === link.href;
           const Icon = link.icon;
@@ -84,30 +88,24 @@ export function Sidebar() {
               aria-label={collapsed ? link.label : undefined}
               title={collapsed ? link.label : undefined}
               className={cn(
-                "flex min-h-11 shrink-0 items-center rounded-[10px] text-sm font-medium transition-colors",
+                "flex min-h-11 shrink-0 items-center rounded-xl text-[13px] font-semibold transition-colors",
                 collapsed ? "justify-center px-2" : "gap-3 px-3 py-2.5",
-                active ? "bg-paper text-forest" : "text-sage hover:bg-paper/10 hover:text-white",
+                active ? "bg-sage-light text-forest" : "text-muted hover:bg-paper hover:text-forest",
               )}
             >
-              <Icon className="h-5 w-5 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+              <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
               {!collapsed && <span className="truncate">{link.label}</span>}
             </Link>
           );
         })}
       </nav>
 
-      {!collapsed && (
-        <div className="sidebar-decor pointer-events-none mt-auto px-6 pb-6 pt-10 text-gold" aria-hidden="true">
-          <svg viewBox="0 0 180 150" fill="none" className="w-full max-w-44 opacity-70">
-            <path d="M22 142C70 112 56 70 112 48C145 34 148 18 140 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M62 104C38 102 30 88 34 74C52 76 64 86 62 104Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M75 82C93 65 111 67 120 78C107 93 89 95 75 82Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M105 49C87 35 90 20 100 12C115 23 118 37 105 49Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <circle cx="48" cy="118" r="5" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="58" cy="126" r="5" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="43" cy="132" r="5" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-        </div>
+      {collapsed ? (
+        <Link href="/#saison" className="sidebar-decor mx-auto mb-5 mt-auto flex h-11 w-11 items-center justify-center rounded-xl bg-sage-light text-forest" aria-label="Saison und Gartentipps" title="Saison und Gartentipps">
+          <Sprout className="h-5 w-5" aria-hidden="true" />
+        </Link>
+      ) : (
+        <SeasonCard compact className="sidebar-decor mx-4 mb-5 mt-auto" />
       )}
     </aside>
   );

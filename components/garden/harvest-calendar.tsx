@@ -235,7 +235,7 @@ export function HarvestCalendar() {
       <Panel className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
-            <h2 id="gartenkalender" className="font-serif text-2xl font-semibold text-forest">Gartenkalender</h2>
+            <h2 id="gartenkalender" className="font-sans text-2xl font-semibold text-forest">Gartenkalender</h2>
             <p className="mt-1 text-sm text-muted">
               Kultur-Empfehlungen, eigene Pflanzdaten und tatsächliche Ernten getrennt auf einen Blick.
             </p>
@@ -374,7 +374,7 @@ export function HarvestCalendar() {
       <Panel className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-forest">Erinnerungen für {format(month, "MMMM yyyy", { locale: de })}</h2>
+            <h2 className="font-sans text-2xl font-semibold text-forest">Erinnerungen für {format(month, "MMMM yyyy", { locale: de })}</h2>
             <p className="mt-1 text-sm text-muted">Wähle einzeln aus, was in deinen Aufgaben erscheinen soll.</p>
           </div>
           <Link href="/erinnerungen" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest hover:underline">

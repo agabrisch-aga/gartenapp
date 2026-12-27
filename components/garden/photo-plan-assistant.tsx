@@ -301,7 +301,7 @@ export function PhotoPlanAssistant() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">KI-Planungsassistent</p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold leading-10 text-forest sm:text-5xl sm:leading-[56px]">Plan aus Foto</h1>
+          <h1 className="mt-2 font-sans text-4xl font-semibold leading-10 text-forest sm:text-5xl sm:leading-[56px]">Plan aus Foto</h1>
           <p className="mt-2 max-w-2xl text-muted">Aus einem Gartenfoto wird ein überprüfbarer Vorschlag. Übernommen wird erst, was du ausdrücklich auswählst.</p>
         </div>
         <Link href="/beete?ansicht=plan" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest hover:underline">Zurück zum Gartenplan</Link>
@@ -347,7 +347,7 @@ export function PhotoPlanAssistant() {
           <Panel className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="font-serif text-2xl font-semibold text-forest">Vorschau prüfen</h2>
+                <h2 className="font-sans text-2xl font-semibold text-forest">Vorschau prüfen</h2>
                 <p className="mt-1 text-sm text-muted">{plan.summary || "Die KI hat einen schematischen Vorschlag erstellt."}</p>
               </div>
               <Button variant="secondary" onClick={reset}>Neues Foto</Button>
@@ -377,7 +377,7 @@ export function PhotoPlanAssistant() {
           <Panel className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-serif text-2xl font-semibold text-forest">Elemente auswählen und korrigieren</h2>
+                <h2 className="font-sans text-2xl font-semibold text-forest">Elemente auswählen und korrigieren</h2>
                 <p className="mt-1 text-sm text-muted">Nur ausgewählte Elemente werden importiert. Vorhandene Namen werden wiederverwendet.</p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -408,7 +408,7 @@ export function PhotoPlanAssistant() {
           {editor && (
             <Panel className="space-y-5">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-serif text-2xl font-semibold text-forest">{editor.name} bearbeiten</h2>
+                <h2 className="font-sans text-2xl font-semibold text-forest">{editor.name} bearbeiten</h2>
                 <Button variant="secondary" className="text-terracotta" onClick={() => removeElement(editor.id)}><Trash2 className="h-4 w-4" aria-hidden="true" /> Vorschau entfernen</Button>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">

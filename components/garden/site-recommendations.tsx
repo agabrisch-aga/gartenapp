@@ -45,7 +45,7 @@ export function SiteRecommendations({
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sage-light text-xl" aria-hidden="true">{recommendation.plant.emoji}</span>
               <div className="min-w-0 flex-1">
-                <h4 className="font-serif text-lg font-semibold text-forest">{recommendation.plant.name}</h4>
+                <h4 className="font-sans text-lg font-semibold text-forest">{recommendation.plant.name}</h4>
                 <p className="text-xs font-medium text-muted">
                   {recommendationRatingLabels[recommendation.rating]}
                   {recommendation.score !== null ? ` · ${recommendation.score}/100` : ""}

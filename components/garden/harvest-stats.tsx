@@ -69,7 +69,7 @@ export function HarvestStats() {
     <section className="space-y-6" aria-labelledby="ernte-statistik">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="ernte-statistik" className="font-serif text-2xl font-semibold text-forest">Ernte im Jahresvergleich</h2>
+          <h2 id="ernte-statistik" className="font-sans text-2xl font-semibold text-forest">Ernte im Jahresvergleich</h2>
           <p className="mt-1 text-sm text-muted">Mengen, Pflanzenanteile und Monatswerte mit direktem Vorjahresvergleich.</p>
         </div>
         <Field label="Erntejahr" className="sm:w-40">

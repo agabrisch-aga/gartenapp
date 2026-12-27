@@ -51,12 +51,12 @@ export function AuthForm({ mode, demoLogin }: AuthFormProps) {
   return (
     <main className="min-h-screen bg-paper px-4 py-8 sm:flex sm:items-center sm:justify-center">
       <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-[24px] border border-line bg-white shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
-        <section className="bg-forest p-8 text-paper sm:p-10 lg:p-12">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-paper/30 text-gold">
+        <section className="bg-forest p-8 text-white sm:p-10 lg:p-12">
+          <div className="flex h-12 w-12 items-center justify-center rounded-[13px] bg-white/10 text-gold">
             <Sprout className="h-6 w-6" aria-hidden="true" />
           </div>
-          <p className="mt-8 font-serif text-3xl font-semibold tracking-wide">GARTEN.</p>
-          <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight">
+          <p className="mt-8 font-sans text-3xl font-bold tracking-[-0.04em]">garten.</p>
+          <h1 className="mt-4 font-sans text-3xl font-semibold leading-tight tracking-[-0.035em]">
             {registering ? "Dein Garten. Dein Bereich." : "Schön, dass du wieder da bist."}
           </h1>
           <p className="mt-4 max-w-sm text-sm leading-6 text-sage">
@@ -65,7 +65,7 @@ export function AuthForm({ mode, demoLogin }: AuthFormProps) {
         </section>
 
         <section className="p-6 sm:p-10 lg:p-12">
-          <h2 className="font-serif text-3xl font-semibold text-forest">
+          <h2 className="font-sans text-3xl font-semibold text-forest">
             {registering ? "Konto erstellen" : "Anmelden"}
           </h2>
           <p className="mt-2 text-sm text-muted">

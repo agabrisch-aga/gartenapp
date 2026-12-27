@@ -44,7 +44,7 @@ export function BedSurface({
         <div className="relative shrink-0 overflow-hidden rounded-[8px] border-2" style={style}>
           <div
             className="absolute inset-x-[8%] bottom-[26%] top-[14%] opacity-50"
-            style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 12px, rgba(132, 51, 29, 0.22) 12px, rgba(132, 51, 29, 0.22) 13px)" }}
+            style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 12px, rgba(149, 66, 41, 0.22) 12px, rgba(149, 66, 41, 0.22) 13px)" }}
             aria-hidden="true"
           />
           {visiblePlants.map((plant, index) => {

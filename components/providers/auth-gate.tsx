@@ -44,8 +44,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (error) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-paper p-6">
-        <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center">
-          <h1 className="font-serif text-2xl font-semibold text-forest">Verbindung fehlgeschlagen</h1>
+        <div className="w-full max-w-md rounded-[20px] border border-line bg-white p-6 text-center shadow-[0_8px_26px_rgba(23,63,53,0.04)]">
+          <h1 className="font-sans text-2xl font-semibold text-forest">Verbindung fehlgeschlagen</h1>
           <p role="alert" className="mt-3 text-sm text-muted">{error}</p>
           <Button className="mt-5" onClick={() => void refresh()}>Erneut versuchen</Button>
         </div>
@@ -66,7 +66,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <div className="min-w-0 flex-1">
           <Header />
           <PwaManager />
-          <main className="app-main p-4 sm:p-6 min-[1200px]:p-[var(--gutter)]">{children}</main>
+          <main className="app-main p-4 sm:p-6 min-[1200px]:px-[var(--gutter)] min-[1200px]:py-8">{children}</main>
         </div>
       </div>
       <MobileNav />

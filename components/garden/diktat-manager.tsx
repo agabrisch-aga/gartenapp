@@ -193,7 +193,7 @@ export function DiktatManager() {
       {result && (
         <Panel>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h3 className="font-serif text-2xl font-semibold text-forest">Vorschau</h3>
+            <h3 className="font-sans text-2xl font-semibold text-forest">Vorschau</h3>
             <span className="rounded-full bg-sage-light px-3 py-1 text-xs font-semibold text-forest-soft">
               {taskLabels[result.task]}
             </span>

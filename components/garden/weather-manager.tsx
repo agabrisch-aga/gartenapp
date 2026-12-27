@@ -56,7 +56,7 @@ function WeatherDashboard({ location }: { location: Location }) {
           <div className="grid gap-5 lg:grid-cols-2">
             <Panel>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">Aktuell</p>
-              <p className="mt-2 font-serif text-5xl font-semibold tracking-tight text-forest">
+              <p className="mt-2 font-sans text-5xl font-semibold tracking-tight text-forest">
                 {weather.current.temperature} °C
               </p>
               <p className="mt-1 text-sm text-muted">
@@ -79,7 +79,7 @@ function WeatherDashboard({ location }: { location: Location }) {
             </Panel>
 
             <Panel>
-              <h2 className="font-serif text-2xl font-semibold text-forest">Wetterwarnungen</h2>
+              <h2 className="font-sans text-2xl font-semibold text-forest">Wetterwarnungen</h2>
               <div className="mt-4">
                 {warnings.length === 0 ? (
                   <p className="text-sm text-muted">Keine Warnungen in den nächsten 7 Tagen.</p>
@@ -123,7 +123,7 @@ function WeatherDashboard({ location }: { location: Location }) {
           </div>
 
           <Panel>
-            <h2 className="font-serif text-2xl font-semibold text-forest">7-Tage-Prognose</h2>
+            <h2 className="font-sans text-2xl font-semibold text-forest">7-Tage-Prognose</h2>
             <ul className="mt-4 divide-y divide-line/60">
               {weather.daily.map((day) => (
                 <li key={day.date} className="grid grid-cols-2 gap-3 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-4">
@@ -137,7 +137,7 @@ function WeatherDashboard({ location }: { location: Location }) {
           </Panel>
 
           <Panel>
-            <h2 className="font-serif text-2xl font-semibold text-forest">Gieß-Empfehlungen pro Beet</h2>
+            <h2 className="font-sans text-2xl font-semibold text-forest">Gieß-Empfehlungen pro Beet</h2>
             <p className="mt-1 text-sm text-muted">
               Wasserbedarf, Bodenfeuchte und Prognose als Prüfhilfe – keine automatisch berechnete Wassermenge.
             </p>
@@ -299,7 +299,7 @@ export function WeatherManager() {
   return (
     <div className="space-y-5">
       <Panel>
-        <h2 className="font-serif text-2xl font-semibold text-forest">Standort für diesen Garten</h2>
+        <h2 className="font-sans text-2xl font-semibold text-forest">Standort für diesen Garten</h2>
         <p className="mt-1 text-sm leading-6 text-muted">
           Die Ortssuche verwendet OpenStreetMap/Nominatim und Open-Meteo. Gespeicherte Koordinaten werden für Wetterprognosen und Regenwasser-Statistiken an Open-Meteo übertragen.
         </p>
@@ -361,7 +361,7 @@ export function WeatherManager() {
         <WeatherDashboard key={`${location.lat},${location.lon}`} location={location} />
       ) : (
         <Panel>
-          <h2 className="font-serif text-2xl font-semibold text-forest">Noch kein Standort gespeichert</h2>
+          <h2 className="font-sans text-2xl font-semibold text-forest">Noch kein Standort gespeichert</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
             Ohne deine Auswahl wird keine Standardstadt angenommen und keine Wetteranfrage gesendet. Suche oben einen Ort und speichere ihn ausdrücklich.
           </p>

@@ -123,7 +123,7 @@ export function BackupManager() {
       <Panel className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-forest">Backup herunterladen</h2>
+            <h2 className="font-sans text-2xl font-semibold text-forest">Backup herunterladen</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
               Die JSON-Datei enthält Garten-Einstellungen, Beete, Wege und weitere Objekte, Pflanzen, Erinnerungen, Tagebuch, Ernten, Saatgut und Foto-Metadaten.
             </p>
@@ -142,7 +142,7 @@ export function BackupManager() {
 
       <Panel className="space-y-5">
         <div>
-          <h2 className="font-serif text-2xl font-semibold text-forest">Backup wiederherstellen</h2>
+          <h2 className="font-sans text-2xl font-semibold text-forest">Backup wiederherstellen</h2>
           <p className="mt-2 text-sm leading-6 text-muted">Zuerst erscheint eine Vorschau. Erst danach und nach deiner ausdrücklichen Bestätigung werden fehlende Einträge ergänzt.</p>
         </div>
         <Field label="JSON-Backup auswählen">
@@ -204,7 +204,7 @@ export function BackupManager() {
 
         {result && (
           <div className="space-y-4 rounded-[10px] border border-forest/20 bg-sage-light p-4" role="status">
-            <h3 className="font-serif text-xl font-semibold text-forest">Wiederherstellung abgeschlossen</h3>
+            <h3 className="font-sans text-xl font-semibold text-forest">Wiederherstellung abgeschlossen</h3>
             <ul className="grid gap-2 text-sm sm:grid-cols-2">
               {countLabels.map(({ key, label }) => <li key={key}>{label}: <strong>{result.inserted[key]}</strong> neu, {result.skippedDuplicates[key]} übersprungen</li>)}
             </ul>
