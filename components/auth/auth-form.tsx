@@ -8,7 +8,12 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+type AuthFormProps = {
+  mode: "login" | "register";
+  demoLogin?: { email: string; password: string };
+};
+
+export function AuthForm({ mode, demoLogin }: AuthFormProps) {
   const registering = mode === "register";
   const { login, register } = useAuth();
   const router = useRouter();
@@ -95,6 +100,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               {submitting ? "Bitte warten …" : registering ? "Konto und Garten anlegen" : "Anmelden"}
             </Button>
           </form>
+
+          {demoLogin && (
+            <div className="mt-5 rounded-xl border border-line bg-paper/70 p-4 text-center text-sm">
+              <p className="font-semibold text-forest">Test mit:</p>
+              <p className="mt-2 text-muted">E-Mail: <span className="font-medium text-forest">{demoLogin.email}</span></p>
+              <p className="mt-1 text-muted">Passwort: <span className="font-medium text-forest">{demoLogin.password}</span></p>
+              <p className="mt-3 text-xs leading-5 text-muted">Bitte keine echten API-Schlüssel oder Google-Zugänge im gemeinsamen Demo-Konto speichern.</p>
+            </div>
+          )}
 
           <p className="mt-6 text-center text-sm text-muted">
             {registering ? "Bereits registriert?" : "Noch kein Konto?"}{" "}
