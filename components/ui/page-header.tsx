@@ -14,10 +14,10 @@ export function PageHeader({
   return (
     <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0 flex-1">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-forest-soft">
           {eyebrow}
         </p>
-        <h2 className="break-words font-serif text-3xl font-semibold tracking-tight text-forest sm:text-4xl">
+        <h2 className="break-words font-sans text-3xl font-semibold tracking-[-0.035em] text-forest sm:text-4xl">
           {title}
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">{description}</p>

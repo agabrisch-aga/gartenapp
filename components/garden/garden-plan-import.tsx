@@ -188,7 +188,7 @@ export function GardenPlanImport() {
               <Download className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h3 className="font-serif text-xl font-semibold text-forest">Mit deiner KI zum Gartenplan</h3>
+              <h3 className="font-sans text-xl font-semibold text-forest">Mit deiner KI zum Gartenplan</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted">
                 Der Prompt führt deine KI durch ein Interview. Am Ende erstellt sie die passende JSON-Datei für diesen Import.
               </p>
@@ -226,7 +226,7 @@ export function GardenPlanImport() {
             <FileUp className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h3 className="font-serif text-xl font-semibold text-forest">Gartenplan hochladen</h3>
+            <h3 className="font-sans text-xl font-semibold text-forest">Gartenplan hochladen</h3>
             <p className="mt-1 text-sm text-muted">JSON-Datei bis 1 MB. Es wird zunächst nichts gespeichert.</p>
           </div>
         </div>
@@ -256,13 +256,13 @@ export function GardenPlanImport() {
           <div role="status" className="flex items-start gap-3">
             <CheckCircle2 className="mt-1 h-6 w-6 shrink-0 text-forest" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <h3 className="font-serif text-xl font-semibold text-forest">Import abgeschlossen</h3>
+              <h3 className="font-sans text-xl font-semibold text-forest">Import abgeschlossen</h3>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {groups.map((group) => {
                   const key = `${group.kind}s` as keyof typeof countLabels;
                   return (
                     <div key={group.kind} className="rounded-xl bg-sage-light p-3 text-center">
-                      <strong className="block font-serif text-2xl text-forest">{result.inserted[key]}</strong>
+                      <strong className="block font-sans text-2xl text-forest">{result.inserted[key]}</strong>
                       <span className="text-xs text-muted">{countLabels[key]}</span>
                     </div>
                   );
@@ -286,7 +286,7 @@ export function GardenPlanImport() {
           <Panel>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="font-serif text-xl font-semibold text-forest">Import-Vorschau</h3>
+                <h3 className="font-sans text-xl font-semibold text-forest">Import-Vorschau</h3>
                 <p className="mt-1 text-sm text-muted">
                   {preview.duplicates} mögliche Duplikate erkannt. Vorhandene Daten werden nicht überschrieben.
                 </p>
@@ -298,7 +298,7 @@ export function GardenPlanImport() {
                 const key = `${group.kind}s` as keyof typeof countLabels;
                 return (
                   <div key={group.kind} className="rounded-xl border border-line p-3 text-center">
-                    <strong className="block font-serif text-2xl text-forest">{preview.counts[key]}</strong>
+                    <strong className="block font-sans text-2xl text-forest">{preview.counts[key]}</strong>
                     <span className="text-xs text-muted">{countLabels[key]}</span>
                   </div>
                 );

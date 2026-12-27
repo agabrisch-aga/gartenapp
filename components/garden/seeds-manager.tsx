@@ -206,7 +206,7 @@ export function SeedsManager() {
             <Panel key={seed.id}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-serif text-xl font-semibold text-forest">{seed.name}</h3>
+                  <h3 className="font-sans text-xl font-semibold text-forest">{seed.name}</h3>
                   <p className="mt-1 text-sm text-muted">{seed.quantity} Stück</p>
                 </div>
                 <div className="flex gap-1">

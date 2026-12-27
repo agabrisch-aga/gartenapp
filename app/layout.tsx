@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { AuthGate } from "@/components/providers/auth-gate";
 import { AuthProvider } from "@/components/providers/auth-provider";
@@ -11,13 +11,8 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-const sourceSerif = Source_Serif_4({
-  subsets: ["latin"],
-  variable: "--font-source-serif",
-});
-
 export const metadata: Metadata = {
-  title: "Garten-App",
+  title: "garten. | Dein persönlicher Garten",
   description: "Beete, Pflanzen, Ernten, Tagebuch und KI-Analyse für deinen Garten.",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -26,7 +21,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Garten-App",
+    title: "garten.",
     statusBarStyle: "default",
   },
 };
@@ -35,12 +30,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#103B32",
+  themeColor: "#173F35",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="de" className={`${inter.variable} ${sourceSerif.variable}`}>
+    <html lang="de" className={inter.variable}>
       <body>
         <AuthProvider>
           <AIKeyProvider>

@@ -3,22 +3,23 @@
 @tailwind utilities;
 
 :root {
-  --paper: #faf7ef;
-  --surface: #fffcf6;
-  --pine: #103b32;
-  --ink: #132f28;
-  --muted: #615849;
-  --rule: #d7cdbb;
-  --clay: #a64429;
-  --clay-hover: #84331d;
-  --gold: #e8b95f;
-  --sage: #e5edda;
-  --display: "Source Serif 4", Georgia, serif;
-  --body: "Inter", system-ui, sans-serif;
-  --sidebar: 240px;
-  --gutter: clamp(16px, 2.25vw, 40px);
-  --radius: 10px;
-  --gap: 24px;
+  --paper: #f4f6f2;
+  --surface: #ffffff;
+  --forest: #173f35;
+  --forest-soft: #426859;
+  --ink: #193229;
+  --muted: #64736a;
+  --line: #dce3d8;
+  --clay: #b85c3e;
+  --clay-hover: #954229;
+  --gold: #d9ae5f;
+  --sage: #dce8d5;
+  --sage-light: #edf3e8;
+  --body: var(--font-inter), system-ui, sans-serif;
+  --sidebar: 232px;
+  --gutter: clamp(20px, 3vw, 44px);
+  --radius: 12px;
+  --gap: 20px;
   color-scheme: light;
 }
 
@@ -49,13 +50,9 @@ button {
   padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
 }
 
-.mobile-bottom-nav {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
-}
-
 .app-main {
   width: 100%;
-  max-width: 1600px;
+  max-width: 1440px;
   margin-inline: auto;
 }
 
@@ -74,13 +71,14 @@ textarea:focus-visible {
 
 .mobile-header a:focus-visible,
 .mobile-header button:focus-visible,
-.sidebar a:focus-visible {
-  outline-color: var(--gold);
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+  outline-color: var(--forest);
 }
 
 @media (max-width: 767px) {
   .app-main {
-    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

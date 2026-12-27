@@ -32,7 +32,7 @@ export default function AccountPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader eyebrow="Persönlicher Bereich" title="Konto" description="Verwalte deine Zugangsdaten und KI-Einstellungen." />
       <Panel>
-        <h2 className="font-serif text-2xl font-semibold text-forest">Dein Gartenbereich</h2>
+        <h2 className="font-sans text-2xl font-semibold text-forest">Dein Gartenbereich</h2>
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted">Anzeigename</dt>
@@ -56,7 +56,7 @@ export default function AccountPage() {
         </div>
       </Panel>
       <Panel>
-        <h2 className="mb-5 font-serif text-2xl font-semibold text-forest">Mistral-API-Key</h2>
+        <h2 className="mb-5 font-sans text-2xl font-semibold text-forest">Mistral-API-Key</h2>
         <ApiKeySettings />
       </Panel>
     </div>

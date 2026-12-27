@@ -34,7 +34,7 @@ export function SeasonCard({ className, compact = false }: SeasonCardProps) {
   return (
     <section
       id={compact ? undefined : "saison"}
-      className={cn("rounded-2xl border border-paper/20 bg-forest p-4 text-paper", className)}
+      className={cn("rounded-[20px] border border-paper/20 bg-forest p-4 text-paper", className)}
       aria-label={compact ? "Saisonverlauf und aktueller Gartentipp" : "Saisonverlauf und Gartentipps"}
     >
       <div className="flex items-center gap-2 text-sage">
@@ -47,10 +47,10 @@ export function SeasonCard({ className, compact = false }: SeasonCardProps) {
       ) : (
         <>
           <div className="mt-2 flex items-end justify-between gap-3">
-            <p className={cn("font-serif font-semibold", compact ? "text-lg" : "text-xl")}>
+            <p className={cn("whitespace-nowrap font-sans font-semibold", compact ? "text-base" : "text-xl")}>
               {season.label} · KW {season.week}
             </p>
-            <span className="text-xs font-semibold text-gold">{season.progress} %</span>
+            <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-gold">{season.progress} %</span>
           </div>
           <div
             className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper/15"

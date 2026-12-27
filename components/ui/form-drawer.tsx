@@ -111,7 +111,7 @@ export function FormDrawer({
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-paper/95 px-4 py-4 backdrop-blur sm:px-6">
           <div>
-            <h2 id={titleId} className="font-serif text-2xl font-semibold text-forest">{title}</h2>
+            <h2 id={titleId} className="font-sans text-2xl font-semibold text-forest">{title}</h2>
             {description && <p id={descriptionId} className="mt-1 text-sm leading-5 text-muted">{description}</p>}
           </div>
           <button type="button" onClick={() => closeRef.current()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-forest hover:bg-white" aria-label="Dialog schließen">

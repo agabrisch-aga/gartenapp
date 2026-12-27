@@ -20,7 +20,8 @@ export function MobileNav() {
 
   return (
     <nav
-      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 hidden grid-cols-5 max-[767px]:grid gap-1 border-t border-line bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgba(32,48,43,0.08)] backdrop-blur"
+      className="fixed inset-x-3 z-40 hidden grid-cols-5 gap-1 rounded-[18px] border border-line bg-white/95 p-1.5 shadow-[0_12px_35px_rgba(23,63,53,0.18)] backdrop-blur max-[767px]:grid"
+      style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       aria-label="Mobile Hauptnavigation"
     >
       {links.map((link) => {
@@ -34,7 +35,7 @@ export function MobileNav() {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold transition-colors ${
+            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[9px] font-semibold transition-colors ${
               active
                 ? "bg-sage-light text-forest"
                 : "text-muted hover:bg-paper hover:text-forest"

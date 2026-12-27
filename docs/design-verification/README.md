@@ -394,3 +394,43 @@ Alle Datensätze und API-Antworten waren synthetisch und vollständig gemockt. D
 - `git diff --check`
 - Emoji-Playwright: bestanden, 53 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
 - Zoom-/Touch-Regression: bestanden, 37 gemockte API-Aufrufe, 0 externe Requests, 0 Seitenfehler
+
+## Klar & modern: Dashboard und Navigation
+
+Stand: 27. Dezember 2026
+
+### Screenshots
+
+| Desktop | Tablet | Mobil |
+| --- | --- | --- |
+| [1440 px](klar-modern-dashboard-1440.png) | [768 px](klar-modern-dashboard-768.png) | [390 px](klar-modern-dashboard-390.png) |
+
+- [Zusätzliche mobile Prüfung bei 320 px](klar-modern-dashboard-320.png)
+- Desktop- und Tablet-Bilder zeigen die ganze Seite; die mobilen Bilder zeigen den Viewport einschließlich der fixen Navigation.
+
+### Umsetzung
+
+- Die globale Palette verwendet helle Grün-/Grautöne, weiße Karten, dunkelgrüne Flächen und terrakottafarbene Aktionen. Überschriften und Bedienelemente verwenden Sans-Serif; die Serifenschrift bleibt als Akzent für Tagebuchzitate erhalten.
+- Sidebar, Kopfzeile, gemeinsame Panels, Buttons, Formulare und die mobile Navigation verwenden denselben Designstatus. Die einklappbare Sidebar enthält die kompakte Saisonkarte.
+- Das Dashboard kombiniert Begrüßung, saisonalen Hero, drei reale Gartenkennzahlen, Aufgaben, Beetvorschau, Pflanzen und Tagebuch. Vorhandene Daten, Links und die direkte Erledigen-Funktion bleiben erhalten.
+
+### Interaktions- und Responsive-Prüfung
+
+- Geprüft bei 1440 × 1000, 768 × 1024, 390 × 844 und 320 × 780 px: kein horizontaler Dokumentüberlauf, keine abgeschnittenen mobilen Navigationslabels und keine Browser- oder Konsolenfehler.
+- Die mobile Navigation sitzt bei 390 und 320 px nachweislich 12 px über dem Viewport-Ende.
+- Eine von vier Aufgaben wurde über die vorhandene PUT-Route erledigt; nach dem Reload blieben drei offene Aufgaben sichtbar.
+- Der Lauf erzeugte 37 gemockte API-Aufrufe, 0 externe Requests und 0 Seitenfehler. Die finalen Screenshots wurden zusätzlich visuell auf Abstände, Umbrüche, Kontraste und abgeschnittene Inhalte geprüft.
+
+### Daten und Grenzen
+
+- Alle Garten-, Pflanzen-, Aufgaben-, Ernte- und Tagebuchdaten waren synthetisch und im Browser gemockt. Die Prüfung lief gegen den Produktions-Build ausschließlich auf `127.0.0.1`.
+- Es wurden keine produktive Datenbank, echten Benutzerkonten, API-Keys oder externen Dienste verwendet. Für diese Designänderung ist keine Datenbankmigration erforderlich.
+
+### Automatisierte Checks für diese Erweiterung
+
+- `npm run test` — 45 Testdateien, 263 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 21 Seiten
+- `git diff --check`
+- Playwright: responsive Prüfung und Aufgaben-Interaktion bestanden, 37 gemockte API-Aufrufe, 0 externe Requests, 0 Seiten- und Konsolenfehler

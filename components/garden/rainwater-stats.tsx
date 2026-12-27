@@ -82,7 +82,7 @@ function RainwaterSettingsForm({
 
   return (
     <Panel>
-      <h3 className="font-serif text-xl font-semibold text-forest">Dach und Tank</h3>
+      <h3 className="font-sans text-xl font-semibold text-forest">Dach und Tank</h3>
       <p className="mt-1 text-sm text-muted">Diese Angaben gelten für alle Regenwasser-Schätzungen deines Gartens.</p>
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -182,7 +182,7 @@ function RainwaterReportView({ month }: { month: string }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-serif text-xl font-semibold text-forest">{formatReportMonth(month)}</h3>
+          <h3 className="font-sans text-xl font-semibold text-forest">{formatReportMonth(month)}</h3>
           <p className="mt-1 text-sm text-muted">Tägliche Niederschlagsdaten von Open-Meteo, berechnet mit deinen Anlagenwerten.</p>
         </div>
         <Button variant="secondary" onClick={() => setReloadKey((current) => current + 1)}>Bericht aktualisieren</Button>
@@ -267,7 +267,7 @@ export function RainwaterStats() {
     <section className="space-y-5" aria-labelledby="regenwasser-statistik">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="regenwasser-statistik" className="font-serif text-2xl font-semibold text-forest">Regenwasser-Schätzung</h2>
+          <h2 id="regenwasser-statistik" className="font-sans text-2xl font-semibold text-forest">Regenwasser-Schätzung</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Dachertrag und Tankmodell auf Basis historischer Tagesniederschläge – transparent getrennt von Messwerten.</p>
         </div>
         <Field label="Auswertungsmonat" className="sm:w-52">

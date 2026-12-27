@@ -439,7 +439,7 @@ export function GardenWorkspace() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">Anbauen & Pflegen</p>
-          <h1 className="mt-2 break-words font-serif text-4xl font-semibold leading-10 text-forest sm:text-5xl sm:leading-[56px]">Beete & Pflanzen</h1>
+          <h1 className="mt-2 break-words font-sans text-4xl font-semibold leading-10 text-forest sm:text-5xl sm:leading-[56px]">Beete & Pflanzen</h1>
           <p className="mt-2 max-w-2xl text-muted">Dein Gartenplan und alle Pflanzen an einem Ort.</p>
         </div>
         <Button onClick={() => openPlant()}>
@@ -517,7 +517,7 @@ export function GardenWorkspace() {
             {layoutError && <p role="alert" className="rounded-[10px] border border-terracotta/30 bg-terracotta-light p-3 text-sm text-terracotta-dark">{layoutError}</p>}
             {(layoutSavingId || historyBusy) && <p role="status" className="text-sm text-muted">{historyBusy ? "Verlaufsschritt wird angewendet …" : "Gartenplan wird gespeichert …"}</p>}
             <Panel className="py-10 text-center">
-              <h2 className="font-serif text-3xl font-semibold text-forest">Dein Gartenplan</h2>
+              <h2 className="font-sans text-3xl font-semibold text-forest">Dein Gartenplan</h2>
               <p className="mx-auto mt-3 max-w-md text-muted">Lege Beete, Wege oder weitere Objekte an, ziehe eine Fläche im Raster auf oder importiere einen vorhandenen Gartenplan.</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button onClick={() => openBed()}><Plus className="h-4 w-4" aria-hidden="true" /> Beet anlegen</Button>
@@ -625,7 +625,7 @@ export function GardenWorkspace() {
                         <span className="text-2xl" aria-hidden="true">{getGardenObjectIcon(selectedObject.objectType)}</span>
                         <div className="min-w-0">
                           <p className="text-xs text-muted">{getGardenObjectLabel(selectedObject.objectType)}</p>
-                          <h2 className="break-words font-serif text-2xl font-semibold text-forest">{selectedObject.name}</h2>
+                          <h2 className="break-words font-sans text-2xl font-semibold text-forest">{selectedObject.name}</h2>
                         </div>
                       </div>
                       <Link href="/beete?ansicht=plan" aria-label="Objektauswahl schließen" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-forest"><X className="h-4 w-4" aria-hidden="true" /></Link>
@@ -650,7 +650,7 @@ export function GardenWorkspace() {
                         <Route className="h-5 w-5 shrink-0 text-forest" aria-hidden="true" />
                         <div className="min-w-0">
                           <p className="text-xs text-muted">Weg</p>
-                          <h2 className="break-words font-serif text-2xl font-semibold text-forest">{selectedPath.name}</h2>
+                          <h2 className="break-words font-sans text-2xl font-semibold text-forest">{selectedPath.name}</h2>
                         </div>
                       </div>
                       <Link href="/beete?ansicht=plan" aria-label="Wegauswahl schließen" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-forest"><X className="h-4 w-4" aria-hidden="true" /></Link>
@@ -674,7 +674,7 @@ export function GardenWorkspace() {
                         <span className="h-5 w-5 shrink-0 rounded-full border border-line" style={{ backgroundColor: selectedBed.color }} aria-hidden="true" />
                         <div className="min-w-0">
                           <p className="text-xs text-muted">Beet {bedList.indexOf(selectedBed) + 1}</p>
-                          <h2 className="break-words font-serif text-2xl font-semibold text-forest">{selectedBed.name}</h2>
+                          <h2 className="break-words font-sans text-2xl font-semibold text-forest">{selectedBed.name}</h2>
                         </div>
                       </div>
                       <Link href="/beete?ansicht=plan" aria-label="Beetauswahl schließen" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-forest"><X className="h-4 w-4" aria-hidden="true" /></Link>
@@ -725,7 +725,7 @@ export function GardenWorkspace() {
                   </div>
                 ) : (
                   <div className="py-8 text-center">
-                    <p className="font-serif text-xl font-semibold text-forest">Element auswählen</p>
+                    <p className="font-sans text-xl font-semibold text-forest">Element auswählen</p>
                     <p className="mt-2 text-sm leading-6 text-muted">Wähle ein Beet, einen Weg oder ein Objekt im Plan oder in der kompakten Liste.</p>
                   </div>
                 )}
@@ -761,7 +761,7 @@ export function GardenWorkspace() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs text-muted">{getPlantLocationLabel(selectedPlant)}</p>
-                    <h2 className="mt-1 break-words font-serif text-3xl font-semibold text-forest">{selectedPlant.name}</h2>
+                    <h2 className="mt-1 break-words font-sans text-3xl font-semibold text-forest">{selectedPlant.name}</h2>
                   </div>
                   <button type="button" onClick={() => updateQuery({ pflanze: null }, true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-muted hover:text-forest" aria-label="Pflanzendetails schließen"><X className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
@@ -790,13 +790,13 @@ export function GardenWorkspace() {
 
           {plantList.length === 0 ? (
             <Panel className="py-10 text-center">
-              <h2 className="font-serif text-2xl font-semibold text-forest">Noch keine Pflanzen</h2>
+              <h2 className="font-sans text-2xl font-semibold text-forest">Noch keine Pflanzen</h2>
               <p className="mt-2 text-muted">Lege deine erste Pflanze an – im Beet, Frühbeet, Topf oder in Anzucht.</p>
               <Button className="mt-5" onClick={() => openPlant()}>Erste Pflanze anlegen</Button>
             </Panel>
           ) : filteredPlants.length === 0 ? (
             <Panel className="py-10 text-center">
-              <h2 className="font-serif text-2xl font-semibold text-forest">Keine Pflanzen gefunden</h2>
+              <h2 className="font-sans text-2xl font-semibold text-forest">Keine Pflanzen gefunden</h2>
               <p className="mt-2 text-muted">Passe Suche oder Standortfilter an.</p>
               <Button className="mt-5" variant="secondary" onClick={() => updateQuery({ suche: null, beetfilter: null }, true)}>Filter zurücksetzen</Button>
             </Panel>
@@ -807,7 +807,7 @@ export function GardenWorkspace() {
                   <Link href={`/beete?ansicht=pflanzen&pflanze=${encodeURIComponent(plant.id)}${query ? `&suche=${encodeURIComponent(query)}` : ""}${bedFilter ? `&beetfilter=${encodeURIComponent(bedFilter)}` : ""}`} className="group block">
                     <PlantPhoto plant={plant} photo={latestPhotos.get(plant.id)} className="aspect-[4/3]" imageClassName="transition-transform group-hover:scale-[1.02]" />
                     <div className="px-4 pt-4">
-                      <h2 className="break-words font-serif text-[22px] font-semibold leading-7 text-forest">{plant.name}</h2>
+                      <h2 className="break-words font-sans text-[22px] font-semibold leading-7 text-forest">{plant.name}</h2>
                       <p className="mt-1 text-sm text-muted">{getPlantLocationLabel(plant)}</p>
                       {(plant.category || plant.variety) && <p className="mt-1 text-sm text-muted">{[plant.category, plant.variety ? `Sorte: ${plant.variety}` : null].filter(Boolean).join(" · ")}</p>}
                       <p className="mt-2 text-sm text-muted">{plant.sunNeed ? `Sonne: ${plant.sunNeed}` : `Wasser: ${plant.waterNeeds}`}</p>

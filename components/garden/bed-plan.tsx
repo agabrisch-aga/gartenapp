@@ -567,7 +567,10 @@ export function BedPlan({
   if (preview) {
     return (
       <div className={className}>
-        <div className={cn("grid grid-cols-3 gap-4", visibleEntries.length === 1 && "mx-auto max-w-sm grid-cols-1")}>
+        <div className={cn(
+          "grid gap-2 min-[430px]:gap-3",
+          visibleEntries.length === 1 ? "mx-auto max-w-sm grid-cols-1" : "grid-cols-1 min-[430px]:grid-cols-3",
+        )}>
           {visibleEntries.map((entry, index) => {
             if (entry.bed.elementType !== "bed") {
               return null;
@@ -586,27 +589,32 @@ export function BedPlan({
                 aria-pressed={selected}
                 aria-label={`Beet ${number}, ${bed.name}, ${plantCount} ${plantCount === 1 ? "Pflanze" : "Pflanzen"}`}
                 className={cn(
-                  "group relative min-w-0 rounded-[10px] border bg-white/45 p-2 text-left transition-colors hover:bg-white focus-visible:z-10",
-                  selected ? "border-forest ring-2 ring-forest/20" : "border-transparent hover:border-line",
+                  "group relative flex min-w-0 items-center overflow-hidden rounded-[14px] border bg-[#fbfcfa] text-left transition-colors hover:bg-sage-light/40 focus-visible:z-10 min-[430px]:block",
+                  selected ? "border-forest ring-2 ring-forest/20" : "border-line hover:border-forest/20",
                 )}
               >
                 <span className={cn(
-                  "absolute left-3 top-3 z-20 flex h-7 min-w-7 items-center justify-center rounded-full border px-2 text-xs font-semibold",
+                  "absolute left-3 top-3 z-20 flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 text-[10px] font-semibold",
                   selected ? "border-forest bg-forest text-white" : "border-line bg-white text-forest",
                 )}>
                   {number}
                 </span>
                 {selected && (
-                  <span className="absolute right-3 top-3 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-forest text-white">
-                    <Check className="h-4 w-4" aria-hidden="true" />
+                  <span className="absolute right-3 top-3 z-20 hidden h-6 w-6 items-center justify-center rounded-full bg-forest text-white min-[430px]:flex">
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 )}
-                <div className="w-full" style={{ aspectRatio: `${previewRatio}` }}>
-                  <BedSurface bed={bed} layout={entry.layout} showName={false} />
+                <div className="block w-28 shrink-0 bg-sage-light p-2 min-[430px]:w-full">
+                  <div className="block w-full" style={{ aspectRatio: `${previewRatio}` }}>
+                    <BedSurface bed={bed} layout={entry.layout} showName={false} />
+                  </div>
                 </div>
-                <span className="block truncate px-2 pb-1 pt-2 text-center text-xs font-medium text-ink" title={`${bed.name}: ${footprint.layoutWidth} × ${footprint.layoutHeight} Rasterfelder`}>
-                  {bed.name}
-                </span>
+                <div className="block min-w-0 flex-1 p-3 min-[430px]:flex-none" title={`${bed.name}: ${footprint.layoutWidth} × ${footprint.layoutHeight} Rasterfelder`}>
+                  <strong className="block truncate text-xs font-semibold text-ink">{bed.name}</strong>
+                  <span className="mt-1 block truncate text-[10px] text-muted">
+                    {plantCount} {plantCount === 1 ? "Pflanze" : "Pflanzen"}{bed.sunExposure ? ` · ${bed.sunExposure}` : ""}
+                  </span>
+                </div>
               </button>
             );
           })}

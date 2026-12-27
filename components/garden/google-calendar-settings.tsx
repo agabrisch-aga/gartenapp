@@ -160,7 +160,7 @@ export function GoogleCalendarSettings() {
           <CalendarDays className="h-5 w-5" aria-hidden="true" />
         </span>
         <div>
-          <h2 className="font-serif text-2xl font-semibold text-forest">Google Calendar</h2>
+          <h2 className="font-sans text-2xl font-semibold text-forest">Google Calendar</h2>
           <p className="mt-1 text-sm text-muted">Übertrage deine Garten-Erinnerungen in einen ausgewählten Google-Kalender.</p>
         </div>
       </div>
