@@ -57,9 +57,9 @@ export function Header() {
 
   return (
     <header className="border-b border-line bg-white/80 text-ink backdrop-blur">
-      <div className="mobile-header flex min-h-[72px] items-center justify-between gap-3 px-4 pb-3 text-ink min-[1200px]:hidden">
-        <Link href="/" className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl" aria-label="garten. Übersicht">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-forest text-gold">
+      <div className="mobile-header flex min-h-header items-center justify-between gap-3 px-theme-app pb-3 text-ink min-[1200px]:hidden">
+        <Link href="/" className="flex min-h-11 min-w-0 items-center gap-3 rounded-control" aria-label="garten. Übersicht">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-forest text-gold">
             <Sprout className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className="min-w-0">
@@ -80,7 +80,7 @@ export function Header() {
         </div>
       </div>
 
-      <div className="hidden min-h-[72px] items-center justify-between gap-4 px-[var(--gutter)] min-[1200px]:flex">
+      <div className="hidden min-h-header items-center justify-between gap-4 px-theme-gutter min-[1200px]:flex">
         <div className="flex min-w-0 items-center gap-4 text-xs text-muted">
           <time suppressHydrationWarning>{date}</time>
           <span className="h-4 w-px bg-line" aria-hidden="true" />

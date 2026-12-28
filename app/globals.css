@@ -6,6 +6,7 @@
   --paper: 244 246 242;
   --paper-deep: 233 238 230;
   --surface: 255 255 255;
+  --subtle: 251 252 250;
   --forest: 23 63 53;
   --forest-soft: 66 104 89;
   --ink: 25 50 41;
@@ -22,10 +23,31 @@
   --hero-border: 212 224 206;
   --body: var(--font-inter), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
+  --body-size: 16px;
+  --body-line-height: 1.5;
   --sidebar: 232px;
   --gutter: clamp(20px, 3vw, 44px);
   --radius: 12px;
-  --gap: 20px;
+  --gap: 16px;
+  --section-gap: 20px;
+  --section-gap-desktop: 24px;
+  --panel-radius: 20px;
+  --panel-padding: 20px;
+  --panel-padding-desktop: 24px;
+  --control-radius: 12px;
+  --control-x: 12px;
+  --control-y: 10px;
+  --button-x: 18px;
+  --season-padding: 16px;
+  --hero-radius: 24px;
+  --hero-min-height: 250px;
+  --hero-padding: 20px;
+  --hero-padding-desktop: 32px;
+  --content-max-width: 1440px;
+  --header-height: 72px;
+  --app-padding: 16px;
+  --app-padding-desktop: 24px;
+  --app-padding-wide: 32px;
   color-scheme: light;
 }
 
@@ -33,6 +55,7 @@
   --paper: 245 239 228;
   --paper-deep: 233 223 207;
   --surface: 255 250 241;
+  --subtle: 245 239 228;
   --forest: 38 62 50;
   --forest-soft: 82 107 88;
   --ink: 45 53 46;
@@ -47,15 +70,40 @@
   --hero-from: 247 241 230;
   --hero-to: 231 221 201;
   --hero-border: 203 189 167;
+  --body: Georgia, "Times New Roman", serif;
   --font-sans: Georgia, "Times New Roman", serif;
+  --body-size: 17px;
+  --body-line-height: 1.6;
+  --sidebar: 248px;
+  --gutter: clamp(24px, 4vw, 56px);
   --radius: 6px;
   --gap: 24px;
+  --section-gap: 24px;
+  --section-gap-desktop: 32px;
+  --panel-radius: 6px;
+  --panel-padding: 24px;
+  --panel-padding-desktop: 32px;
+  --control-radius: 4px;
+  --control-x: 20px;
+  --control-y: 12px;
+  --button-x: 20px;
+  --season-padding: 20px;
+  --hero-radius: 6px;
+  --hero-min-height: 280px;
+  --hero-padding: 24px;
+  --hero-padding-desktop: 40px;
+  --content-max-width: 1320px;
+  --header-height: 80px;
+  --app-padding: 20px;
+  --app-padding-desktop: 32px;
+  --app-padding-wide: 40px;
 }
 
 [data-theme="fokus"] {
   --paper: 238 241 243;
   --paper-deep: 225 232 230;
   --surface: 255 255 255;
+  --subtle: 255 255 255;
   --forest: 16 46 39;
   --forest-soft: 79 108 96;
   --ink: 29 45 39;
@@ -70,9 +118,33 @@
   --hero-from: 231 239 227;
   --hero-to: 220 232 223;
   --hero-border: 199 213 206;
+  --body: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --body-size: 16px;
+  --body-line-height: 1.45;
+  --sidebar: 200px;
   --gutter: clamp(16px, 2vw, 32px);
   --radius: 8px;
-  --gap: 16px;
+  --gap: 12px;
+  --section-gap: 16px;
+  --section-gap-desktop: 16px;
+  --panel-radius: 8px;
+  --panel-padding: 16px;
+  --panel-padding-desktop: 20px;
+  --control-radius: 8px;
+  --control-x: 12px;
+  --control-y: 8px;
+  --button-x: 14px;
+  --season-padding: 12px;
+  --hero-radius: 8px;
+  --hero-min-height: 220px;
+  --hero-padding: 16px;
+  --hero-padding-desktop: 24px;
+  --content-max-width: 1280px;
+  --header-height: 64px;
+  --app-padding: 12px;
+  --app-padding-desktop: 16px;
+  --app-padding-wide: 20px;
 }
 
 html {
@@ -82,8 +154,8 @@ html {
 body {
   @apply bg-paper text-ink antialiased;
   font-family: var(--body);
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: var(--body-size);
+  line-height: var(--body-line-height);
   overflow-x: clip;
 }
 
@@ -105,7 +177,7 @@ button {
 
 .app-main {
   width: 100%;
-  max-width: 1440px;
+  max-width: var(--content-max-width);
   margin-inline: auto;
 }
 
@@ -159,6 +231,10 @@ textarea:focus-visible {
 
 [data-theme="fokus"] .sidebar .border-line {
   border-color: rgb(255 255 255 / 15%);
+}
+
+[data-theme="fokus"] .sidebar-decor {
+  display: none;
 }
 
 @media (max-width: 767px) {

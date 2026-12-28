@@ -48,11 +48,11 @@ export function Sidebar() {
   return (
     <aside id="gartennavigation" className={cn(
       "sidebar hidden border-r border-line bg-white text-ink transition-[width] duration-200 min-[1200px]:sticky min-[1200px]:top-0 min-[1200px]:flex min-[1200px]:h-screen min-[1200px]:shrink-0 min-[1200px]:flex-col min-[1200px]:overflow-y-auto",
-      collapsed ? "min-[1200px]:w-20" : "min-[1200px]:w-[232px]",
+      collapsed ? "min-[1200px]:w-20" : "min-[1200px]:w-sidebar",
     )}>
       <div className={cn("flex items-center py-6", collapsed ? "flex-col gap-3 px-3" : "gap-2 px-4")}>
-        <Link href="/" className={cn("flex min-w-0 items-center gap-3 rounded-xl px-2 py-1", collapsed ? "flex-none" : "flex-1")} aria-label="garten. Übersicht">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-forest text-gold">
+        <Link href="/" className={cn("flex min-w-0 items-center gap-3 rounded-control px-2 py-1", collapsed ? "flex-none" : "flex-1")} aria-label="garten. Übersicht">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-forest text-gold">
             <Sprout className="h-5 w-5" aria-hidden="true" />
           </span>
           {!collapsed && (
@@ -88,8 +88,8 @@ export function Sidebar() {
               aria-label={collapsed ? link.label : undefined}
               title={collapsed ? link.label : undefined}
               className={cn(
-                "flex min-h-11 shrink-0 items-center rounded-xl text-[13px] font-semibold transition-colors",
-                collapsed ? "justify-center px-2" : "gap-3 px-3 py-2.5",
+                "flex min-h-11 shrink-0 items-center rounded-control text-[13px] font-semibold transition-colors",
+                collapsed ? "justify-center px-2" : "gap-3 px-3 py-theme-control-y",
                 active ? "bg-sage-light text-forest" : "text-muted hover:bg-paper hover:text-forest",
               )}
             >
@@ -101,7 +101,7 @@ export function Sidebar() {
       </nav>
 
       {collapsed ? (
-        <Link href="/#saison" className="sidebar-decor mx-auto mb-5 mt-auto flex h-11 w-11 items-center justify-center rounded-xl bg-sage-light text-forest" aria-label="Saison und Gartentipps" title="Saison und Gartentipps">
+        <Link href="/#saison" className="sidebar-decor mx-auto mb-5 mt-auto flex h-11 w-11 items-center justify-center rounded-control bg-sage-light text-forest" aria-label="Saison und Gartentipps" title="Saison und Gartentipps">
           <Sprout className="h-5 w-5" aria-hidden="true" />
         </Link>
       ) : (

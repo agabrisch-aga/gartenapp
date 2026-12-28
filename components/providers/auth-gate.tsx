@@ -66,7 +66,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <div className="min-w-0 flex-1">
           <Header />
           <PwaManager />
-          <main className="app-main p-4 sm:p-6 min-[1200px]:px-[var(--gutter)] min-[1200px]:py-8">{children}</main>
+          <main className="app-main p-theme-app sm:p-theme-app-desktop min-[1200px]:px-theme-gutter min-[1200px]:py-theme-app-wide">{children}</main>
         </div>
       </div>
       <MobileNav />

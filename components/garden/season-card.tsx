@@ -34,7 +34,7 @@ export function SeasonCard({ className, compact = false }: SeasonCardProps) {
   return (
     <section
       id={compact ? undefined : "saison"}
-      className={cn("rounded-[20px] border border-paper/20 bg-forest p-4 text-paper", className)}
+      className={cn("rounded-panel border border-paper/20 bg-forest p-theme-season text-paper", className)}
       aria-label={compact ? "Saisonverlauf und aktueller Gartentipp" : "Saisonverlauf und Gartentipps"}
     >
       <div className="flex items-center gap-2 text-sage">
@@ -80,7 +80,7 @@ export function SeasonCard({ className, compact = false }: SeasonCardProps) {
               <li key={tip.id}>
                 <Link
                   href={tip.href}
-                  className="group block rounded-xl border border-paper/10 bg-paper/5 p-3 transition-colors hover:bg-paper/10"
+                  className="group block rounded-control border border-paper/10 bg-paper/5 p-3 transition-colors hover:bg-paper/10"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-gold">
@@ -108,7 +108,7 @@ export function SeasonCard({ className, compact = false }: SeasonCardProps) {
             <>
               <Link
                 href="/#saison"
-                className="mt-3 flex min-h-11 items-center justify-between rounded-xl px-3 text-xs font-semibold text-gold transition-colors hover:bg-paper/10"
+                className="mt-3 flex min-h-11 items-center justify-between rounded-control px-3 text-xs font-semibold text-gold transition-colors hover:bg-paper/10"
               >
                 Alle Tipps anzeigen
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

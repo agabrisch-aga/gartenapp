@@ -2,19 +2,19 @@ export const themes = [
   {
     id: "klar",
     label: "Klar & modern",
-    description: "Helle Karten, klare Navigation und frische Grüntöne.",
+    description: "Helle Karten, moderne Sans-Serif und großzügige Abstände.",
     color: "#173f35",
   },
   {
     id: "editorial",
     label: "Warm & editorial",
-    description: "Cremefarbene Flächen, Serifenschrift und botanische Akzente.",
+    description: "Cremefarbene Flächen, Serifenschrift und großzügige editoriale Abstände.",
     color: "#263e32",
   },
   {
     id: "fokus",
     label: "Fokussiert & kompakt",
-    description: "Ruhige Flächen, kompakte Abstände und kräftige Grüntöne.",
+    description: "Schmale Navigation, kompakte Abstände und ruhige, kleine Flächen.",
     color: "#102e27",
   },
 ] as const;

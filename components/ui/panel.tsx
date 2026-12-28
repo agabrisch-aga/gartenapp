@@ -15,7 +15,7 @@ export function Panel({
   return (
     <div
       className={cn(
-        "rounded-[20px] border p-5 shadow-[0_8px_26px_rgba(23,63,53,0.04)] sm:p-6",
+        "rounded-panel border p-theme-panel shadow-[0_8px_26px_rgba(23,63,53,0.04)] sm:p-theme-panel-desktop",
         tone === "forest" ? "border-forest bg-forest text-white" : "border-line bg-white",
         className,
       )}

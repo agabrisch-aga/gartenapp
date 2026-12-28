@@ -12,7 +12,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+    <div className="flex flex-col items-stretch gap-theme-gap sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0 flex-1">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-forest-soft">
           {eyebrow}

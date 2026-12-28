@@ -158,16 +158,16 @@ export function Dashboard() {
       <div className="space-y-6" role="status">
         <div className="space-y-3">
           <div className="h-3 w-28 animate-pulse rounded-full bg-sage" />
-          <div className="h-10 w-64 max-w-full animate-pulse rounded-xl bg-sage" />
+          <div className="h-10 w-64 max-w-full animate-pulse rounded-control bg-sage" />
         </div>
-        <div className="h-64 animate-pulse rounded-[24px] border border-line bg-white" />
+        <div className="h-64 animate-pulse rounded-hero border border-line bg-white" />
         <p className="text-sm text-muted">Dein Garten wird geladen …</p>
       </div>
     );
   }
 
   if (error) {
-    return <p role="alert" className="rounded-[20px] border border-terracotta/30 bg-terracotta-light p-5 text-sm text-terracotta-dark">{error}</p>;
+    return <p role="alert" className="rounded-panel border border-terracotta/30 bg-terracotta-light p-5 text-sm text-terracotta-dark">{error}</p>;
   }
 
   const bedList = beds.data ?? [];
@@ -205,19 +205,19 @@ export function Dashboard() {
         <h2 id="heute-zu-tun" className="text-[17px] font-semibold tracking-[-0.025em] text-forest">Heute zu tun</h2>
         <Link href="/erinnerungen" className="inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-forest-soft hover:underline">Alle ansehen <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
       </div>
-      {actionError && <p role="alert" className="mb-3 rounded-xl bg-terracotta-light p-3 text-sm text-terracotta-dark">{actionError}</p>}
+      {actionError && <p role="alert" className="mb-3 rounded-control bg-terracotta-light p-3 text-sm text-terracotta-dark">{actionError}</p>}
       <DueReminderList reminders={dueReminders} today={today} pendingId={pendingReminder} onToggle={(reminder) => void toggleReminder(reminder)} />
     </Panel>
   );
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="flex flex-col gap-theme-section sm:gap-theme-section-desktop">
       <section className="flex items-end justify-between gap-4" aria-labelledby="welcome">
         <div className="min-w-0">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-forest-soft">Deine Übersicht</p>
           <h1 id="welcome" className="text-[30px] font-semibold leading-[1.1] tracking-[-0.045em] text-forest sm:text-[42px]">{getGreeting(date)}</h1>
         </div>
-        <Link href={actionHref} aria-label={actionLabel} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-terracotta px-3.5 text-[13px] font-bold text-white shadow-[0_5px_14px_rgba(184,92,62,0.18)] transition-colors hover:bg-terracotta-dark sm:px-4">
+        <Link href={actionHref} aria-label={actionLabel} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control bg-terracotta px-3.5 text-[13px] font-bold text-white shadow-[0_5px_14px_rgba(184,92,62,0.18)] transition-colors hover:bg-terracotta-dark sm:px-4">
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span className="hidden min-[480px]:inline">{actionLabel}</span>
         </Link>
@@ -225,8 +225,8 @@ export function Dashboard() {
 
       <DailyTipCard />
 
-      <section className="dashboard-hero relative grid min-h-[250px] grid-cols-1 overflow-hidden rounded-[24px] border shadow-[0_14px_35px_rgba(23,63,53,0.05)] min-[431px]:grid-cols-[minmax(0,1fr)_110px] sm:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)]" aria-labelledby="hero-title">
-        <div className="relative z-10 flex flex-col items-start justify-center p-5 pr-20 min-[431px]:pr-5 sm:p-8">
+      <section className="dashboard-hero relative grid min-h-hero grid-cols-1 overflow-hidden rounded-hero border shadow-[0_14px_35px_rgba(23,63,53,0.05)] min-[431px]:grid-cols-[minmax(0,1fr)_110px] sm:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)]" aria-labelledby="hero-title">
+        <div className="relative z-10 flex flex-col items-start justify-center p-theme-hero sm:p-theme-hero-desktop">
           <Link href="#saison" className="inline-flex min-h-8 items-center gap-2 rounded-full border border-forest/10 bg-white/60 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-forest-soft hover:bg-white">
             <span className="h-1.5 w-1.5 rounded-full bg-[#6d8b57]" aria-hidden="true" />
             {season.label} · KW {season.week}
@@ -249,7 +249,7 @@ export function Dashboard() {
           const Icon = stat.icon;
           return (
             <Link key={stat.label} href={stat.href} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-forest/20 hover:bg-sage-light/40 min-[431px]:flex-col min-[431px]:items-start min-[761px]:flex-row min-[761px]:items-center">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-light text-forest-soft">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sage-light text-forest-soft">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -262,7 +262,7 @@ export function Dashboard() {
       </section>
 
       {hasGarden ? (
-        <div className="grid items-start gap-5 min-[960px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="grid items-start gap-theme-section min-[960px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           {tasksPanel}
           <Panel className="min-w-0" aria-labelledby="mein-garten">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -285,7 +285,7 @@ export function Dashboard() {
               </Link>
             )}
             {plantList.length === 0 && (
-              <div className="mt-3 rounded-xl bg-sage-light p-3 text-xs leading-relaxed text-forest-soft">
+              <div className="mt-3 rounded-control bg-sage-light p-3 text-xs leading-relaxed text-forest-soft">
                 Dein Beet ist bereit. <Link href="/beete?ansicht=pflanzen&neu=pflanze" className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4">Pflanze die erste Pflanze.</Link>
               </div>
             )}
@@ -293,7 +293,7 @@ export function Dashboard() {
         </div>
       ) : tasksPanel}
 
-      <div className="grid items-start gap-5 min-[960px]:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.6fr)]">
+      <div className="grid items-start gap-theme-section min-[960px]:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.6fr)]">
         <Panel className="min-w-0" aria-labelledby="meine-pflanzen">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 id="meine-pflanzen" className="text-[17px] font-semibold tracking-[-0.025em] text-forest">Meine Pflanzen</h2>
@@ -307,8 +307,8 @@ export function Dashboard() {
                   plant.height,
                 ].filter(Boolean).join(" · ");
                 return (
-                  <Link key={plant.id} href={`/beete?ansicht=pflanzen&pflanze=${encodeURIComponent(plant.id)}`} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-[#fbfcfa] p-3 transition-colors hover:border-forest/20 hover:bg-sage-light/40">
-                    <PlantPhoto plant={plant} photo={latestPhotos.get(plant.id)} className="h-12 w-12 shrink-0 rounded-xl" />
+                  <Link key={plant.id} href={`/beete?ansicht=pflanzen&pflanze=${encodeURIComponent(plant.id)}`} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-subtle p-3 transition-colors hover:border-forest/20 hover:bg-sage-light/40">
+                    <PlantPhoto plant={plant} photo={latestPhotos.get(plant.id)} className="h-12 w-12 shrink-0 rounded-control" />
                     <span className="min-w-0 flex-1">
                       <strong className="block break-words text-xs font-semibold leading-5 text-forest" title={plant.name}>{plant.name}</strong>
                       <span className="mt-1 block truncate text-[11px] text-muted">{getPlantLocationLabel(plant)}</span>
