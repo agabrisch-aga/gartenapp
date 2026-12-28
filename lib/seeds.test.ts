@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { getSeedStatus } from "./seeds";
+import { describe, expect, it, vi } from "vitest";
+import { getSeedStatus, revealSeedForm } from "./seeds";
 import { seedInputSchema, seedUpdateSchema } from "./validations";
 
 const currentDate = "2026-05-21";
@@ -32,6 +32,25 @@ describe("seedInputSchema", () => {
 
   it("lehnt negative Mengen ab", () => {
     expect(seedInputSchema.safeParse({ name: "Tomate", quantity: -1 }).success).toBe(false);
+  });
+});
+
+describe("revealSeedForm", () => {
+  it("scrollt zum Formular und fokussiert das erste Feld", () => {
+    const scrollIntoView = vi.fn();
+    const focus = vi.fn();
+    const querySelector = vi.fn(() => ({ focus }));
+    const form = { scrollIntoView, querySelector } as unknown as HTMLFormElement;
+
+    revealSeedForm(form);
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    expect(querySelector).toHaveBeenCalledWith("input");
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("ignoriert ein nicht vorhandenes Formular", () => {
+    expect(() => revealSeedForm(null)).not.toThrow();
   });
 });
 
