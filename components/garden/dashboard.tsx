@@ -223,7 +223,7 @@ export function Dashboard() {
         </Link>
       </section>
 
-      <section className="relative grid min-h-[250px] grid-cols-1 overflow-hidden rounded-[24px] border border-[#d4e0ce] bg-[linear-gradient(125deg,#f7faf4_0%,#e4edde_100%)] shadow-[0_14px_35px_rgba(23,63,53,0.05)] min-[431px]:grid-cols-[minmax(0,1fr)_110px] sm:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)]" aria-labelledby="hero-title">
+      <section className="dashboard-hero relative grid min-h-[250px] grid-cols-1 overflow-hidden rounded-[24px] border shadow-[0_14px_35px_rgba(23,63,53,0.05)] min-[431px]:grid-cols-[minmax(0,1fr)_110px] sm:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)]" aria-labelledby="hero-title">
         <div className="relative z-10 flex flex-col items-start justify-center p-5 pr-20 min-[431px]:pr-5 sm:p-8">
           <Link href="#saison" className="inline-flex min-h-8 items-center gap-2 rounded-full border border-forest/10 bg-white/60 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-forest-soft hover:bg-white">
             <span className="h-1.5 w-1.5 rounded-full bg-[#6d8b57]" aria-hidden="true" />

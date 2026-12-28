@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AuthGate } from "@/components/providers/auth-gate";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { AIKeyProvider } from "@/components/providers/ai-key-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import "./globals.css";
 
 const inter = Inter({
@@ -35,13 +36,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="de" className={inter.variable}>
+    <html lang="de" className={inter.variable} data-theme="klar">
       <body>
-        <AuthProvider>
-          <AIKeyProvider>
-            <AuthGate>{children}</AuthGate>
-          </AIKeyProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <AIKeyProvider>
+              <AuthGate>{children}</AuthGate>
+            </AIKeyProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
