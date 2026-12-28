@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { ArrowRight, Check, CheckSquare2, Plus, Scale, Sprout } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BedPlan } from "@/components/garden/bed-plan";
+import { DailyTipCard } from "@/components/garden/daily-tip-card";
 import { useAuth } from "@/components/providers/auth-provider";
 import { SeasonIllustration } from "@/components/garden/illustrations";
 import { PlantPhoto } from "@/components/garden/plant-photo";
@@ -215,13 +216,14 @@ export function Dashboard() {
         <div className="min-w-0">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-forest-soft">Deine Übersicht</p>
           <h1 id="welcome" className="text-[30px] font-semibold leading-[1.1] tracking-[-0.045em] text-forest sm:text-[42px]">{getGreeting(date)}</h1>
-          <p className="mt-2 text-sm text-muted">Dein Garten auf einen Blick.</p>
         </div>
         <Link href={actionHref} aria-label={actionLabel} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-terracotta px-3.5 text-[13px] font-bold text-white shadow-[0_5px_14px_rgba(184,92,62,0.18)] transition-colors hover:bg-terracotta-dark sm:px-4">
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span className="hidden min-[480px]:inline">{actionLabel}</span>
         </Link>
       </section>
+
+      <DailyTipCard />
 
       <section className="dashboard-hero relative grid min-h-[250px] grid-cols-1 overflow-hidden rounded-[24px] border shadow-[0_14px_35px_rgba(23,63,53,0.05)] min-[431px]:grid-cols-[minmax(0,1fr)_110px] sm:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)]" aria-labelledby="hero-title">
         <div className="relative z-10 flex flex-col items-start justify-center p-5 pr-20 min-[431px]:pr-5 sm:p-8">
@@ -231,7 +233,6 @@ export function Dashboard() {
           </Link>
           <h2 id="hero-title" className="mt-4 max-w-xl text-[27px] font-semibold leading-[1.12] tracking-[-0.045em] text-forest sm:text-[40px]">
             <span className="block">{hasGarden ? seasonHeadlines[season.key] : "Dein Garten beginnt hier."}</span>
-            <span className="block">Schön, dass du da bist.</span>
           </h2>
           <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-muted">{getGardenSummary(bedList.length, plantList.length, openReminderCount)}</p>
           <Link href={hasGarden ? "/beete?ansicht=plan" : "/import"} className="mt-2 inline-flex min-h-11 items-center gap-2 text-xs font-bold text-forest hover:underline">

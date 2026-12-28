@@ -75,7 +75,7 @@ Das Jahr und alle Datumsangaben in dieser Vorlage sind nur Beispiele. Ersetze si
 - Alle Datumsangaben verwenden das Format `JJJJ-MM-TT` und müssen reale Kalenderdaten sein.
 - `harvestEnd` darf nicht vor `harvestStart` liegen.
 - `waterNeeds` ist ausschließlich `niedrig`, `mittel` oder `hoch`.
-- `status` ist ausschließlich `gepflanzt`, `wachsend` oder `erntereif`. Für einen zukünftigen Plan normalerweise `gepflanzt`.
+- `status` ist ausschließlich `geplant`, `gepflanzt`, `wachsend` oder `erntereif`. Für einen zukünftigen Plan verwende `geplant`.
 - `type` einer Erinnerung ist ausschließlich `giessen`, `duengen`, `ernte`, `pflege` oder `samen`.
 - `priority` ist ausschließlich `niedrig`, `normal` oder `hoch`.
 - `quantity` beim Saatgut ist eine ganze Zahl zwischen 0 und 100000.

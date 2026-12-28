@@ -43,6 +43,18 @@ describe("gardenPlanSchema", () => {
     expect(plan.seeds[0]?.quantity).toBe(1);
   });
 
+  it("akzeptiert geplante Pflanzen im Import", () => {
+    const plan = gardenPlanSchema.parse({
+      version: 1,
+      beds: [{
+        name: "Tomatenbeet",
+        plants: [{ name: "Tomate", planted: "2027-04-15", status: "geplant" }],
+      }],
+    });
+
+    expect(plan.beds[0]?.plants[0]?.status).toBe("geplant");
+  });
+
   it("akzeptiert die bereitgestellte Beispiel-JSON-Datei", () => {
     const plan = gardenPlanSchema.parse(example);
 

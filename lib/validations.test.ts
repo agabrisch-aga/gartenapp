@@ -398,6 +398,15 @@ describe("plantInputSchema", () => {
     expect(result.locationType).toBe("beet");
   });
 
+  it("akzeptiert eine geplante Pflanze", () => {
+    expect(plantInputSchema.parse({
+      name: "Tomate",
+      bedId,
+      planted: "2027-04-01",
+      status: "geplant",
+    }).status).toBe("geplant");
+  });
+
   it("akzeptiert Frühbeet, Topf und Anzucht ohne Beet-ID", () => {
     for (const locationType of ["fruehbeet", "topf", "anzucht"] as const) {
       expect(plantInputSchema.parse({
