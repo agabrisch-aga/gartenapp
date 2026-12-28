@@ -29,7 +29,7 @@ export const gardenPlanPlantSchema = z
     harvestStart: optionalDateSchema,
     harvestEnd: optionalDateSchema,
     waterNeeds: z.enum(["niedrig", "mittel", "hoch"]).default("mittel"),
-    status: z.enum(["gepflanzt", "wachsend", "erntereif"]).default("gepflanzt"),
+    status: z.enum(["geplant", "gepflanzt", "wachsend", "erntereif"]).default("gepflanzt"),
     sunNeed: optionalTextSchema,
     height: optionalTextSchema,
     spacing: optionalTextSchema,

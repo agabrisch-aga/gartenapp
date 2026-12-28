@@ -351,6 +351,7 @@ export function PlantForm({
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Field label="Status">
                   <Select value={form.status} onChange={(event) => updateForm("status", event.target.value)}>
+                    <option value="geplant">geplant</option>
                     <option value="gepflanzt">gepflanzt</option>
                     <option value="wachsend">wachsend</option>
                     <option value="erntereif">erntereif</option>

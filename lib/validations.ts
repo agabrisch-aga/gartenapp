@@ -425,7 +425,7 @@ const plantShape = {
   harvestStart: optionalDateSchema,
   harvestEnd: optionalDateSchema,
   waterNeeds: z.enum(["hoch", "mittel", "niedrig"]),
-  status: z.enum(["gepflanzt", "wachsend", "erntereif"]),
+  status: z.enum(["geplant", "gepflanzt", "wachsend", "erntereif"]),
   sunNeed: optionalTextSchema,
   height: optionalTextSchema,
   spacing: optionalTextSchema,
