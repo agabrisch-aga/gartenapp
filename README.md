@@ -60,6 +60,10 @@ Die automatische Emoji-Zuordnung verwendet zuerst das Symbol aus der zentralen P
 
 Im Beet erscheinen zuletzt zugewiesene oder bearbeitete Pflanzen zuerst, die erste Pflanze steht in der Mitte. Bei begrenzter Fläche bleiben maximal acht Symbole sichtbar; weitere Pflanzen werden als `+N` ausgewiesen. Bei Beeten mit einer Feldbreite oder -höhe von einem Feld werden Nummern, Auswahl-Häkchen und große Dreh-/Skaliergriffe ausgeblendet, damit sie das Emoji nicht verdecken. Verschieben, Detailansicht und der Bearbeiten-Dialog bleiben verfügbar. Die Pflanzenkarten unter **Beete & Pflanzen → Pflanzen** verwenden dieselbe Emoji-Zuordnung wie das Beet.
 
+### Illustrative Pflanzenbilder ohne Foto
+
+Wenn kein eigenes Foto vorhanden ist, zeigt `PlantPhoto` nun eine flache, handgezeichnete SVG-Illustration statt eines großen Emojis. Der Stil ist bewusst nicht photorealistisch: weiche Farben, organische Formen und pflanzenspezifische Motive für unter anderem Tomate, Kräuter, Salat, Wurzelgemüse, Beeren, Lavendel und Blumen. Der Name oder das vorhandene Emoji wählt das Motiv; unbekannte Pflanzen erhalten eine dezente Spross-Illustration. Eigene Fotos haben weiterhin Vorrang. Die Illustrationen benötigt keine externen Bilddateien oder Netzwerkaufrufe und verändern keine Gartendaten.
+
 Die Migration `0011_fixed_grid_cell.sql` ergänzt die gespeicherten Spalten- und Zeilenzahlen, setzt die Feldgröße verbindlich auf 25 cm und rechnet vorhandene Beete und Wege anhand ihrer bisherigen physischen Feldgröße proportional um. Positionierte Alt-Layouts ohne Gartenmaße und ohne bekannte bisherige Zellengröße brechen die Migration bewusst mit einer verständlichen Fehlermeldung ab, statt Maße zu schätzen. Vor dem Deployment muss ein Backup erstellt und die Migration auf der Zieldatenbank erfolgreich angewendet worden sein, weil die Authentifizierung die neuen Felder mitliest. Der Migrationsrunner führt jede Migrationsdatei und ihren Migrationsnachweis in derselben Transaktion aus.
 
 ### Pflanzenstandorte

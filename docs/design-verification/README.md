@@ -451,3 +451,21 @@ Unter **Mehr** und **Konto → Design & Darstellung** können **Klar & modern**,
 - Generiertes CSS auf RGB-Theme-Variablen und Opazitätsklassen geprüft
 
 Eine browserbasierte visuelle oder interaktive Prüfung war in der Sandbox nicht möglich, weil weder Chromium noch Playwright verfügbar waren. Es wurden deshalb keine Screenshots oder Browser-Interaktionen als geprüft ausgewiesen.
+
+## Illustrative Pflanzenbilder ohne Foto
+
+### Umfang
+
+`PlantPhoto` zeigt eigene Fotos weiterhin unverändert zuerst. Ohne Foto verwendet der Fallback nun `PlantIllustration`: flache SVG-Motive mit pflanzenspezifischen Formen für 17 Varianten, darunter Tomate, Basilikum, Salat, Wurzelgemüse, Beeren, Lavendel, Blumen und ein dezentster Spross für unbekannte Pflanzen. Die Motivation wird aus Pflanzenbibliothek, Namen oder vorhandenem Emoji bestimmt. Es werden keine externen Bilder, Netzwerkaufrufe oder Datenbankänderungen benötigt.
+
+### Automatisierte und visuelle Checks
+
+- `npm run test` — 48 Testdateien, 287 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 21 Seiten
+- `git diff --check`
+- Alle 17 Motivvarianten wurden per React-Rendering auf Fehler geprüft.
+- Repräsentative SVGs wurden mit `sharp` als PNG gerendert und visuell auf Stil, Proportionen und abgeschnittene Elemente kontrolliert.
+
+Eine browserbasierte Interaktionsprüfung war nicht Teil dieser Änderung, da in der Sandbox kein Chromium/Playwright verfügbar war.

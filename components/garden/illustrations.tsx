@@ -1,4 +1,5 @@
 import type { SeasonKey } from "@/lib/season";
+import { PlantIllustration } from "@/components/garden/plant-illustration";
 import { cn } from "@/lib/utils";
 
 export function SeasonIllustration({ season, className }: { season: SeasonKey; className?: string }) {
@@ -89,15 +90,6 @@ export function BedIllustration({ color, occupied, className }: { color: string;
   );
 }
 
-export function BotanicalIllustration({ emoji, className }: { emoji: string; className?: string }) {
-  return (
-    <div className={cn("relative flex items-center justify-center overflow-hidden bg-sage-light", className)} aria-hidden="true">
-      <svg viewBox="0 0 400 300" fill="none" className="absolute inset-0 h-full w-full opacity-60">
-        <path d="M200 280C200 210 186 140 218 54M200 220C148 198 128 158 138 118C182 132 206 172 200 220ZM204 174C254 156 278 118 268 80C226 92 202 132 204 174Z" stroke="#6F8F72" strokeWidth="3" strokeLinecap="round" />
-        <path d="M138 118C148 160 172 190 200 220M268 80C250 122 228 150 204 174" stroke="#6F8F72" strokeWidth="2" />
-        <circle cx="296" cy="62" r="34" fill="#D9AE5F" opacity="0.35" />
-      </svg>
-      <span className="relative text-7xl drop-shadow-none">{emoji}</span>
-    </div>
-  );
+export function BotanicalIllustration({ emoji, plantName, className }: { emoji: string; plantName?: string; className?: string }) {
+  return <PlantIllustration emoji={emoji} plantName={plantName} className={className} />;
 }
