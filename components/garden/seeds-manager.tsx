@@ -2,14 +2,14 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { CategorySelect } from "@/components/garden/category-select";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { apiRequest } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
-import { getSeedStatus } from "@/lib/seeds";
+import { getSeedStatus, revealSeedForm } from "@/lib/seeds";
 import { useResource } from "@/lib/use-resource";
 import { seedInputSchema } from "@/lib/validations";
 import type { Seed } from "@/types";
@@ -40,6 +40,7 @@ export function SeedsManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   function updateForm(field: keyof SeedForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -96,6 +97,7 @@ export function SeedsManager() {
       location: seed.location ?? "",
     });
     setFormError(null);
+    revealSeedForm(formRef.current);
   }
 
   async function remove(seed: Seed) {
@@ -132,7 +134,10 @@ export function SeedsManager() {
   return (
     <div className="space-y-5">
       <Panel>
-        <form onSubmit={handleSubmit}>
+        <form ref={formRef} onSubmit={handleSubmit} aria-labelledby="seed-form-title">
+          <h3 id="seed-form-title" aria-live="polite" className="mb-4 font-sans text-lg font-semibold text-forest">
+            {editingId ? "Saatgut bearbeiten" : "Neues Saatgut"}
+          </h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Name">
               <Input
@@ -211,6 +216,7 @@ export function SeedsManager() {
                 </div>
                 <div className="flex gap-1">
                   <Button
+                    type="button"
                     variant="secondary"
                     className="px-2 py-1"
                     onClick={() => startEdit(seed)}
