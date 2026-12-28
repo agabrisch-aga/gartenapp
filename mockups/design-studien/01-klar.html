@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173f35">
+  <title>Designstudie 01 – Klar &amp; modern</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f6f2;
+      --surface: #fff;
+      --forest: #173f35;
+      --forest-soft: #426859;
+      --sage: #dce8d5;
+      --sage-light: #edf3e8;
+      --clay: #b85c3e;
+      --clay-dark: #954229;
+      --gold: #d9ae5f;
+      --ink: #193229;
+      --muted: #64736a;
+      --line: #dce3d8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+    svg { display: block; }
+    .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .mockup-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 22px; background: #102e27; color: #dce8d5; font-size: 11px; letter-spacing: .04em; }
+    .mockup-bar a { color: #fff; font-weight: 700; }
+    .mockup-bar span:last-child { opacity: .75; }
+    .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 38px); }
+    .sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; padding: 28px 18px 22px; border-right: 1px solid var(--line); background: var(--surface); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; }
+    .brand-mark { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 13px; background: var(--forest); color: var(--gold); }
+    .brand-mark .icon { width: 22px; height: 22px; }
+    .brand strong { display: block; color: var(--forest); font-size: 17px; letter-spacing: -.03em; }
+    .brand small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; }
+    .nav-label { margin: 36px 12px 10px; color: #87938b; font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav a { display: flex; min-height: 44px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
+    .nav a:hover { background: var(--paper); color: var(--forest); }
+    .nav a.active { background: var(--sage-light); color: var(--forest); }
+    .nav a.active .icon { stroke-width: 2.2; }
+    .sidebar-tip { margin-top: auto; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+    .sidebar-tip .icon { color: var(--forest-soft); }
+    .sidebar-tip strong { display: block; margin-top: 10px; font-size: 12px; }
+    .sidebar-tip p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .main { min-width: 0; }
+    .topbar { display: flex; min-height: 72px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 clamp(20px, 3vw, 44px); border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 65%); }
+    .topbar time { color: var(--muted); font-size: 12px; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-button { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--forest); }
+    .avatar { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: var(--forest); color: #fff; font-size: 11px; font-weight: 750; }
+    .content { width: min(1280px, 100%); margin: 0 auto; padding: 34px clamp(20px, 3vw, 44px) 56px; }
+    .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .eyebrow { margin: 0 0 7px; color: var(--forest-soft); font-size: 10px; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+    h1 { margin: 0; color: var(--forest); font-size: clamp(30px, 4vw, 42px); line-height: 1.1; letter-spacing: -.045em; }
+    .page-heading p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 11px 17px; border-radius: 12px; background: var(--clay); color: #fff; font-size: 13px; font-weight: 750; box-shadow: 0 5px 14px rgb(184 92 62 / 18%); white-space: nowrap; }
+    .button:hover { background: var(--clay-dark); }
+    .button .icon { width: 17px; height: 17px; }
+    .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); min-height: 250px; overflow: hidden; border: 1px solid #d4e0ce; border-radius: 24px; background: linear-gradient(125deg, #f7faf4 0%, #e4edde 100%); box-shadow: 0 14px 35px rgb(23 63 53 / 5%); }
+    .hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 34px; }
+    .season-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid rgb(23 63 53 / 12%); border-radius: 999px; background: rgb(255 255 255 / 55%); color: var(--forest-soft); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    .season-pill i { width: 6px; height: 6px; border-radius: 50%; background: #6d8b57; }
+    .hero h2 { max-width: 520px; margin: 15px 0 10px; color: var(--forest); font-size: clamp(27px, 3.2vw, 40px); line-height: 1.12; letter-spacing: -.045em; }
+    .hero-copy > p { max-width: 480px; margin: 0; color: var(--muted); font-size: 13px; }
+    .text-link { display: inline-flex; min-height: 42px; align-items: center; gap: 7px; margin-top: 14px; color: var(--forest); font-size: 12px; font-weight: 750; }
+    .text-link .icon { width: 16px; height: 16px; }
+    .hero-art { position: relative; min-height: 230px; }
+    .hero-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 26px; }
+    .stat { display: flex; align-items: center; gap: 14px; padding: 17px 19px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+    .stat-icon { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: var(--sage-light); color: var(--forest-soft); }
+    .stat strong { display: block; color: var(--forest); font-size: 21px; line-height: 1.1; letter-spacing: -.03em; }
+    .stat span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+    .card { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 8px 26px rgb(23 63 53 / 4%); }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .card-heading h2, .card-heading h3 { margin: 0; color: var(--forest); font-size: 17px; letter-spacing: -.025em; }
+    .card-heading a { display: inline-flex; min-height: 36px; align-items: center; color: var(--forest-soft); font-size: 11px; font-weight: 700; }
+    .task-list { margin: 0; padding: 0; list-style: none; }
+    .task { display: flex; align-items: flex-start; gap: 12px; padding: 15px 0; border-top: 1px solid #edf0eb; }
+    .check { display: grid; width: 21px; height: 21px; flex: none; place-items: center; margin-top: 1px; border: 1.5px solid #b8c4b9; border-radius: 7px; color: transparent; }
+    .check.done { border-color: var(--forest); background: var(--forest); color: #fff; }
+    .check .icon { width: 13px; height: 13px; stroke-width: 2.5; }
+    .task-copy { min-width: 0; flex: 1; }
+    .task-copy strong { display: block; font-size: 13px; font-weight: 650; }
+    .task-copy span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .task-copy .overdue { color: var(--clay); font-weight: 650; }
+    .tag { flex: none; padding: 5px 8px; border-radius: 999px; background: var(--paper); color: var(--muted); font-size: 9px; font-weight: 700; }
+    .empty-note { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 12px; border-radius: 12px; background: var(--sage-light); color: var(--forest-soft); font-size: 11px; }
+    .bed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .bed { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfa; }
+    .bed-visual { display: grid; height: 112px; place-items: center; background: var(--sage-light); }
+    .bed-visual svg { width: 90%; height: 90%; }
+    .bed-copy { padding: 11px; }
+    .bed-copy strong { display: block; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .bed-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .plan-link { margin-top: 14px; }
+    .bottom-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .6fr); gap: 20px; margin-top: 20px; }
+    .plant-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .plant { display: flex; min-width: 0; align-items: center; gap: 11px; padding: 10px; border: 1px solid #e7ebe4; border-radius: 13px; }
+    .plant-emoji { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 11px; background: var(--sage-light); font-size: 24px; }
+    .plant strong { display: block; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .plant span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .journal { background: var(--forest); color: #fff; }
+    .journal .card-heading h2 { color: #fff; }
+    .journal blockquote { margin: 18px 0 12px; color: #eef4e9; font-family: Georgia, "Times New Roman", serif; font-size: 19px; line-height: 1.45; }
+    .journal p { margin: 0; color: #bfd0c3; font-size: 10px; }
+    .mobile-nav { display: none; }
+    @media (max-width: 1050px) { .shell { grid-template-columns: 200px minmax(0, 1fr); } .sidebar { padding-inline: 12px; } .hero { grid-template-columns: 1fr 230px; } .dashboard-grid, .bottom-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .mockup-bar { padding-inline: 14px; } .mockup-bar span:last-child { display: none; } .shell { display: block; } .sidebar, .topbar { display: none; } .content { padding: 24px 16px 100px; } .page-heading { align-items: flex-start; } .page-heading .button { min-width: 44px; padding-inline: 13px; } .page-heading .button span { display: none; } .hero { grid-template-columns: minmax(0, 1fr) 110px; min-height: 230px; } .hero-copy { padding: 24px 20px; } .hero-art { min-height: 200px; } .stats { gap: 8px; } .stat { flex-direction: column; align-items: flex-start; gap: 9px; padding: 13px; } .stat-icon { width: 34px; height: 34px; } .stat strong { font-size: 18px; } .bed-grid { gap: 7px; } .bed-visual { height: 90px; } .plant-row { grid-template-columns: 1fr; } .mobile-nav { position: fixed; z-index: 10; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 7px; border: 1px solid var(--line); border-radius: 18px; background: rgb(255 255 255 / 94%); box-shadow: 0 12px 35px rgb(23 63 53 / 18%); backdrop-filter: blur(12px); } .mobile-nav a { display: flex; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; color: var(--muted); font-size: 9px; font-weight: 650; } .mobile-nav a.active { background: var(--sage-light); color: var(--forest); } .mobile-nav .icon { width: 19px; height: 19px; } }
+    @media (max-width: 430px) { .hero { grid-template-columns: 1fr; } .hero-art { position: absolute; right: -20px; bottom: -20px; width: 150px; min-height: 150px; opacity: .45; } .hero-copy { padding-right: 80px; } .hero h2 { font-size: 27px; } .stats { grid-template-columns: 1fr; } .stat { flex-direction: row; align-items: center; } .bed-grid { grid-template-columns: 1fr; } .bed { display: grid; grid-template-columns: 110px 1fr; } .bed-visual { height: 92px; } .bed-copy { display: flex; flex-direction: column; justify-content: center; padding: 14px; } .bed-copy strong { font-size: 13px; } .bed-copy span { font-size: 10px; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <div class="mockup-bar"><a href="index.html">← Alle Designstudien</a><span>01 · Klar &amp; modern</span><span>Statisches Mockup · Beispieldaten</span></div>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Garten-App Startseite">
+        <span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 16c5 0 8-3 8-8-5 0-8 3-8 8Z"/></svg></span>
+        <span><strong>garten.</strong><small>DEIN PERSÖNLICHER GARTEN</small></span>
+      </a>
+      <p class="nav-label">Dein Garten</p>
+      <nav class="nav" aria-label="Hauptnavigation">
+        <a class="active" href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Übersicht</a>
+        <a href="#beete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 16c5 0 8-3 8-8-5 0-8 3-8 8Z"/></svg>Beete &amp; Pflanzen</a>
+        <a href="#aufgaben"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>Aufgaben</a>
+        <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Kalender</a>
+        <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Tagebuch</a>
+      </nav>
+      <div class="sidebar-tip">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+        <strong>Gut zu wissen</strong>
+        <p>Früh morgens gießen, damit die Pflanzen den Tag gut starten.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <time datetime="2026-04-18">Samstag, 18. April</time>
+        <div class="topbar-actions">
+          <a class="icon-button" href="#" aria-label="Wetter ansehen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></a>
+          <a class="avatar" href="#" aria-label="Konto">LG</a>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page-heading" aria-labelledby="welcome">
+          <div><p class="eyebrow">Deine Übersicht</p><h1 id="welcome">Guten Morgen.</h1><p>Dein Garten auf einen Blick.</p></div>
+          <a class="button" href="#" aria-label="Pflanze hinzufügen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Pflanze hinzufügen</span></a>
+        </section>
+
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <span class="season-pill"><i></i>Frühling · KW 16</span>
+            <h2 id="hero-title">Dein Garten erwacht.<br>Schön, dass du da bist.</h2>
+            <p>Drei Beete sind angelegt, zwölf Pflanzen wachsen und die nächsten Tage werden mild.</p>
+            <a class="text-link" href="#beete">Gartenplan entdecken <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <svg viewBox="0 0 360 260" fill="none">
+              <circle cx="265" cy="62" r="34" fill="#D9AE5F" opacity=".55"/>
+              <path d="M40 218c82-36 176-30 282-74" stroke="#9eb398" stroke-width="2" stroke-linecap="round"/>
+              <path d="m83 176 118-48 104 43-119 54L83 176Z" fill="#B98563"/>
+              <path d="m83 176 103 49v20l-103-48v-21Z" fill="#946147"/>
+              <path d="m186 225 119-54v20l-119 54v-20Z" fill="#A96F50"/>
+              <path d="m83 176 118-48 104 43-119 54L83 176Z" stroke="#775441" stroke-width="2"/>
+              <path d="m112 174 89-35 75 30M132 192l89-36 54 23" stroke="#E8C7A5" stroke-width="2" opacity=".7"/>
+              <g stroke="#426859" stroke-width="3" stroke-linecap="round"><path d="M142 164v-45M206 183v-55M256 174v-39"/></g>
+              <g fill="#6F8F72"><path d="M142 139c-25 0-31-17-27-31 20 2 30 13 27 31Z"/><path d="M142 151c24-2 31-17 26-30-19 3-29 14-26 30Z"/><path d="M206 151c-25 0-31-17-27-31 20 2 30 13 27 31Z"/><path d="M206 165c24-2 31-17 26-30-19 3-29 14-26 30Z"/><path d="M256 151c-20 0-26-14-22-26 17 2 25 11 22 26Z"/></g>
+              <g fill="#B85C3E"><circle cx="196" cy="119" r="8"/><circle cx="216" cy="132" r="8"/><circle cx="199" cy="143" r="7"/></g>
+            </svg>
+          </div>
+        </section>
+
+        <section class="stats" aria-label="Gartenkennzahlen">
+          <a class="stat" href="#beete"><span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 16c5 0 8-3 8-8-5 0-8 3-8 8Z"/></svg></span><span><strong>12</strong><span>Pflanzen in 3 Beeten</span></span></a>
+          <a class="stat" href="#aufgaben"><span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span><strong>4</strong><span>Offene Aufgaben</span></span></a>
+          <a class="stat" href="#"><span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12l2 5-8 15L4 7l2-5Z"/><path d="M4 7h16M9 2l3 20M15 2l-3 20"/></svg></span><span><strong>8,4 kg</strong><span>Bislang geerntet</span></span></a>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="card" id="aufgaben" aria-labelledby="tasks-title">
+            <div class="card-heading"><h2 id="tasks-title">Heute zu tun</h2><a href="#">Alle ansehen →</a></div>
+            <ul class="task-list">
+              <li class="task"><span class="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><div class="task-copy"><strong>Tomaten gießen</strong><span class="overdue">Überfällig · 17. April</span></div><span class="tag">Gießen</span></li>
+              <li class="task"><span class="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><div class="task-copy"><strong>Kräuter ernten</strong><span>Heute · früh am Morgen</span></div><span class="tag">Ernte</span></li>
+              <li class="task"><span class="check done"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><div class="task-copy"><strong>Salatbeet lockern</strong><span>Heute · erledigt</span></div><span class="tag">Pflege</span></li>
+              <li class="task"><span class="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><div class="task-copy"><strong>Paprika vorziehen</strong><span>Heute · Anzucht prüfen</span></div><span class="tag">Aussaat</span></li>
+            </ul>
+            <div class="empty-note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><circle cx="12" cy="12" r="4"/></svg>Nach diesen vier Aufgaben ist für heute alles erledigt.</div>
+          </section>
+
+          <section class="card" id="beete" aria-labelledby="beds-title">
+            <div class="card-heading"><h2 id="beds-title">Mein Garten</h2><a href="#">Plan öffnen →</a></div>
+            <div class="bed-grid">
+              <a class="bed" href="#"><div class="bed-visual"><svg viewBox="0 0 140 100" fill="none" aria-hidden="true"><path d="m15 58 55-25 55 24-55 28-55-27Z" fill="#B98563"/><path d="m15 58 55 27v10L15 68V58Zm55 27 55-27v10l-55 27V85Z" fill="#946147"/><path d="M45 52V28M75 66V36M99 54V31" stroke="#426859" stroke-width="3"/><path d="M45 40C28 40 25 29 28 20c14 1 21 9 17 20Zm30 13c-17 0-23-11-20-22 15 1 23 10 20 22Zm24-3c17 0 23-11 20-22-15 1-23 10-20 22Z" fill="#6F8F72"/><g fill="#B85C3E"><circle cx="70" cy="31" r="6"/><circle cx="83" cy="42" r="6"/></g></svg></div><div class="bed-copy"><strong>Tomatenbeet</strong><span>5 Pflanzen · sonnig</span></div></a>
+              <a class="bed" href="#"><div class="bed-visual"><svg viewBox="0 0 140 100" fill="none" aria-hidden="true"><path d="m15 58 55-25 55 24-55 28-55-27Z" fill="#A98B68"/><path d="m15 58 55 27v10L15 68V58Zm55 27 55-27v10l-55 27V85Z" fill="#806C50"/><g stroke="#426859" stroke-width="3"><path d="M42 54V29M69 66V35M96 54V26"/></g><g fill="#6F8F72"><path d="M42 40C25 40 22 29 25 20c14 1 21 9 17 20Zm27 13C52 53 46 42 49 31c15 1 23 10 20 22Zm27-3c17 0 23-11 20-22-15 1-23 10-20 22Z"/></g></svg></div><div class="bed-copy"><strong>Kräuterbeet</strong><span>4 Pflanzen · halbschattig</span></div></a>
+              <a class="bed" href="#"><div class="bed-visual"><svg viewBox="0 0 140 100" fill="none" aria-hidden="true"><path d="m15 58 55-25 55 24-55 28-55-27Z" fill="#B98563"/><path d="m15 58 55 27v10L15 68V58Zm55 27 55-27v10l-55 27V85Z" fill="#946147"/><g fill="#7E9B68"><path d="M70 66C42 61 39 39 52 25c20 8 27 25 18 41Z"/><path d="M70 66c28-5 31-27 18-41-20 8-27 25-18 41Z"/><path d="M70 66C52 48 57 27 70 17c13 10 18 31 0 49Z"/></g></svg></div><div class="bed-copy"><strong>Salatbeet</strong><span>3 Pflanzen · sonnig</span></div></a>
+            </div>
+            <a class="text-link plan-link" href="#">Alle Beete und Wege ansehen <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </section>
+        </div>
+
+        <div class="bottom-grid">
+          <section class="card" aria-labelledby="plants-title">
+            <div class="card-heading"><h2 id="plants-title">Zuletzt gepflegt</h2><a href="#">Alle Pflanzen →</a></div>
+            <div class="plant-row">
+              <a class="plant" href="#"><span class="plant-emoji">🍅</span><span><strong>Tomate ‚Black Cherry‘</strong><span>Tomatenbeet · heute</span></span></a>
+              <a class="plant" href="#"><span class="plant-emoji">🌿</span><span><strong>Basilikum</strong><span>Kräuterbeet · gestern</span></span></a>
+              <a class="plant" href="#"><span class="plant-emoji">🥬</span><span><strong>Kopfsalat</strong><span>Salatbeet · 16. April</span></span></a>
+            </div>
+          </section>
+          <section class="card journal" aria-labelledby="journal-title">
+            <div class="card-heading"><h2 id="journal-title">Aus dem Tagebuch</h2></div>
+            <blockquote>„Die ersten Tomaten blühen – dieses Jahr scheint alles etwas früher zu starten.“</blockquote>
+            <p>16. APRIL · TOMATENBEET</p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <a class="active" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Heute</a>
+    <a href="#beete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 16c5 0 8-3 8-8-5 0-8 3-8 8Z"/></svg>Beete</a>
+    <a href="#aufgaben"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Aufgaben</a>
+    <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Mehr</a>
+  </nav>
+</body>
+</html>

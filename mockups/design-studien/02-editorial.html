@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5efe4">
+  <title>Designstudie 02 – Warm &amp; editorial</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5efe4;
+      --paper-deep: #e9dfcf;
+      --surface: #fffaf1;
+      --forest: #263e32;
+      --forest-soft: #526b58;
+      --sage: #dbe0cb;
+      --clay: #b65f42;
+      --gold: #c99b4a;
+      --ink: #2d352e;
+      --muted: #6f7468;
+      --line: #d8cbb8;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible { outline: 3px solid var(--clay); outline-offset: 4px; }
+    svg { display: block; }
+    .icon { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .serif { font-family: Georgia, "Times New Roman", serif; }
+    .mockup-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 24px; background: var(--forest); color: #e7dfd0; font-size: 11px; letter-spacing: .04em; }
+    .mockup-bar a { color: #fffaf1; font-weight: 700; }
+    .mockup-bar span:last-child { opacity: .72; }
+    .site-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; min-height: 92px; padding: 0 clamp(20px, 4vw, 64px); border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; justify-self: start; gap: 10px; color: var(--forest); }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--forest); border-radius: 50%; }
+    .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 27px; font-weight: 700; letter-spacing: -.04em; }
+    .main-nav { display: flex; align-items: center; gap: 28px; }
+    .main-nav a { position: relative; padding: 34px 0 31px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .main-nav a:hover, .main-nav a.active { color: var(--forest); }
+    .main-nav a.active::after { position: absolute; right: 0; bottom: 23px; left: 0; height: 1px; background: var(--forest); content: ""; }
+    .header-meta { display: flex; align-items: center; justify-self: end; gap: 14px; color: var(--muted); font-size: 11px; }
+    .avatar { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--forest); font-family: Georgia, serif; font-size: 12px; font-weight: 700; }
+    .page { width: min(1320px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 64px) 70px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(340px, .92fr); gap: clamp(32px, 6vw, 88px); align-items: center; min-height: 540px; padding: 54px 0 48px; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--clay); font-size: 10px; font-weight: 750; letter-spacing: .18em; text-transform: uppercase; }
+    .eyebrow::before { width: 28px; height: 1px; background: currentColor; content: ""; }
+    h1 { max-width: 680px; margin: 0; color: var(--forest); font-family: Georgia, "Times New Roman", serif; font-size: clamp(48px, 6.2vw, 82px); font-weight: 500; line-height: .99; letter-spacing: -.055em; }
+    h1 em { color: var(--clay); font-weight: 400; }
+    .hero-copy > p:not(.eyebrow) { max-width: 510px; margin: 24px 0 0; color: var(--muted); font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.65; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 30px; }
+    .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; padding: 13px 20px; border-radius: 4px; background: var(--forest); color: var(--surface); font-size: 12px; font-weight: 700; }
+    .button:hover { background: #385446; }
+    .button .icon { width: 16px; height: 16px; }
+    .text-link { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; border-bottom: 1px solid var(--forest); color: var(--forest); font-size: 12px; font-weight: 700; }
+    .hero-visual { position: relative; min-height: 420px; }
+    .arch { position: absolute; inset: 0 12px 0 28px; overflow: hidden; border: 1px solid #cbbda7; border-radius: 220px 220px 8px 8px; background: #e7ddc9; }
+    .arch::after { position: absolute; inset: 12px; border: 1px solid rgb(38 62 50 / 15%); border-radius: 210px 210px 4px 4px; content: ""; }
+    .arch svg { width: 100%; height: 100%; }
+    .visual-note { position: absolute; right: -12px; bottom: 34px; width: 172px; padding: 17px 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 12px 30px rgb(38 62 50 / 8%); transform: rotate(-3deg); }
+    .visual-note span { color: var(--clay); font-size: 9px; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+    .visual-note strong { display: block; margin-top: 6px; color: var(--forest); font-family: Georgia, serif; font-size: 18px; font-weight: 500; line-height: 1.25; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .stat { padding: 24px 26px; text-align: center; }
+    .stat + .stat { border-left: 1px solid var(--line); }
+    .stat strong { display: block; color: var(--forest); font-family: Georgia, serif; font-size: 32px; font-weight: 500; line-height: 1; }
+    .stat span { display: block; margin-top: 8px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    .section-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 54px 0 24px; }
+    .section-intro .eyebrow { margin-bottom: 8px; }
+    h2 { margin: 0; color: var(--forest); font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 3.5vw, 42px); font-weight: 500; line-height: 1.1; letter-spacing: -.035em; }
+    .section-intro > a { display: inline-flex; min-height: 44px; align-items: center; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 700; }
+    .editorial-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 28px; align-items: stretch; }
+    .tasks { border-top: 2px solid var(--forest); }
+    .task { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 20px 4px; border-bottom: 1px solid var(--line); }
+    .task-number { color: #9a9b8d; font-family: Georgia, serif; font-size: 18px; font-style: italic; }
+    .task-copy strong { display: block; color: var(--forest); font-family: Georgia, serif; font-size: 20px; font-weight: 500; }
+    .task-copy span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .task-type { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .task.overdue .task-copy span { color: var(--clay); }
+    .season-card { position: relative; overflow: hidden; padding: 30px; background: var(--forest); color: var(--surface); }
+    .season-card::after { position: absolute; right: -70px; bottom: -90px; width: 240px; height: 240px; border: 1px solid rgb(245 239 228 / 16%); border-radius: 50%; content: ""; }
+    .season-card .label { color: #c8d2bd; font-size: 9px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    .season-card h3 { max-width: 300px; margin: 20px 0 14px; font-family: Georgia, serif; font-size: 30px; font-weight: 500; line-height: 1.15; }
+    .season-card p { max-width: 340px; margin: 0; color: #d4dacb; font-family: Georgia, serif; font-size: 15px; line-height: 1.65; }
+    .season-card a { position: relative; z-index: 1; display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-top: 24px; border-bottom: 1px solid #9eae96; color: #f2d49b; font-size: 11px; font-weight: 700; }
+    .bed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .bed { display: block; }
+    .bed-image { position: relative; display: grid; height: 235px; place-items: center; overflow: hidden; border: 1px solid var(--line); background: #e9e2d2; }
+    .bed:nth-child(2) .bed-image { background: #dfe2d2; }
+    .bed:nth-child(3) .bed-image { background: #ead8c8; }
+    .bed-image svg { width: 88%; height: 88%; transition: transform 250ms ease; }
+    .bed:hover .bed-image svg { transform: scale(1.025); }
+    .bed-index { position: absolute; top: 14px; left: 14px; display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid rgb(38 62 50 / 25%); border-radius: 50%; color: var(--forest); font-family: Georgia, serif; font-size: 12px; }
+    .bed-caption { display: flex; align-items: start; justify-content: space-between; gap: 16px; padding: 15px 2px; border-bottom: 1px solid var(--line); }
+    .bed-caption h3 { margin: 0; color: var(--forest); font-family: Georgia, serif; font-size: 22px; font-weight: 500; }
+    .bed-caption p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .bed-caption > span { padding-top: 5px; color: var(--clay); font-size: 18px; }
+    .journal-strip { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 28px; align-items: center; margin-top: 54px; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .journal-strip .label { color: var(--clay); font-size: 9px; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+    .journal-strip blockquote { margin: 0; color: var(--forest); font-family: Georgia, serif; font-size: 22px; font-style: italic; line-height: 1.45; }
+    .journal-strip a { display: inline-flex; min-height: 44px; align-items: center; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .footer { display: flex; justify-content: space-between; gap: 20px; padding-top: 26px; color: var(--muted); font-size: 10px; }
+    @media (max-width: 980px) { .site-header { grid-template-columns: 1fr auto; } .main-nav { display: none; } .hero { grid-template-columns: minmax(0, 1fr) 340px; gap: 30px; } .hero-visual { min-height: 370px; } .visual-note { right: 0; } .editorial-grid { grid-template-columns: 1fr; } .season-card { min-height: 280px; } }
+    @media (max-width: 720px) { .mockup-bar { padding-inline: 14px; } .mockup-bar span:last-child { display: none; } .site-header { min-height: 74px; padding-inline: 18px; } .header-meta time { display: none; } .brand-name { font-size: 24px; } .page { padding: 0 18px 46px; } .hero { grid-template-columns: 1fr; gap: 34px; padding: 40px 0 34px; } h1 { font-size: clamp(46px, 14vw, 66px); } .hero-copy > p:not(.eyebrow) { font-size: 16px; } .hero-visual { min-height: 350px; } .arch { inset: 0 10px 0 10px; } .visual-note { right: -4px; bottom: 20px; } .stats { grid-template-columns: 1fr 1fr; } .stat:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); } .stat:nth-child(4) { border-top: 1px solid var(--line); } .section-intro { margin-top: 40px; } .bed-grid { grid-template-columns: 1fr; } .bed { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; align-items: center; } .bed-image { height: 130px; } .bed-caption { align-self: stretch; flex-direction: column; justify-content: center; border-top: 1px solid var(--line); } .bed-caption > span { display: none; } .journal-strip { grid-template-columns: 1fr; gap: 12px; } .journal-strip blockquote { font-size: 19px; } .footer { flex-direction: column; gap: 6px; } }
+    @media (max-width: 420px) { .task { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; } .task-type { display: none; } .task-copy strong { font-size: 18px; } .hero-actions { align-items: flex-start; flex-direction: column; gap: 12px; } .hero-visual { min-height: 310px; } .visual-note { width: 150px; } .stat { padding: 20px 12px; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bed-image svg { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="mockup-bar"><a href="index.html">← Alle Designstudien</a><span>02 · Warm &amp; editorial</span><span>Statisches Mockup · Beispieldaten</span></div>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Garten-App Startseite"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 16c5 0 8-3 8-8-5 0-8 3-8 8Z"/></svg></span><span class="brand-name">garten.</span></a>
+    <nav class="main-nav" aria-label="Hauptnavigation"><a class="active" href="#" aria-current="page">Übersicht</a><a href="#beete">Mein Garten</a><a href="#aufgaben">Aufgaben</a><a href="#tagebuch">Tagebuch</a><a href="#">Kalender</a></nav>
+    <div class="header-meta"><time datetime="2026-04-18">18. April 2026</time><a class="avatar" href="#" aria-label="Konto">LG</a></div>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Dein Garten · Frühling</p>
+        <h1 id="hero-title">Im Einklang mit <em>deiner Saison.</em></h1>
+        <p>Ein Ort für das, was wächst. Behalte Beete, kleine Aufgaben und besondere Momente im Blick – ohne Hektik, ganz in deinem Rhythmus.</p>
+        <div class="hero-actions"><a class="button" href="#beete">Garten entdecken <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="text-link" href="#aufgaben">Heutige Aufgaben ansehen</a></div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="arch">
+          <svg viewBox="0 0 440 480" fill="none">
+            <circle cx="306" cy="116" r="54" fill="#C99B4A" opacity=".42"/>
+            <path d="M40 404c104-52 226-46 356-116" stroke="#B4A88F" stroke-width="2"/>
+            <path d="M218 410V176" stroke="#526B58" stroke-width="4" stroke-linecap="round"/>
+            <path d="M218 292c-79 4-112-43-100-94 65 5 105 42 100 94Z" fill="#91A17D"/>
+            <path d="M218 346c79 4 112-43 100-94-65 5-105 42-100 94Z" fill="#6F8664"/>
+            <path d="M218 230c-58-10-76-52-58-91 49 14 72 49 58 91Z" fill="#A8B594"/>
+            <path d="M218 292c-79 4-112-43-100-94M218 346c79 4 112-43 100-94M218 230c-58-10-76-52-58-91" stroke="#526B58" stroke-width="2"/>
+            <path d="M118 198c48 22 79 51 100 94M318 252c-48 22-79 51-100 94M160 139c28 23 46 51 58 91" stroke="#526B58" stroke-width="1.5"/>
+            <g fill="#B65F42"><circle cx="173" cy="234" r="13"/><circle cx="264" cy="278" r="13"/><circle cx="190" cy="173" r="11"/></g>
+            <path d="M76 410h270l-28 45H104l-28-45Z" fill="#B98563"/>
+            <path d="M76 410h270" stroke="#7E5B45" stroke-width="3"/>
+            <path d="M104 455h214l-12 17H116l-12-17Z" fill="#946147"/>
+          </svg>
+        </div>
+        <div class="visual-note"><span>Diese Woche</span><strong>Zeit für die erste Aussaat.</strong></div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Gartenkennzahlen">
+      <div class="stat"><strong>03</strong><span>angelegte Beete</span></div>
+      <div class="stat"><strong>12</strong><span>wachsende Pflanzen</span></div>
+      <div class="stat"><strong>04</strong><span>Aufgaben diese Woche</span></div>
+      <div class="stat"><strong>8,4</strong><span>Kilogramm Ernte</span></div>
+    </section>
+
+    <section aria-labelledby="today-title">
+      <div class="section-intro"><div><p class="eyebrow">Ein kleiner Blick nach draußen</p><h2 id="today-title">Heute im Garten</h2></div><a href="#">Zum Kalender →</a></div>
+      <div class="editorial-grid">
+        <div class="tasks" id="aufgaben">
+          <a class="task overdue" href="#"><span class="task-number">01</span><span class="task-copy"><strong>Den Tomaten etwas Wasser geben</strong><span>Überfällig seit gestern · Tomatenbeet</span></span><span class="task-type">Gießen</span></a>
+          <a class="task" href="#"><span class="task-number">02</span><span class="task-copy"><strong>Frische Kräuter für die Küche ernten</strong><span>Heute · am besten vor der Mittagshitze</span></span><span class="task-type">Ernte</span></a>
+          <a class="task" href="#"><span class="task-number">03</span><span class="task-copy"><strong>Die jungen Pflanzen vereinzeln</strong><span>Heute · Anzuchtschale am Fenster</span></span><span class="task-type">Pflege</span></a>
+          <a class="task" href="#"><span class="task-number">04</span><span class="task-copy"><strong>Ein paar Zeilen ins Tagebuch schreiben</strong><span>Heute · erster Blick auf die Blüten</span></span><span class="task-type">Notiz</span></a>
+        </div>
+        <aside class="season-card">
+          <span class="label">Gartenwissen · April</span>
+          <h3>Nicht zu früh, nicht zu spät.</h3>
+          <p>Frostempfindliche Jungpflanzen dürfen erst nach den Eisheiligen dauerhaft nach draußen. Ein Blick auf die Nachttemperatur lohnt sich.</p>
+          <a href="#">Mehr saisonale Tipps <span aria-hidden="true">→</span></a>
+        </aside>
+      </div>
+    </section>
+
+    <section id="beete" aria-labelledby="beds-title">
+      <div class="section-intro"><div><p class="eyebrow">Deine grünen Räume</p><h2 id="beds-title">Drei Beete, viele Möglichkeiten</h2></div><a href="#">Gartenplan öffnen →</a></div>
+      <div class="bed-grid">
+        <a class="bed" href="#"><div class="bed-image"><span class="bed-index">1</span><svg viewBox="0 0 260 190" fill="none" aria-hidden="true"><ellipse cx="130" cy="156" rx="100" ry="18" fill="#C9BBA4" opacity=".55"/><path d="m35 105 95-45 95 42-95 50-95-47Z" fill="#B98563"/><path d="m35 105 95 47v20l-95-47v-20Zm95 47 95-50v20l-95 50v-20Z" fill="#946147"/><path d="m35 105 95-45 95 42-95 50-95-47Z" stroke="#775441" stroke-width="2"/><path d="M82 96V45M132 118V54M177 99V43" stroke="#526B58" stroke-width="4" stroke-linecap="round"/><path d="M82 70C52 70 47 49 52 33c25 2 38 17 30 37Zm50 22c-30 0-36-21-31-37 25 2 38 17 31 37Zm45-5c30 0 36-21 31-37-25 2-38 17-31 37Z" fill="#7E9270"/><g fill="#B65F42"><circle cx="119" cy="49" r="10"/><circle cx="145" cy="67" r="10"/><circle cx="124" cy="82" r="9"/></g></svg></div><div class="bed-caption"><div><h3>Tomatenbeet</h3><p>5 Pflanzen · sonnig · 2,5 × 1,5 m</p></div><span aria-hidden="true">↗</span></div></a>
+        <a class="bed" href="#"><div class="bed-image"><span class="bed-index">2</span><svg viewBox="0 0 260 190" fill="none" aria-hidden="true"><ellipse cx="130" cy="156" rx="100" ry="18" fill="#B8BFA9" opacity=".55"/><path d="m35 105 95-45 95 42-95 50-95-47Z" fill="#A98B68"/><path d="m35 105 95 47v20l-95-47v-20Zm95 47 95-50v20l-95 50v-20Z" fill="#806C50"/><g stroke="#526B58" stroke-width="4" stroke-linecap="round"><path d="M78 99V42M128 119V51M176 99V38"/></g><g fill="#7E9270"><path d="M78 67C48 67 43 46 48 30c25 2 38 17 30 37Zm50 25c-30 0-36-21-31-37 25 2 38 17 31 37Zm48-7c30 0 36-21 31-37-25 2-38 17-31 37Z"/><path d="M78 84c25-2 32-19 27-33-21 3-31 16-27 33Z"/></g></svg></div><div class="bed-caption"><div><h3>Kräuterbeet</h3><p>4 Pflanzen · halbschattig · 2 × 1 m</p></div><span aria-hidden="true">↗</span></div></a>
+        <a class="bed" href="#"><div class="bed-image"><span class="bed-index">3</span><svg viewBox="0 0 260 190" fill="none" aria-hidden="true"><ellipse cx="130" cy="156" rx="100" ry="18" fill="#D3B9A5" opacity=".55"/><path d="m35 105 95-45 95 42-95 50-95-47Z" fill="#B98563"/><path d="m35 105 95 47v20l-95-47v-20Zm95 47 95-50v20l-95 50v-20Z" fill="#946147"/><g fill="#7E9270"><path d="M125 124C80 115 75 78 96 52c36 14 48 45 29 72Z"/><path d="M125 124c45-9 50-46 29-72-36 14-48 45-29 72Z"/><path d="M125 124c-26-26-18-59 0-76 18 17 26 50 0 76Z"/></g><path d="M125 124v28" stroke="#526B58" stroke-width="3"/></svg></div><div class="bed-caption"><div><h3>Salatbeet</h3><p>3 Pflanzen · sonnig · 1,5 × 1 m</p></div><span aria-hidden="true">↗</span></div></a>
+      </div>
+    </section>
+
+    <section class="journal-strip" id="tagebuch" aria-label="Neuester Tagebucheintrag">
+      <span class="label">Aus dem Tagebuch<br>16. April 2026</span>
+      <blockquote>„Die ersten Tomaten blühen. Ich habe heute zum ersten Mal das Gefühl, dass der Garten richtig lebt.“</blockquote>
+      <a href="#">Eintrag lesen →</a>
+    </section>
+    <footer class="footer"><span>GARTEN. · DEIN PERSÖNLICHER GARTEN</span><span>Designstudie mit frei erfundenen Beispieldaten</span></footer>
+  </main>
+</body>
+</html>
