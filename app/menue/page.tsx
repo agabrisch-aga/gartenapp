@@ -14,6 +14,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 
 const links = [
   { href: "/konto", label: "Konto", description: "Profil, Abmeldung und API-Key", icon: UserRound },
@@ -38,6 +40,9 @@ export default function MorePage() {
         title="Mehr"
         description="Alle weiteren Bereiche deiner Garten-App an einem Ort."
       />
+      <Panel>
+        <ThemeSwitcher />
+      </Panel>
       <nav
         className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
         aria-label="Weitere Bereiche"

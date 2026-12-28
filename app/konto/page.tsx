@@ -8,6 +8,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 
 export default function AccountPage() {
   const { user, garden, logout } = useAuth();
@@ -54,6 +55,9 @@ export default function AccountPage() {
           </Button>
           {error && <p role="alert" className="mt-3 text-sm text-terracotta">{error}</p>}
         </div>
+      </Panel>
+      <Panel>
+        <ThemeSwitcher />
       </Panel>
       <Panel>
         <h2 className="mb-5 font-sans text-2xl font-semibold text-forest">Mistral-API-Key</h2>

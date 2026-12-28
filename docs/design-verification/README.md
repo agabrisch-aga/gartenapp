@@ -434,3 +434,20 @@ Stand: 27. Dezember 2026
 - `npm run build` — 21 Seiten
 - `git diff --check`
 - Playwright: responsive Prüfung und Aufgaben-Interaktion bestanden, 37 gemockte API-Aufrufe, 0 externe Requests, 0 Seiten- und Konsolenfehler
+
+## Theme-Switcher
+
+### Umfang
+
+Unter **Mehr** und **Konto → Design & Darstellung** können **Klar & modern**, **Warm & editorial** und **Fokussiert & kompakt** ausgewählt werden. Die Auswahl wird als `garten-theme` in `localStorage` gespeichert und über das `storage`-Event zwischen Tabs synchronisiert. Die Themes verändern ausschließlich Darstellung und Navigation; Gartendaten und APIs bleiben unverändert. Eine Datenbankmigration ist nicht erforderlich.
+
+### Automatisierte Checks
+
+- `npm run test` — 46 Testdateien, 266 Tests
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build` — 21 Seiten
+- `git diff --check`
+- Generiertes CSS auf RGB-Theme-Variablen und Opazitätsklassen geprüft
+
+Eine browserbasierte visuelle oder interaktive Prüfung war in der Sandbox nicht möglich, weil weder Chromium noch Playwright verfügbar waren. Es wurden deshalb keine Screenshots oder Browser-Interaktionen als geprüft ausgewiesen.

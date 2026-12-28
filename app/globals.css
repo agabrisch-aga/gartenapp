@@ -3,24 +3,76 @@
 @tailwind utilities;
 
 :root {
-  --paper: #f4f6f2;
-  --surface: #ffffff;
-  --forest: #173f35;
-  --forest-soft: #426859;
-  --ink: #193229;
-  --muted: #64736a;
-  --line: #dce3d8;
-  --clay: #b85c3e;
-  --clay-hover: #954229;
-  --gold: #d9ae5f;
-  --sage: #dce8d5;
-  --sage-light: #edf3e8;
+  --paper: 244 246 242;
+  --paper-deep: 233 238 230;
+  --surface: 255 255 255;
+  --forest: 23 63 53;
+  --forest-soft: 66 104 89;
+  --ink: 25 50 41;
+  --muted: 100 115 106;
+  --line: 220 227 216;
+  --clay: 184 92 62;
+  --clay-hover: 149 66 41;
+  --clay-light: 245 231 225;
+  --gold: 217 174 95;
+  --sage: 220 232 213;
+  --sage-light: 237 243 232;
+  --hero-from: 247 250 244;
+  --hero-to: 228 237 222;
+  --hero-border: 212 224 206;
   --body: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
   --sidebar: 232px;
   --gutter: clamp(20px, 3vw, 44px);
   --radius: 12px;
   --gap: 20px;
   color-scheme: light;
+}
+
+[data-theme="editorial"] {
+  --paper: 245 239 228;
+  --paper-deep: 233 223 207;
+  --surface: 255 250 241;
+  --forest: 38 62 50;
+  --forest-soft: 82 107 88;
+  --ink: 45 53 46;
+  --muted: 111 116 104;
+  --line: 216 203 184;
+  --clay: 182 95 66;
+  --clay-hover: 147 74 52;
+  --clay-light: 243 226 215;
+  --gold: 201 155 74;
+  --sage: 219 224 203;
+  --sage-light: 238 233 220;
+  --hero-from: 247 241 230;
+  --hero-to: 231 221 201;
+  --hero-border: 203 189 167;
+  --font-sans: Georgia, "Times New Roman", serif;
+  --radius: 6px;
+  --gap: 24px;
+}
+
+[data-theme="fokus"] {
+  --paper: 238 241 243;
+  --paper-deep: 225 232 230;
+  --surface: 255 255 255;
+  --forest: 16 46 39;
+  --forest-soft: 79 108 96;
+  --ink: 29 45 39;
+  --muted: 108 122 116;
+  --line: 220 227 225;
+  --clay: 182 95 66;
+  --clay-hover: 147 74 52;
+  --clay-light: 247 229 222;
+  --gold: 199 231 180;
+  --sage: 228 239 223;
+  --sage-light: 241 246 238;
+  --hero-from: 231 239 227;
+  --hero-to: 220 232 223;
+  --hero-border: 199 213 206;
+  --gutter: clamp(16px, 2vw, 32px);
+  --radius: 8px;
+  --gap: 16px;
 }
 
 html {
@@ -38,6 +90,7 @@ body {
 h1,
 h2,
 h3 {
+  font-family: var(--font-sans);
   text-wrap: balance;
 }
 
@@ -56,6 +109,11 @@ button {
   margin-inline: auto;
 }
 
+.dashboard-hero {
+  border-color: rgb(var(--hero-border));
+  background: linear-gradient(125deg, rgb(var(--hero-from)) 0%, rgb(var(--hero-to)) 100%);
+}
+
 ::selection {
   @apply bg-sage text-forest;
 }
@@ -65,7 +123,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--clay);
+  outline: 2px solid rgb(var(--clay));
   outline-offset: 3px;
 }
 
@@ -73,7 +131,34 @@ textarea:focus-visible {
 .mobile-header button:focus-visible,
 .sidebar a:focus-visible,
 .sidebar button:focus-visible {
-  outline-color: var(--forest);
+  outline-color: rgb(var(--forest));
+}
+
+[data-theme="fokus"] .sidebar {
+  border-color: rgb(255 255 255 / 12%);
+  background-color: rgb(var(--forest));
+  color: #d8e4dc;
+}
+
+[data-theme="fokus"] .sidebar .text-forest {
+  color: #fff;
+}
+
+[data-theme="fokus"] .sidebar .text-muted {
+  color: #a9bdb1;
+}
+
+[data-theme="fokus"] .sidebar .bg-white {
+  background-color: transparent;
+}
+
+[data-theme="fokus"] .sidebar .bg-sage-light {
+  background-color: rgb(199 231 180 / 12%);
+  color: #c7e7b4;
+}
+
+[data-theme="fokus"] .sidebar .border-line {
+  border-color: rgb(255 255 255 / 15%);
 }
 
 @media (max-width: 767px) {
