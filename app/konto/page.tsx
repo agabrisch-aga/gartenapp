@@ -30,7 +30,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto flex max-w-3xl flex-col gap-theme-section-desktop">
       <PageHeader eyebrow="Persönlicher Bereich" title="Konto" description="Verwalte deine Zugangsdaten und KI-Einstellungen." />
       <Panel>
         <h2 className="font-sans text-2xl font-semibold text-forest">Dein Gartenbereich</h2>

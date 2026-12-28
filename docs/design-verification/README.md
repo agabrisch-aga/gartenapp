@@ -439,16 +439,16 @@ Stand: 27. Dezember 2026
 
 ### Umfang
 
-Unter **Mehr** und **Konto → Design & Darstellung** können **Klar & modern**, **Warm & editorial** und **Fokussiert & kompakt** ausgewählt werden. Die Auswahl wird als `garten-theme` in `localStorage` gespeichert und über das `storage`-Event zwischen Tabs synchronisiert. Die Themes verändern ausschließlich Darstellung und Navigation; Gartendaten und APIs bleiben unverändert. Eine Datenbankmigration ist nicht erforderlich.
+Unter **Mehr** und **Konto → Design & Darstellung** können **Klar & modern**, **Warm & editorial** und **Fokussiert & kompakt** ausgewählt werden. Die Auswahl wird als `garten-theme` in `localStorage` gespeichert und über das `storage`-Event zwischen Tabs synchronisiert. Die Themes verändern Farben, Typografie, Abstände, Radien, Karten, Formulare, Hero und Navigation über zentrale CSS-Tokens und semantische Tailwind-Klassen. „Editorial“ verwendet Serifenschrift auch für Fließtext; „Fokus“ verkleinert die Sidebar und blendet deren Dekoration aus. Gartendaten und APIs bleiben unverändert. Eine Datenbankmigration ist nicht erforderlich.
 
 ### Automatisierte Checks
 
-- `npm run test` — 46 Testdateien, 266 Tests
+- `npm run test` — 50 Testdateien, 297 Tests
 - `npm run typecheck`
 - `npm run lint`
 - `npm run build` — 21 Seiten
 - `git diff --check`
-- Generiertes CSS auf RGB-Theme-Variablen und Opazitätsklassen geprüft
+- Generiertes CSS auf semantische Theme-Klassen, RGB-Variablen und Opazitätsklassen geprüft
 
 Eine browserbasierte visuelle oder interaktive Prüfung war in der Sandbox nicht möglich, weil weder Chromium noch Playwright verfügbar waren. Es wurden deshalb keine Screenshots oder Browser-Interaktionen als geprüft ausgewiesen.
 

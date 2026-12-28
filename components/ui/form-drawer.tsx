@@ -93,7 +93,7 @@ export function FormDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-ink/45 sm:p-4"
+      className="fixed inset-0 z-50 flex justify-end bg-ink/45 sm:p-theme-app"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           closeRef.current();
@@ -107,9 +107,9 @@ export function FormDrawer({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="h-full w-full max-w-[480px] overflow-y-auto bg-paper shadow-2xl outline-none sm:rounded-[10px]"
+        className="h-full w-full max-w-[480px] overflow-y-auto bg-paper shadow-2xl outline-none sm:rounded-control"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-paper/95 px-4 py-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-paper/95 px-theme-app py-theme-app backdrop-blur sm:px-theme-app-desktop">
           <div>
             <h2 id={titleId} className="font-sans text-2xl font-semibold text-forest">{title}</h2>
             {description && <p id={descriptionId} className="mt-1 text-sm leading-5 text-muted">{description}</p>}
@@ -118,7 +118,7 @@ export function FormDrawer({
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>
-        <div className="p-4 sm:p-6">{children}</div>
+        <div className="p-theme-app sm:p-theme-app-desktop">{children}</div>
       </div>
     </div>
   );

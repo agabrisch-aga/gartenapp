@@ -34,7 +34,7 @@ const links = [
 
 export default function MorePage() {
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-theme-section-desktop">
       <PageHeader
         eyebrow="Dein gesamter Garten"
         title="Mehr"
@@ -53,9 +53,9 @@ export default function MorePage() {
             <Link
               key={link.href}
               href={link.href}
-              className="group flex min-h-36 min-w-0 flex-col justify-between gap-4 rounded-[18px] border border-line bg-white p-4 shadow-sm transition-colors hover:border-forest/30 hover:bg-sage-light/40"
+              className="group flex min-h-36 min-w-0 flex-col justify-between gap-4 rounded-panel border border-line bg-white p-theme-app shadow-sm transition-colors hover:border-forest/30 hover:bg-sage-light/40"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sage-light text-forest transition-colors group-hover:bg-white">
+              <span className="flex h-11 w-11 items-center justify-center rounded-control bg-sage-light text-forest transition-colors group-hover:bg-white">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0">

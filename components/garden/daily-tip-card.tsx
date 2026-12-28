@@ -45,7 +45,7 @@ export function DailyTipCard() {
     : "Allgemeiner Gartentipp";
 
   return (
-    <Panel className="min-w-0 border-forest/15 bg-[#fbfcfa]" aria-labelledby="daily-tip-title">
+    <Panel className="min-w-0 border-forest/15 bg-subtle" aria-labelledby="daily-tip-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-forest-soft">
           <Lightbulb className="h-4 w-4" aria-hidden="true" />

@@ -23,7 +23,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
               key={option.id}
               data-theme-option={option.id}
               className={cn(
-                "flex cursor-pointer flex-col gap-3 rounded-[14px] border p-4 transition-colors",
+                "flex cursor-pointer flex-col gap-3 rounded-control border p-theme-app transition-colors",
                 selected ? "border-forest bg-sage-light" : "border-line bg-white hover:bg-paper",
               )}
             >
