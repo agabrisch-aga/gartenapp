@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { beds, gardenPaths, gardens, googleCalendarConnections, googleCalendarSyncEntries, harvestEntries, journalEntries, photos, plants, reminders, seeds } from "@/db/schema";
+import type { beds, gardenPaths, gardens, googleCalendarConnections, googleCalendarSyncEntries, harvestEntries, journalEntries, photos, plants, reminders, seeds, wateringTasks } from "@/db/schema";
 import type {
   bedInputSchema,
   gardenSettingsSchema,
@@ -16,6 +16,7 @@ export type Bed = typeof beds.$inferSelect;
 export type GardenPath = typeof gardenPaths.$inferSelect;
 export type Plant = typeof plants.$inferSelect;
 export type Reminder = typeof reminders.$inferSelect;
+export type WateringTask = typeof wateringTasks.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;
 export type HarvestEntry = typeof harvestEntries.$inferSelect;
 export type Seed = typeof seeds.$inferSelect;

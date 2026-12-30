@@ -139,7 +139,7 @@ function WeatherDashboard({ location }: { location: Location }) {
           <Panel>
             <h2 className="font-sans text-2xl font-semibold text-forest">Gieß-Empfehlungen pro Beet</h2>
             <p className="mt-1 text-sm text-muted">
-              Wasserbedarf, Bodenfeuchte und Prognose als Prüfhilfe – keine automatisch berechnete Wassermenge.
+              Wasserbedarf, Bodenfeuchte und Prognose als Prüfhilfe – geschätzte Liter findest du unter „Erinnerungen“.
             </p>
             <div className="mt-4">
               {plantsLoading ? (
