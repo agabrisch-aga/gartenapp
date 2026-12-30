@@ -1,4 +1,5 @@
 import { findPlantLibraryEntry } from "./plant-library";
+import { isPlantInBedOnDate } from "./garden-seasons";
 import { getPlantLocationLabel } from "./plant-locations";
 
 export type CurrentWeather = {
@@ -61,6 +62,8 @@ export type WeatherPlant = {
   name: string;
   bed: { name: string } | null;
   locationType?: string | null;
+  planted: string;
+  bedUntil?: string | null;
 };
 
 const waterNeedRank: Record<string, number> = { niedrig: 0, mittel: 1, hoch: 2 };
@@ -226,6 +229,6 @@ export function getFrostWarningPlantLabels(warning: WeatherWarning, plants: Weat
   }
 
   return [...new Set(plants
-    .filter((plant) => findPlantLibraryEntry(plant.name)?.frostSensitive)
+    .filter((plant) => isPlantInBedOnDate(plant, warning.date) && findPlantLibraryEntry(plant.name)?.frostSensitive)
     .map((plant) => `${plant.name} (${getPlantLocationLabel(plant)})`))];
 }
