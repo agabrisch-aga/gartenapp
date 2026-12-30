@@ -53,7 +53,7 @@ export function WateringTasksPanel({ embedded = false }: { embedded?: boolean })
           Tägliche Gieß-Aufgaben
         </h3>
         <p className="text-sm text-muted">
-          Schätzwerte pro Beet und Tag aus Beetfläche, Wasserbedarf, Wetter und Bodenfeuchte.
+          Schätzwerte pro Beet und Tag aus Beetfläche, aktiven Pflanzen, Wetter und Bodenfeuchte.
         </p>
       </div>
 
