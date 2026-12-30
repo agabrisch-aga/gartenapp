@@ -11,7 +11,12 @@ describe("getPlantIllustrationVariant", () => {
   it("erkennt individuelle Pflanzennamen", () => {
     expect(getPlantIllustrationVariant("Minze im Topf", "🌱")).toBe("herb");
     expect(getPlantIllustrationVariant("Rose", "🌱")).toBe("flower");
-    expect(getPlantIllustrationVariant("Brokkoli", "🌱")).toBe("vegetable");
+    expect(getPlantIllustrationVariant("Brokkoli", "🌱")).toBe("broccoli");
+    expect(getPlantIllustrationVariant("Kartoffel", "🥔")).toBe("potato");
+    expect(getPlantIllustrationVariant("Zwiebel", "🧅")).toBe("onion");
+    expect(getPlantIllustrationVariant("Knoblauch", "🧄")).toBe("garlic");
+    expect(getPlantIllustrationVariant("Paprika", "🫑")).toBe("pepper");
+    expect(getPlantIllustrationVariant("Mais", "🌽")).toBe("corn");
   });
 
   it("nutzt bei unbekannten Namen das Pflanzen-Symbol", () => {
