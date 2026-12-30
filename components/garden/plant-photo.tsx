@@ -29,7 +29,7 @@ export function PlantPhoto({
         />
       ) : (
         <div className="absolute inset-0">
-          <BotanicalIllustration emoji={getPlantEmoji(plant)} plantName={plant.name} className="h-full w-full" />
+          <BotanicalIllustration emoji={getPlantEmoji(plant)} plantName={plant.name} variety={plant.variety} className="h-full w-full" />
         </div>
       )}
     </div>
