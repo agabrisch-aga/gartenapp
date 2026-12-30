@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { boolean, date, doublePrecision, integer, pgTable, text, timestamp, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, integer, pgTable, text, timestamp, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 function primaryId() {
   return text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
@@ -114,6 +114,7 @@ export const beds = pgTable("beds", {
   sunExposure: text("sun_exposure"),
   soilMoisture: text("soil_moisture"),
   soilType: text("soil_type"),
+  wateringEnabled: boolean("watering_enabled").notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -172,6 +173,19 @@ export const reminders = pgTable("reminders", {
   priority: text("priority").notNull().default("normal"),
   createdAt: createdAt(),
 });
+
+export const wateringTasks = pgTable("watering_tasks", {
+  id: primaryId(),
+  gardenId: gardenId(),
+  bedId: text("bed_id").notNull().references(() => beds.id, { onDelete: "cascade" }),
+  date: date("date", { mode: "string" }).notNull(),
+  liters: doublePrecision("liters").notNull(),
+  status: text("status").notNull().default("open"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  uniqueIndex("watering_tasks_garden_bed_date_unique").on(table.gardenId, table.bedId, table.date),
+]);
 
 export const journalEntries = pgTable("journal_entries", {
   id: primaryId(),

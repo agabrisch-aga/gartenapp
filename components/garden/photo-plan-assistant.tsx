@@ -60,6 +60,7 @@ function proposalBeds(plan: PhotoPlan): BedWithPlants[] {
     sunExposure: null,
     soilMoisture: null,
     soilType: null,
+    wateringEnabled: true,
     createdAt: "",
     updatedAt: "",
     plants: element.plants.map((plant, index) => ({

@@ -36,6 +36,7 @@ const bedShape = {
   sunExposure: z.enum(["sonnig", "halbschattig", "schattig"]).optional().nullable(),
   soilMoisture: z.enum(["trocken", "normal", "feucht", "nass"]).optional().nullable(),
   soilType: optionalTextSchema,
+  wateringEnabled: z.boolean().optional(),
 };
 const bedSchema = z.object(bedShape);
 
@@ -560,6 +561,12 @@ export const calendarReminderImportSchema = z.object({
 });
 
 export const reminderUpdateSchema = reminderSchema.partial().extend({ id: idSchema });
+
+export const wateringTaskUpdateSchema = z.object({
+  bedId: idSchema,
+  date: dateSchema,
+  status: z.enum(["open", "done", "skipped"]),
+});
 
 export const googleCalendarSelectionSchema = z.object({
   calendarId: z.string().trim().min(1, "Bitte einen Kalender auswählen.").max(255, "Kalender-ID ist zu lang."),
