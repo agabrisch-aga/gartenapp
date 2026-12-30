@@ -1,4 +1,5 @@
 import { BED_DEFAULT_HEIGHT, BED_DEFAULT_WIDTH } from "./bed-layout";
+import { filterPlantsForDate } from "./garden-seasons";
 import {
   getWateringRecommendation,
   type DailyForecast,
@@ -22,6 +23,9 @@ export type WateringTaskPlant = {
   name: string;
   bedId?: string | null;
   waterNeeds: string;
+  planted: string;
+  bedUntil?: string | null;
+  variety?: string | null;
 };
 
 export type StoredWateringTask = {
@@ -65,7 +69,7 @@ export function getBedAreaM2(bed: WateringTaskBed, gridCellSizeCm = 25) {
   return width * height * cellSizeM * cellSizeM;
 }
 
-export function calculateWateringLiters({
+function calculateRawWateringLiters({
   areaM2,
   waterNeeds,
   soilMoisture,
@@ -81,8 +85,45 @@ export function calculateWateringLiters({
   const temperatureFactor = tempMax >= 30 ? 1.5 : tempMax >= 25 ? 1.25 : tempMax >= 20 ? 1.1 : 1;
   const soilFactor = soilMoisture === "nass" ? 0 : soilMoisture === "feucht" ? 0.5 : soilMoisture === "trocken" ? 1.2 : 1;
   const rainLiters = Math.max(0, day?.precipitation ?? 0) * areaM2;
-  const rawLiters = areaM2 * base * temperatureFactor * soilFactor - rainLiters;
-  return Math.round(Math.max(0, rawLiters) * 2) / 2;
+  return Math.max(0, areaM2 * base * temperatureFactor * soilFactor - rainLiters);
+}
+
+export function calculateWateringLiters({
+  areaM2,
+  waterNeeds,
+  soilMoisture,
+  day,
+}: {
+  areaM2: number;
+  waterNeeds: string;
+  soilMoisture?: string | null;
+  day?: DailyForecast;
+}) {
+  return Math.round(calculateRawWateringLiters({ areaM2, waterNeeds, soilMoisture, day }) * 2) / 2;
+}
+
+function calculateBedWateringLiters({
+  areaM2,
+  plants,
+  soilMoisture,
+  day,
+}: {
+  areaM2: number;
+  plants: WateringTaskPlant[];
+  soilMoisture?: string | null;
+  day?: DailyForecast;
+}) {
+  const areaShare = areaM2 / plants.length;
+  const rawLiters = plants.reduce(
+    (sum, plant) => sum + calculateRawWateringLiters({
+      areaM2: areaShare,
+      waterNeeds: plant.waterNeeds,
+      soilMoisture,
+      day,
+    }),
+    0,
+  );
+  return Math.round(rawLiters * 2) / 2;
 }
 
 export function getDailyWateringTasks({
@@ -105,8 +146,9 @@ export function getDailyWateringTasks({
     return [];
   }
 
+  const activePlants = filterPlantsForDate(plants, date);
   const plantsByBed = new Map<string, WateringTaskPlant[]>();
-  for (const plant of plants) {
+  for (const plant of activePlants) {
     if (!plant.bedId) {
       continue;
     }
@@ -131,13 +173,13 @@ export function getDailyWateringTasks({
       bedId: bed.id,
       bedName: bed.name,
       date,
-      liters: calculateWateringLiters({ areaM2, waterNeeds, soilMoisture: bed.soilMoisture, day }),
+      liters: calculateBedWateringLiters({ areaM2, plants: bedPlants, soilMoisture: bed.soilMoisture, day }),
       status,
       enabled: bed.wateringEnabled !== false,
       level: recommendation.level,
       text: recommendation.text,
       reasons: recommendation.reasons,
-      plantNames: bedPlants.map((plant) => plant.name),
+      plantNames: bedPlants.map((plant) => plant.variety ? `${plant.name} (${plant.variety})` : plant.name),
       areaM2,
       waterNeeds,
     }];
