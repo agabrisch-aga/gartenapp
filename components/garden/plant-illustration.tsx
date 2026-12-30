@@ -366,6 +366,124 @@ function SproutPlant() {
   );
 }
 
+function PotatoPlant() {
+  return (
+    <g>
+      <path d="M200 238V132M200 184L154 142M200 168L246 130M200 208L154 182M200 202L248 170" stroke={stem} strokeWidth="4" strokeLinecap="round" />
+      <Leaf x={200} y={144} rotate={-42} scale={0.72} fill={leafDark} />
+      <Leaf x={200} y={128} rotate={42} scale={0.72} fill={leafMid} />
+      <Leaf x={154} y={142} rotate={-62} scale={0.62} fill={leafLight} />
+      <Leaf x={246} y={130} rotate={62} scale={0.62} fill={leafDark} />
+      <Leaf x={154} y={182} rotate={-70} scale={0.54} fill={leafMid} />
+      <Leaf x={248} y={170} rotate={70} scale={0.54} fill={leafLight} />
+      <g transform="translate(154 232)">
+        <ellipse rx="34" ry="22" fill="#B98A5A" stroke="#8A5A35" strokeWidth="2" />
+        <circle cx="-12" cy="-4" r="2.5" fill="#8A5A35" />
+        <circle cx="10" cy="6" r="2.5" fill="#8A5A35" />
+        <circle cx="16" cy="-8" r="2" fill="#8A5A35" />
+        <path d="M-20-8C-12-16 4-18 16-12" stroke="#D8B48A" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+      </g>
+      <g transform="translate(238 238) scale(0.85)">
+        <ellipse rx="34" ry="22" fill="#C49A6C" stroke="#8A5A35" strokeWidth="2" />
+        <circle cx="-8" cy="4" r="2.5" fill="#8A5A35" />
+        <circle cx="14" cy="-6" r="2.5" fill="#8A5A35" />
+        <path d="M-18 6C-8-2 6-4 18 0" stroke="#E2C39D" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+      </g>
+    </g>
+  );
+}
+
+function OnionPlant() {
+  return (
+    <g>
+      <path d="M200 238C190 190 182 130 176 82M200 238C200 184 204 126 210 74M200 238C214 190 230 138 242 96" stroke={leafDark} strokeWidth="10" strokeLinecap="round" />
+      <path d="M200 238C190 190 182 130 176 82M200 238C200 184 204 126 210 74M200 238C214 190 230 138 242 96" stroke={leafLight} strokeWidth="3" strokeLinecap="round" opacity="0.65" />
+      <g transform="translate(200 232)">
+        <path d="M0-28C-34-28-44 2-28 26C-18 40 18 40 28 26C44 2 34-28 0-28Z" fill={cream} stroke={ink} strokeWidth="2" />
+        <path d="M0-28V34M-18-22C-26 0-20 24-8 34M18-22C26 0 20 24 8 34" stroke={purple} strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+        <path d="M-8 36L-12 48M0 38V52M8 36L12 48" stroke={gold} strokeWidth="2.5" strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
+
+function GarlicPlant() {
+  return (
+    <g>
+      <path d="M200 238C188 196 176 150 164 112M200 238C200 190 204 144 212 102M200 238C214 194 230 154 244 120" stroke={leafMid} strokeWidth="9" strokeLinecap="round" />
+      <path d="M200 238C188 196 176 150 164 112M200 238C200 190 204 144 212 102M200 238C214 194 230 154 244 120" stroke={leafLight} strokeWidth="3" strokeLinecap="round" opacity="0.65" />
+      <g transform="translate(200 232)">
+        <path d="M0-26C-30-26-40 0-26 24C-16 38 16 38 26 24C40 0 30-26 0-26Z" fill="#F7F3E8" stroke={ink} strokeWidth="2" />
+        <path d="M0-26V34M-14-20C-20 0-16 22-6 32M14-20C20 0 16 22 6 32" stroke="#D8C3A5" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M-8 36L-12 48M0 38V52M8 36L12 48" stroke={gold} strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M-20-12C-12-20 12-20 20-12" stroke={purple} strokeWidth="3" strokeLinecap="round" opacity="0.55" />
+      </g>
+    </g>
+  );
+}
+
+function BroccoliPlant() {
+  return (
+    <g>
+      <path d="M200 238V174" stroke="#8A9A5B" strokeWidth="18" strokeLinecap="round" />
+      <path d="M200 210L154 154M200 196L246 142" stroke={stem} strokeWidth="5" strokeLinecap="round" />
+      <Leaf x={154} y={154} rotate={-62} scale={0.62} fill={leafMid} />
+      <Leaf x={246} y={142} rotate={62} scale={0.62} fill={leafLight} />
+      <g fill={leafDark} stroke={ink} strokeWidth="2">
+        <circle cx="200" cy="112" r="34" />
+        <circle cx="164" cy="132" r="26" />
+        <circle cx="236" cy="132" r="26" />
+        <circle cx="184" cy="88" r="24" />
+        <circle cx="216" cy="88" r="24" />
+      </g>
+      <g fill={leafMid} opacity="0.75">
+        <circle cx="190" cy="100" r="12" />
+        <circle cx="218" cy="106" r="11" />
+        <circle cx="174" cy="126" r="10" />
+        <circle cx="226" cy="124" r="10" />
+      </g>
+    </g>
+  );
+}
+
+function PepperPlant() {
+  return (
+    <g>
+      <path d="M200 244V132M200 184L154 142M200 168L246 130M200 208L154 182M200 202L248 170" stroke={stem} strokeWidth="4" strokeLinecap="round" />
+      <Leaf x={200} y={144} rotate={-42} scale={0.72} fill={leafDark} />
+      <Leaf x={200} y={128} rotate={42} scale={0.72} fill={leafMid} />
+      <Leaf x={154} y={142} rotate={-62} scale={0.62} fill={leafLight} />
+      <Leaf x={246} y={130} rotate={62} scale={0.62} fill={leafDark} />
+      <g transform="translate(154 176) rotate(-12)">
+        <path d="M0-20C-18-12-20 16-6 34C2 44 14 38 16 24C20 4 12-14 0-20Z" fill={terra} stroke="#A94F35" strokeWidth="2" />
+        <path d="M0-20V-34" stroke={stem} strokeWidth="4" strokeLinecap="round" />
+        <path d="M-8-6C-12 6-10 18-4 26" stroke="#E9A17D" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+      </g>
+      <g transform="translate(246 152) rotate(12)">
+        <path d="M0-20C-18-12-20 16-6 34C2 44 14 38 16 24C20 4 12-14 0-20Z" fill={gold} stroke="#A96F35" strokeWidth="2" />
+        <path d="M0-20V-34" stroke={stem} strokeWidth="4" strokeLinecap="round" />
+        <path d="M-8-6C-12 6-10 18-4 26" stroke="#F4D98B" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+      </g>
+      <Flower x={200} y={102} color="#F7F3E8" scale={0.5} />
+    </g>
+  );
+}
+
+function CornPlant() {
+  return (
+    <g>
+      <path d="M200 244V70" stroke={stem} strokeWidth="8" strokeLinecap="round" />
+      <path d="M200 210C160 190 140 160 136 126M200 180C240 160 260 130 264 96M200 150C164 132 150 104 148 76M200 120C236 104 252 76 254 48" stroke={leafMid} strokeWidth="12" strokeLinecap="round" />
+      <path d="M200 210C164 194 146 168 142 140M200 180C236 164 254 138 258 110" stroke={leafLight} strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+      <g transform="translate(224 164) rotate(18)">
+        <ellipse rx="18" ry="42" fill={gold} stroke="#A96F35" strokeWidth="2" />
+        {[-24, -8, 8, 24].map((y) => [-6, 6].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill="#F4C18A" />))}
+        <path d="M0-42V-58" stroke={leafDark} strokeWidth="4" strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
+
 function PlantArtwork({ variant }: { variant: PlantIllustrationVariant }) {
   switch (variant) {
     case "tomato": return <TomatoPlant />;
@@ -380,6 +498,12 @@ function PlantArtwork({ variant }: { variant: PlantIllustrationVariant }) {
     case "lavender": return <LavenderPlant />;
     case "parsley": return <ParsleyPlant />;
     case "kohlrabi": return <KohlrabiPlant />;
+    case "potato": return <PotatoPlant />;
+    case "onion": return <OnionPlant />;
+    case "garlic": return <GarlicPlant />;
+    case "broccoli": return <BroccoliPlant />;
+    case "pepper": return <PepperPlant />;
+    case "corn": return <CornPlant />;
     case "herb": return <HerbPlant />;
     case "flower": return <FlowerPlant />;
     case "fruit": return <FruitPlant />;

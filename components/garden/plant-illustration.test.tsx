@@ -16,10 +16,15 @@ const cases: Array<{ name: string; emoji: string; variant: PlantIllustrationVari
   { name: "Lavendel", emoji: "💜", variant: "lavender" },
   { name: "Petersilie", emoji: "🌿", variant: "parsley" },
   { name: "Kohlrabi", emoji: "🌱", variant: "kohlrabi" },
+  { name: "Kartoffel", emoji: "🥔", variant: "potato" },
+  { name: "Zwiebel", emoji: "🧅", variant: "onion" },
+  { name: "Knoblauch", emoji: "🧄", variant: "garlic" },
+  { name: "Paprika", emoji: "🫑", variant: "pepper" },
+  { name: "Mais", emoji: "🌽", variant: "corn" },
   { name: "Minze", emoji: "🌿", variant: "herb" },
   { name: "Rose", emoji: "🌸", variant: "flower" },
   { name: "Apfel", emoji: "🍎", variant: "fruit" },
-  { name: "Brokkoli", emoji: "🥦", variant: "vegetable" },
+  { name: "Brokkoli", emoji: "🥦", variant: "broccoli" },
   { name: "Meine Pflanze", emoji: "🌱", variant: "sprout" },
 ];
 
