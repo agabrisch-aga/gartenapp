@@ -90,6 +90,6 @@ export function BedIllustration({ color, occupied, className }: { color: string;
   );
 }
 
-export function BotanicalIllustration({ emoji, plantName, className }: { emoji: string; plantName?: string; className?: string }) {
-  return <PlantIllustration emoji={emoji} plantName={plantName} className={className} />;
+export function BotanicalIllustration({ emoji, plantName, variety, className }: { emoji: string; plantName?: string; variety?: string | null; className?: string }) {
+  return <PlantIllustration emoji={emoji} plantName={plantName} variety={variety} className={className} />;
 }

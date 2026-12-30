@@ -2,6 +2,18 @@ import { findPlantLibraryEntry } from "./plant-library";
 
 export const plantIllustrationVariants = [
   "tomato",
+  "tomato-balkonzauber",
+  "tomato-yellow-pear",
+  "tomato-san-marzano",
+  "tomato-pineapple",
+  "tomato-green-zebra",
+  "tomato-black-cherry",
+  "tomato-tigerella",
+  "tomato-matina",
+  "tomato-mexican-honey",
+  "tomato-roma",
+  "tomato-golden-currant",
+  "tomato-red-marble",
   "basil",
   "cucumber",
   "lettuce",
@@ -18,6 +30,7 @@ export const plantIllustrationVariants = [
   "garlic",
   "broccoli",
   "pepper",
+  "chili",
   "corn",
   "herb",
   "flower",
@@ -43,6 +56,26 @@ const libraryVariants: Record<string, PlantIllustrationVariant> = {
   kohlrabi: "kohlrabi",
 };
 
+const varietyVariants: Array<readonly [string, PlantIllustrationVariant]> = [
+  ["balkonzauber", "tomato-balkonzauber"],
+  ["balcony magic", "tomato-balkonzauber"],
+  ["yellow pear", "tomato-yellow-pear"],
+  ["gelbe birnen", "tomato-yellow-pear"],
+  ["san marzano", "tomato-san-marzano"],
+  ["ananas", "tomato-pineapple"],
+  ["pineapple", "tomato-pineapple"],
+  ["green zebra", "tomato-green-zebra"],
+  ["black cherry", "tomato-black-cherry"],
+  ["black-cherry", "tomato-black-cherry"],
+  ["tigerella", "tomato-tigerella"],
+  ["matina", "tomato-matina"],
+  ["mexican honey", "tomato-mexican-honey"],
+  ["roma", "tomato-roma"],
+  ["golden currant", "tomato-golden-currant"],
+  ["goldene johannisbeere", "tomato-golden-currant"],
+  ["red marble", "tomato-red-marble"],
+];
+
 const keywordVariants: Array<readonly [string, PlantIllustrationVariant]> = [
   ["tomate", "tomato"],
   ["basilikum", "basil"],
@@ -63,9 +96,19 @@ const keywordVariants: Array<readonly [string, PlantIllustrationVariant]> = [
   ["kohlrabi", "kohlrabi"],
   ["brokkoli", "broccoli"],
   ["blumenkohl", "vegetable"],
+  ["chili", "chili"],
+  ["cayenne", "chili"],
+  ["jalapeno", "chili"],
+  ["jalapeño", "chili"],
+  ["habanero", "chili"],
+  ["scotch", "chili"],
+  ["thai", "chili"],
+  ["serrano", "chili"],
+  ["chipotle", "chili"],
+  ["ghost", "chili"],
+  ["carolina", "chili"],
   ["paprika", "pepper"],
-  ["peperoni", "pepper"],
-  ["chili", "pepper"],
+  ["peperoni", "chili"],
   ["mais", "corn"],
   ["corn", "corn"],
   ["kartoffel", "potato"],
@@ -97,6 +140,7 @@ const emojiVariants: Record<string, PlantIllustrationVariant> = {
   "🥦": "broccoli",
   "🥒": "cucumber",
   "🫑": "pepper",
+  "🌶️": "chili",
   "🌽": "corn",
   "🫛": "bean",
   "🎃": "pumpkin",
@@ -117,9 +161,19 @@ const emojiVariants: Record<string, PlantIllustrationVariant> = {
   "💐": "flower",
 };
 
-export function getPlantIllustrationVariant(name: string, emoji = "🌱"): PlantIllustrationVariant {
+export function getPlantIllustrationVariant(name: string, emoji = "🌱", variety?: string | null): PlantIllustrationVariant {
   const normalized = name.trim().toLocaleLowerCase("de");
+  const normalizedVariety = variety?.trim().toLocaleLowerCase("de") ?? "";
   const libraryPlant = findPlantLibraryEntry(normalized);
+  const isTomato = libraryPlant?.id === "tomate" || normalized.includes("tomate") || emoji === "🍅";
+
+  if (isTomato) {
+    const varietyMatch = varietyVariants.find(([keyword]) => normalizedVariety.includes(keyword) || normalized.includes(keyword));
+    if (varietyMatch) {
+      return varietyMatch[1];
+    }
+  }
+
   if (libraryPlant) {
     return libraryVariants[libraryPlant.id] ?? "sprout";
   }

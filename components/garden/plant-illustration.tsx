@@ -32,12 +32,47 @@ function Flower({ x, y, color = purple, scale = 1 }: { x: number; y: number; col
   );
 }
 
-function TomatoFruit({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+type TomatoFruitShape = "round" | "pear" | "plum" | "oblate";
+
+function TomatoFruit({
+  x,
+  y,
+  scale = 1,
+  color = terra,
+  shape = "round",
+  striped = false,
+  stripeColor = gold,
+  highlight = "#E9A17D",
+}: {
+  x: number;
+  y: number;
+  scale?: number;
+  color?: string;
+  shape?: TomatoFruitShape;
+  striped?: boolean;
+  stripeColor?: string;
+  highlight?: string;
+}) {
+  const body = shape === "pear"
+    ? <path d="M0-26C-16-26-22-8-18 10C-14 28 14 28 18 10C22-8 16-26 0-26Z" fill={color} stroke="#A94F35" strokeWidth="2" />
+    : shape === "plum"
+      ? <ellipse rx="16" ry="28" fill={color} stroke="#A94F35" strokeWidth="2" />
+      : shape === "oblate"
+        ? <ellipse rx="29" ry="21" fill={color} stroke="#A94F35" strokeWidth="2" />
+        : <circle r="23" fill={color} stroke="#A94F35" strokeWidth="2" />;
+
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <circle r="23" fill={terra} stroke="#A94F35" strokeWidth="2" />
+      {body}
+      {striped && (
+        <g stroke={stripeColor} strokeWidth="3" strokeLinecap="round" opacity="0.85">
+          <path d="M-18-12C-6-4 6-4 18-12" />
+          <path d="M-20 2C-6 10 6 10 20 2" />
+          <path d="M-14 16C-4 22 4 22 14 16" />
+        </g>
+      )}
       <path d="M0-21L-5-33M0-21L-18-27M0-21L17-28M0-21L4-35" stroke={stem} strokeWidth="3" strokeLinecap="round" />
-      <path d="M-12-7C-18 2-14 13-5 17" stroke="#E9A17D" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+      <path d="M-12-7C-18 2-14 13-5 17" stroke={highlight} strokeWidth="3" strokeLinecap="round" opacity="0.8" />
     </g>
   );
 }
@@ -79,9 +114,92 @@ function Background() {
   );
 }
 
-function TomatoPlant() {
+type TomatoVariant = "tomato" | "balkonzauber" | "yellow-pear" | "san-marzano" | "pineapple" | "green-zebra" | "black-cherry" | "tigerella" | "matina" | "mexican-honey" | "roma" | "golden-currant" | "red-marble";
+
+type TomatoVariantConfig = {
+  color: string;
+  shape: TomatoFruitShape;
+  scale: number;
+  plantScale?: number;
+  striped?: boolean;
+  stripeColor?: string;
+  highlight?: string;
+  cluster?: boolean;
+};
+
+const tomatoVariantConfigs: Record<TomatoVariant, TomatoVariantConfig> = {
+  tomato: { color: terra, shape: "round", scale: 1, highlight: "#E9A17D" },
+  balkonzauber: { color: "#C94F45", shape: "round", scale: 0.7, plantScale: 0.8, highlight: "#E9A17D" },
+  "yellow-pear": { color: gold, shape: "pear", scale: 0.75, highlight: "#F4D98B" },
+  "san-marzano": { color: terra, shape: "plum", scale: 0.85, highlight: "#E9A17D" },
+  pineapple: { color: "#F4D98B", shape: "oblate", scale: 1.15, striped: true, stripeColor: terra, highlight: "#F4D98B" },
+  "green-zebra": { color: leafLight, shape: "round", scale: 0.85, striped: true, stripeColor: leafDark, highlight: "#DCE8D5" },
+  "black-cherry": { color: "#6B3A46", shape: "round", scale: 0.6, cluster: true, highlight: "#C58A92" },
+  tigerella: { color: "#D9825B", shape: "round", scale: 0.85, striped: true, stripeColor: gold, highlight: "#F4C18A" },
+  matina: { color: "#C94F45", shape: "plum", scale: 0.85, highlight: "#E9A17D" },
+  "mexican-honey": { color: "#E0A43A", shape: "oblate", scale: 0.8, highlight: "#F4D98B" },
+  roma: { color: "#C94F45", shape: "round", scale: 0.65, plantScale: 0.85, highlight: "#E9A17D" },
+  "golden-currant": { color: gold, shape: "round", scale: 0.5, cluster: true, highlight: "#F4D98B" },
+  "red-marble": { color: "#C94F45", shape: "round", scale: 0.55, striped: true, stripeColor: cream, cluster: true, highlight: "#E9A17D" },
+};
+
+function getTomatoConfigFromText(text: string) {
+  const normalized = text.trim().toLocaleLowerCase("de");
+  if (!normalized) {
+    return null;
+  }
+  if (normalized.includes("red marble") || normalized.includes("marble")) {
+    return tomatoVariantConfigs["red-marble"];
+  }
+  if (normalized.includes("black") || normalized.includes("schwarz") || normalized.includes("dunkel") || normalized.includes("violett") || normalized.includes("purple")) {
+    return tomatoVariantConfigs["black-cherry"];
+  }
+  if (normalized.includes("green") || normalized.includes("grün") || normalized.includes("zebra")) {
+    return tomatoVariantConfigs["green-zebra"];
+  }
+  if (normalized.includes("pineapple") || normalized.includes("ananas")) {
+    return tomatoVariantConfigs.pineapple;
+  }
+  if (normalized.includes("pear") || normalized.includes("birne")) {
+    return tomatoVariantConfigs["yellow-pear"];
+  }
+  if (normalized.includes("san marzano") || normalized.includes("matina") || normalized.includes("plum") || normalized.includes("flasche") || normalized.includes("datterino")) {
+    return tomatoVariantConfigs["san-marzano"];
+  }
+  if (normalized.includes("tiger") || normalized.includes("stripe") || normalized.includes("gestreift")) {
+    return tomatoVariantConfigs.tigerella;
+  }
+  if (normalized.includes("currant") || normalized.includes("johannisbeere")) {
+    return normalized.includes("red") || normalized.includes("rot") ? tomatoVariantConfigs.roma : tomatoVariantConfigs["golden-currant"];
+  }
+  if (normalized.includes("cherry") || normalized.includes("kirsch")) {
+    return tomatoVariantConfigs.roma;
+  }
+  if (normalized.includes("ochsenherz") || normalized.includes("oxheart") || normalized.includes("beefsteak") || normalized.includes("fleisch")) {
+    return { color: terra, shape: "oblate" as const, scale: 1.1, highlight: "#E9A17D" };
+  }
+  if (normalized.includes("yellow") || normalized.includes("gelb") || normalized.includes("honig") || normalized.includes("honey") || normalized.includes("golden")) {
+    return tomatoVariantConfigs["mexican-honey"];
+  }
+  if (normalized.includes("roma")) {
+    return tomatoVariantConfigs.roma;
+  }
+  return null;
+}
+
+function TomatoPlant({ variant = "tomato", variety }: { variant?: TomatoVariant; variety?: string | null }) {
+  const config = (variety ? getTomatoConfigFromText(variety) : null) ?? tomatoVariantConfigs[variant];
+  const fruitProps = {
+    color: config.color,
+    shape: config.shape,
+    striped: config.striped,
+    stripeColor: config.stripeColor,
+    highlight: config.highlight,
+  };
+  const plantScale = config.plantScale ?? 1;
+
   return (
-    <g>
+    <g transform={`translate(200 244) scale(${plantScale}) translate(-200 -244)`}>
       <path d="M200 244C196 202 204 150 198 82M200 174C168 154 148 132 136 104M201 142C232 126 254 104 264 78M199 208C170 196 148 184 134 164" stroke={stem} strokeWidth="4" strokeLinecap="round" />
       <Leaf x={198} y={156} rotate={-48} scale={0.85} fill={leafDark} />
       <Leaf x={200} y={132} rotate={45} scale={0.82} fill={leafMid} />
@@ -89,9 +207,16 @@ function TomatoPlant() {
       <Leaf x={200} y={82} rotate={25} scale={0.7} fill={leafMid} />
       <Leaf x={137} y={106} rotate={-60} scale={0.62} fill={leafMid} />
       <Leaf x={263} y={80} rotate={55} scale={0.62} fill={leafDark} />
-      <TomatoFruit x={154} y={174} scale={0.85} />
-      <TomatoFruit x={246} y={154} scale={0.9} />
-      <TomatoFruit x={202} y={202} scale={0.78} />
+      <TomatoFruit x={154} y={174} scale={0.85 * config.scale} {...fruitProps} />
+      <TomatoFruit x={246} y={154} scale={0.9 * config.scale} {...fruitProps} />
+      <TomatoFruit x={202} y={202} scale={0.78 * config.scale} {...fruitProps} />
+      {config.cluster && (
+        <>
+          <TomatoFruit x={134} y={196} scale={0.55 * config.scale} {...fruitProps} />
+          <TomatoFruit x={174} y={214} scale={0.5 * config.scale} {...fruitProps} />
+          <TomatoFruit x={264} y={184} scale={0.55 * config.scale} {...fruitProps} />
+        </>
+      )}
       <Flower x={264} y={78} color={gold} scale={0.65} />
     </g>
   );
@@ -446,7 +571,15 @@ function BroccoliPlant() {
   );
 }
 
-function PepperPlant() {
+function PepperPlant({ variety }: { variety?: string | null }) {
+  const normalized = variety?.trim().toLocaleLowerCase("de") ?? "";
+  const green = normalized.includes("grün") || normalized.includes("green") || normalized.includes("jalapeno") || normalized.includes("jalapeño");
+  const yellow = normalized.includes("gelb") || normalized.includes("yellow");
+  const primaryColor = green ? leafDark : yellow ? gold : terra;
+  const secondaryColor = green ? leafMid : yellow ? "#E0A43A" : gold;
+  const primaryHighlight = green ? "#A9C58B" : yellow ? "#F4D98B" : "#E9A17D";
+  const secondaryHighlight = green ? leafLight : "#F4D98B";
+
   return (
     <g>
       <path d="M200 244V132M200 184L154 142M200 168L246 130M200 208L154 182M200 202L248 170" stroke={stem} strokeWidth="4" strokeLinecap="round" />
@@ -455,14 +588,14 @@ function PepperPlant() {
       <Leaf x={154} y={142} rotate={-62} scale={0.62} fill={leafLight} />
       <Leaf x={246} y={130} rotate={62} scale={0.62} fill={leafDark} />
       <g transform="translate(154 176) rotate(-12)">
-        <path d="M0-20C-18-12-20 16-6 34C2 44 14 38 16 24C20 4 12-14 0-20Z" fill={terra} stroke="#A94F35" strokeWidth="2" />
+        <path d="M0-20C-18-12-20 16-6 34C2 44 14 38 16 24C20 4 12-14 0-20Z" fill={primaryColor} stroke="#A94F35" strokeWidth="2" />
         <path d="M0-20V-34" stroke={stem} strokeWidth="4" strokeLinecap="round" />
-        <path d="M-8-6C-12 6-10 18-4 26" stroke="#E9A17D" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+        <path d="M-8-6C-12 6-10 18-4 26" stroke={primaryHighlight} strokeWidth="3" strokeLinecap="round" opacity="0.75" />
       </g>
       <g transform="translate(246 152) rotate(12)">
-        <path d="M0-20C-18-12-20 16-6 34C2 44 14 38 16 24C20 4 12-14 0-20Z" fill={gold} stroke="#A96F35" strokeWidth="2" />
+        <path d="M0-20C-18-12-20 16-6 34C2 44 14 38 16 24C20 4 12-14 0-20Z" fill={secondaryColor} stroke="#A96F35" strokeWidth="2" />
         <path d="M0-20V-34" stroke={stem} strokeWidth="4" strokeLinecap="round" />
-        <path d="M-8-6C-12 6-10 18-4 26" stroke="#F4D98B" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+        <path d="M-8-6C-12 6-10 18-4 26" stroke={secondaryHighlight} strokeWidth="3" strokeLinecap="round" opacity="0.8" />
       </g>
       <Flower x={200} y={102} color="#F7F3E8" scale={0.5} />
     </g>
@@ -484,9 +617,102 @@ function CornPlant() {
   );
 }
 
-function PlantArtwork({ variant }: { variant: PlantIllustrationVariant }) {
+type ChiliFruitShape = "elongated" | "round";
+
+function ChiliFruit({
+  x,
+  y,
+  scale = 1,
+  color = terra,
+  shape = "elongated",
+  highlight = "#E9A17D",
+}: {
+  x: number;
+  y: number;
+  scale?: number;
+  color?: string;
+  shape?: ChiliFruitShape;
+  highlight?: string;
+}) {
+  const body = shape === "round"
+    ? <circle r="20" fill={color} stroke="#A94F35" strokeWidth="2" />
+    : <path d="M0-24C-16-16-18 12-6 32C2 42 14 36 16 22C20 2 12-16 0-24Z" fill={color} stroke="#A94F35" strokeWidth="2" />;
+
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      {body}
+      <path d="M0-24V-36" stroke={stem} strokeWidth="4" strokeLinecap="round" />
+      <path d="M-8-6C-12 6-10 18-4 26" stroke={highlight} strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+    </g>
+  );
+}
+
+type ChiliConfig = {
+  color: string;
+  secondaryColor: string;
+  shape: ChiliFruitShape;
+  scale: number;
+  highlight: string;
+};
+
+function getChiliConfig(variety?: string | null): ChiliConfig {
+  const normalized = variety?.trim().toLocaleLowerCase("de") ?? "";
+  if (normalized.includes("jalapeno") || normalized.includes("jalapeño") || normalized.includes("grün") || normalized.includes("green")) {
+    return { color: leafDark, secondaryColor: leafMid, shape: "elongated", scale: 0.9, highlight: "#A9C58B" };
+  }
+  if (normalized.includes("habanero") || normalized.includes("scotch") || normalized.includes("orange")) {
+    return { color: "#E0A43A", secondaryColor: "#C96F4A", shape: "round", scale: 0.9, highlight: "#F4D98B" };
+  }
+  if (normalized.includes("cayenne") || normalized.includes("thai") || normalized.includes("rot") || normalized.includes("red")) {
+    return { color: "#C94F45", secondaryColor: terra, shape: "elongated", scale: 0.8, highlight: "#E9A17D" };
+  }
+  if (normalized.includes("gelb") || normalized.includes("yellow")) {
+    return { color: gold, secondaryColor: "#E0A43A", shape: "elongated", scale: 0.85, highlight: "#F4D98B" };
+  }
+  if (normalized.includes("schwarz") || normalized.includes("black") || normalized.includes("dunkel")) {
+    return { color: "#6B3A46", secondaryColor: "#8A5A35", shape: "elongated", scale: 0.85, highlight: "#C58A92" };
+  }
+  return { color: terra, secondaryColor: gold, shape: "elongated", scale: 0.9, highlight: "#E9A17D" };
+}
+
+function ChiliPlant({ variety }: { variety?: string | null }) {
+  const config = getChiliConfig(variety);
+  return (
+    <g>
+      <path d="M200 244V132M200 184L154 142M200 168L246 130M200 208L154 182M200 202L248 170" stroke={stem} strokeWidth="4" strokeLinecap="round" />
+      <Leaf x={200} y={144} rotate={-42} scale={0.72} fill={leafDark} />
+      <Leaf x={200} y={128} rotate={42} scale={0.72} fill={leafMid} />
+      <Leaf x={154} y={142} rotate={-62} scale={0.62} fill={leafLight} />
+      <Leaf x={246} y={130} rotate={62} scale={0.62} fill={leafDark} />
+      <ChiliFruit x={154} y={176} scale={0.9 * config.scale} color={config.color} shape={config.shape} highlight={config.highlight} />
+      <ChiliFruit x={246} y={152} scale={0.85 * config.scale} color={config.secondaryColor} shape={config.shape} highlight={config.highlight} />
+      <Flower x={200} y={102} color="#F7F3E8" scale={0.5} />
+    </g>
+  );
+}
+
+const tomatoVariantByIllustration: Partial<Record<PlantIllustrationVariant, TomatoVariant>> = {
+  tomato: "tomato",
+  "tomato-balkonzauber": "balkonzauber",
+  "tomato-yellow-pear": "yellow-pear",
+  "tomato-san-marzano": "san-marzano",
+  "tomato-pineapple": "pineapple",
+  "tomato-green-zebra": "green-zebra",
+  "tomato-black-cherry": "black-cherry",
+  "tomato-tigerella": "tigerella",
+  "tomato-matina": "matina",
+  "tomato-mexican-honey": "mexican-honey",
+  "tomato-roma": "roma",
+  "tomato-golden-currant": "golden-currant",
+  "tomato-red-marble": "red-marble",
+};
+
+function PlantArtwork({ variant, variety }: { variant: PlantIllustrationVariant; variety?: string | null }) {
+  if (variant.startsWith("tomato")) {
+    return <TomatoPlant variant={tomatoVariantByIllustration[variant] ?? "tomato"} variety={variety} />;
+  }
+
   switch (variant) {
-    case "tomato": return <TomatoPlant />;
     case "basil": return <BasilPlant />;
     case "cucumber": return <CucumberPlant />;
     case "lettuce": return <LettucePlant />;
@@ -502,7 +728,8 @@ function PlantArtwork({ variant }: { variant: PlantIllustrationVariant }) {
     case "onion": return <OnionPlant />;
     case "garlic": return <GarlicPlant />;
     case "broccoli": return <BroccoliPlant />;
-    case "pepper": return <PepperPlant />;
+    case "pepper": return <PepperPlant variety={variety} />;
+    case "chili": return <ChiliPlant variety={variety} />;
     case "corn": return <CornPlant />;
     case "herb": return <HerbPlant />;
     case "flower": return <FlowerPlant />;
@@ -523,12 +750,12 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-export function PlantIllustration({ emoji, plantName, className }: { emoji: string; plantName?: string; className?: string }) {
-  const variant = getPlantIllustrationVariant(plantName ?? "", emoji);
+export function PlantIllustration({ emoji, plantName, variety, className }: { emoji: string; plantName?: string; variety?: string | null; className?: string }) {
+  const variant = getPlantIllustrationVariant(plantName ?? "", emoji, variety);
   return (
     <div data-plant-illustration={variant} className={cn("relative overflow-hidden bg-[#F7F3E8]", className)} aria-hidden="true">
       <Frame>
-        <PlantArtwork variant={variant} />
+        <PlantArtwork variant={variant} variety={variety} />
       </Frame>
     </div>
   );

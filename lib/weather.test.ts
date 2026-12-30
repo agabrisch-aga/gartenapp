@@ -107,9 +107,9 @@ describe("getWeatherWarnings", () => {
       { date: "2026-05-21", tempMax: 36, tempMin: -2, precipitation: 0, windMax: 10 },
     ]);
     const plants = [
-      { id: "1", name: "Tomate Primabella", bed: { name: "Beet A" } },
-      { id: "2", name: "Salat", bed: { name: "Beet A" } },
-      { id: "3", name: "Basilikum", bed: { name: "Beet B" } },
+      { id: "1", name: "Tomate Primabella", bed: { name: "Beet A" }, planted: "2026-05-01" },
+      { id: "2", name: "Salat", bed: { name: "Beet A" }, planted: "2026-05-01" },
+      { id: "3", name: "Basilikum", bed: { name: "Beet B" }, planted: "2026-05-01" },
     ];
 
     expect(getFrostWarningPlantLabels(frost, plants)).toEqual([
@@ -124,7 +124,20 @@ describe("getWeatherWarnings", () => {
       { date: "2026-05-21", tempMax: 10, tempMin: -2, precipitation: 0, windMax: 10 },
     ]);
     expect(getFrostWarningPlantLabels(frost, [
-      { id: "1", name: "Tomate", bed: null, locationType: "fruehbeet" },
+      { id: "1", name: "Tomate", bed: null, locationType: "fruehbeet", planted: "2026-05-01" },
     ])).toEqual(["Tomate (Frühbeet)"]);
+  });
+
+  it("berücksichtigt bei Frost nur am Warntag aktive Pflanzen", () => {
+    const [frost] = getWeatherWarnings([
+      { date: "2026-05-21", tempMax: 10, tempMin: -2, precipitation: 0, windMax: 10 },
+    ]);
+    const plants = [
+      { id: "1", name: "Tomate", bed: { name: "Beet A" }, planted: "2026-06-01" },
+      { id: "2", name: "Basilikum", bed: { name: "Beet B" }, planted: "2026-05-01", bedUntil: "2026-05-01" },
+      { id: "3", name: "Tomate Primabella", bed: { name: "Beet C" }, planted: "2026-05-01" },
+    ];
+
+    expect(getFrostWarningPlantLabels(frost, plants)).toEqual(["Tomate Primabella (Beet C)"]);
   });
 });
