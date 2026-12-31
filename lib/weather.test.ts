@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getBedWateringRecommendations,
-  getFrostWarningPlantLabels,
+  getWarningPlantLabels,
   getWateringRecommendation,
   getWeatherWarnings,
   type DailyForecast,
@@ -112,18 +112,22 @@ describe("getWeatherWarnings", () => {
       { id: "3", name: "Basilikum", bed: { name: "Beet B" }, planted: "2026-05-01" },
     ];
 
-    expect(getFrostWarningPlantLabels(frost, plants)).toEqual([
+    expect(getWarningPlantLabels(frost, plants)).toEqual([
       "Tomate Primabella (Beet A)",
       "Basilikum (Beet B)",
     ]);
-    expect(getFrostWarningPlantLabels(heat, plants)).toEqual([]);
+    expect(getWarningPlantLabels(heat, plants)).toEqual([
+      "Tomate Primabella (Beet A)",
+      "Salat (Beet A)",
+      "Basilikum (Beet B)",
+    ]);
   });
 
   it("nennt bei Frost auch den Standort ohne Beet", () => {
     const [frost] = getWeatherWarnings([
       { date: "2026-05-21", tempMax: 10, tempMin: -2, precipitation: 0, windMax: 10 },
     ]);
-    expect(getFrostWarningPlantLabels(frost, [
+    expect(getWarningPlantLabels(frost, [
       { id: "1", name: "Tomate", bed: null, locationType: "fruehbeet", planted: "2026-05-01" },
     ])).toEqual(["Tomate (Frühbeet)"]);
   });
@@ -138,6 +142,21 @@ describe("getWeatherWarnings", () => {
       { id: "3", name: "Tomate Primabella", bed: { name: "Beet C" }, planted: "2026-05-01" },
     ];
 
-    expect(getFrostWarningPlantLabels(frost, plants)).toEqual(["Tomate Primabella (Beet C)"]);
+    expect(getWarningPlantLabels(frost, plants)).toEqual(["Tomate Primabella (Beet C)"]);
+  });
+
+  it("berücksichtigt bei Hitze und Sturm nur am Warntag aktive Pflanzen", () => {
+    const [heat, storm] = getWeatherWarnings([
+      { date: "2026-05-21", tempMax: 36, tempMin: 20, precipitation: 0, windMax: 85 },
+    ]);
+    const plants = [
+      { id: "1", name: "Tomate", bed: { name: "Beet A" }, planted: "2026-06-01" },
+      { id: "2", name: "Salat", bed: { name: "Beet B" }, planted: "2026-05-01", bedUntil: "2026-05-01" },
+      { id: "3", name: "Basilikum", bed: { name: "Beet C" }, planted: "2026-05-01" },
+    ];
+    const expected = ["Basilikum (Beet C)"];
+
+    expect(getWarningPlantLabels(heat, plants)).toEqual(expected);
+    expect(getWarningPlantLabels(storm, plants)).toEqual(expected);
   });
 });
