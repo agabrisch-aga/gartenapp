@@ -11,7 +11,7 @@ import { useResource } from "@/lib/use-resource";
 import { cn } from "@/lib/utils";
 import {
   getBedWateringRecommendations,
-  getFrostWarningPlantLabels,
+  getWarningPlantLabels,
   getWeatherWarnings,
   type WeatherData,
 } from "@/lib/weather";
@@ -86,7 +86,7 @@ function WeatherDashboard({ location }: { location: Location }) {
                 ) : (
                   <ul className="space-y-3">
                     {warnings.slice(0, 5).map((warning, index) => {
-                      const affectedPlants = getFrostWarningPlantLabels(warning, plants ?? []);
+                      const affectedPlants = getWarningPlantLabels(warning, plants ?? []);
                       return (
                         <li key={`${warning.type}-${warning.date}-${index}`} className="rounded-xl border border-line p-3">
                           <div className="flex items-center justify-between gap-3">
@@ -109,7 +109,13 @@ function WeatherDashboard({ location }: { location: Location }) {
                           </p>
                           {affectedPlants.length > 0 && (
                             <div className="mt-3 rounded-lg bg-terracotta-light p-3 text-sm text-terracotta-dark">
-                              <p className="font-semibold">Frostempfindliche Pflanzen schützen</p>
+                              <p className="font-semibold">
+                                {warning.type === "frost"
+                                  ? "Frostempfindliche Pflanzen schützen"
+                                  : warning.type === "heat"
+                                    ? "Pflanzen bei Hitze schützen"
+                                    : "Pflanzen vor Sturm schützen"}
+                              </p>
                               <p className="mt-1 break-words">{affectedPlants.join(", ")}</p>
                             </div>
                           )}

@@ -223,12 +223,11 @@ export function getWeatherWarnings(daily: DailyForecast[]): WeatherWarning[] {
   return warnings;
 }
 
-export function getFrostWarningPlantLabels(warning: WeatherWarning, plants: WeatherPlant[]) {
-  if (warning.type !== "frost") {
-    return [];
-  }
+export function getWarningPlantLabels(warning: WeatherWarning, plants: WeatherPlant[]) {
+  const activePlants = plants.filter((plant) => isPlantInBedOnDate(plant, warning.date));
+  const relevantPlants = warning.type === "frost"
+    ? activePlants.filter((plant) => findPlantLibraryEntry(plant.name)?.frostSensitive)
+    : activePlants;
 
-  return [...new Set(plants
-    .filter((plant) => isPlantInBedOnDate(plant, warning.date) && findPlantLibraryEntry(plant.name)?.frostSensitive)
-    .map((plant) => `${plant.name} (${getPlantLocationLabel(plant)})`))];
+  return [...new Set(relevantPlants.map((plant) => `${plant.name} (${getPlantLocationLabel(plant)})`))];
 }
